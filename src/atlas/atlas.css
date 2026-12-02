@@ -527,7 +527,7 @@
     position: absolute;
     top: 100%;
     right: var(--atlas-gutter);
-    width: min(265px, calc(100vw - 2 * var(--atlas-gutter)));
+    width: min(340px, calc(100% - 2 * var(--atlas-gutter)));
     margin-top: 6px;
   }
 
@@ -556,9 +556,9 @@
   .atlas-sidebar-site-links {
     display: grid;
     gap: 2px;
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--atlas-border);
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--atlas-border);
   }
   .atlas-sidebar-site-links a {
     gap: 8px;

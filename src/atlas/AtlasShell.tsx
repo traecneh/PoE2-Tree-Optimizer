@@ -12,7 +12,7 @@ type Props = {
   children: ReactNode;
 };
 
-const navPages = atlasPages.filter(item => item.id === "overview" || item.id === "optimizer");
+const navPages = atlasPages.filter(item => item.id === "optimizer");
 const supportUrl = "https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E";
 const gameAtlasUrl = "https://gameatlas.games/";
 
@@ -31,10 +31,6 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
       </button>
       <div className="atlas-sidebar-menu" id="atlas-sidebar-menu" data-open={menuOpen}>
         <nav className="atlas-sidebar-nav" aria-label="Atlas sections">
-          {navPages.map(item => <a key={item.id} href={item.href}
-            aria-current={item.id === page ? "page" : undefined} onClick={() => setMenuOpen(false)}>
-            {item.title}
-          </a>)}
           <div className="atlas-sidebar-site-links">
             <a href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label="Support Game Atlas"
               aria-description="Opens PayPal in a new tab.">
@@ -46,6 +42,10 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
               Game Atlas home
             </a>
           </div>
+          {navPages.map(item => <a key={item.id} href={item.href}
+            aria-current={item.id === page ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+            {item.title}
+          </a>)}
         </nav>
         <div className="atlas-sidebar-data">
           <span>Game Version</span>
