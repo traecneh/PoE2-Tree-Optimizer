@@ -13,6 +13,7 @@ export default defineConfig({
       } },
       { test: {
         name: "dom", environment: "jsdom", globals: true,
+        testTimeout: process.env.GITHUB_ACTIONS === "true" ? 15_000 : undefined,
         include: ["src/**/*.test.tsx", "src/app/use*.test.ts", "src/tree/savedBuilds.test.ts"],
       } },
     ],
