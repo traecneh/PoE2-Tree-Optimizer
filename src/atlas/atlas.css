@@ -522,6 +522,12 @@
     cursor: pointer;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .atlas-menu-chevron { transition: transform 140ms ease; }
+  }
+
+  .atlas-menu-toggle[aria-expanded="true"] .atlas-menu-chevron { transform: rotate(180deg); }
+
   .atlas-sidebar-menu {
     display: none;
     position: absolute;

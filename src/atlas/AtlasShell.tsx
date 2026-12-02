@@ -27,7 +27,7 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
       <button className="atlas-menu-toggle" type="button" aria-expanded={menuOpen}
         aria-controls="atlas-sidebar-menu" onClick={() => setMenuOpen(open => !open)}>
         <Menu size={17} aria-hidden="true" /> Sections
-        <ChevronDown size={15} aria-hidden="true" />
+        <ChevronDown className="atlas-menu-chevron" size={15} aria-hidden="true" />
       </button>
       <div className="atlas-sidebar-menu" id="atlas-sidebar-menu" data-open={menuOpen}>
         <nav className="atlas-sidebar-nav" aria-label="Atlas sections">
