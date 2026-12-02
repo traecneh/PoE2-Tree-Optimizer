@@ -13,6 +13,8 @@ type Props = {
 };
 
 const navPages = atlasPages.filter(item => item.id === "overview" || item.id === "optimizer");
+const supportUrl = "https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E";
+const gameAtlasUrl = "https://gameatlas.games/";
 
 export function AtlasShell({ page, onLocatePassive, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,6 +35,17 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
             aria-current={item.id === page ? "page" : undefined} onClick={() => setMenuOpen(false)}>
             {item.title}
           </a>)}
+          <div className="atlas-sidebar-site-links">
+            <a href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label="Support Game Atlas"
+              aria-description="Opens PayPal in a new tab.">
+              <img src={paypalMark} alt="" width="18" height="18" />
+              Support
+            </a>
+            <a href={gameAtlasUrl}>
+              <img src={gameAtlasMark} alt="" width="18" height="18" />
+              Game Atlas home
+            </a>
+          </div>
         </nav>
         <div className="atlas-sidebar-data">
           <span>Game Version</span>
@@ -48,12 +61,12 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
           <span aria-current="page">{toolPage ? "Skill Tree Optimizer" : "Overview"}</span>
         </nav>
         <div className="atlas-topbar-actions">
-          <a className="atlas-support-link" href="https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E"
+          <a className="atlas-support-link" href={supportUrl}
             target="_blank" rel="noopener noreferrer" aria-label="Support Game Atlas" aria-description="Opens PayPal in a new tab.">
             <img src={paypalMark} alt="" width="22" height="22" />
             <span>Support</span>
           </a>
-          <a className="atlas-network-link" href="https://gameatlas.games/" aria-label="Game Atlas home" title="Game Atlas home">
+          <a className="atlas-network-link" href={gameAtlasUrl} aria-label="Game Atlas home" title="Game Atlas home">
             <img src={gameAtlasMark} alt="" width="26" height="36" />
           </a>
         </div>
