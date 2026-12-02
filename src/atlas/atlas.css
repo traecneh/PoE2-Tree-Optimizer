@@ -88,6 +88,25 @@
   text-transform: uppercase;
 }
 
+.atlas-sidebar-game-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.atlas-sidebar-game-links a {
+  padding-block: 3px;
+  color: var(--atlas-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.atlas-sidebar-game-links a:hover,
+.atlas-sidebar-game-links a:focus-visible {
+  color: var(--atlas-brass);
+  text-decoration: underline;
+}
+
 .atlas-menu-toggle { display: none; }
 
 .atlas-main-column {

@@ -51,6 +51,13 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
           <span>Game Version</span>
           <strong>{gameVersion}</strong>
         </div>
+        <nav className="atlas-sidebar-data" aria-label="Other Games">
+          <span>Other Games</span>
+          <div className="atlas-sidebar-game-links">
+            <a href="https://olden-era.gameatlas.games/">Olden Era</a>
+            <a href="https://palworld.gameatlas.games/">Palworld</a>
+          </div>
+        </nav>
       </div>
     </aside>
     <div className="atlas-main-column">
