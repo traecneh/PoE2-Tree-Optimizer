@@ -551,6 +551,8 @@
 }
 
 @media (max-width: 760px) {
+  .atlas-sidebar { padding: 19px 20px 12px; }
+
   .atlas-topbar {
     grid-template-columns: minmax(0, 1fr);
     gap: 9px;
