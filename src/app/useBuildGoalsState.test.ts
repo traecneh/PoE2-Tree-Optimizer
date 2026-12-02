@@ -8,8 +8,184 @@ import type { TreeGraph } from "../tree/types";
 import { useBuildGoalsState } from "./useBuildGoalsState";
 import { optimizerTreeFingerprint } from "../tree/buildGoalsValidation";
 import { optimizeBuildGoals } from "../tree/buildGoalsOptimizer";
+import { optimizeWeightedBuildGoals } from "../tree/weightedBuildGoalsOptimizer";
+import type { AttributeBaseline } from "../tree/attributeTargets";
+import { currentPassiveScoringVersion } from "../tree/optimizedRouteChoice";
 
 describe("useBuildGoalsState", () => {
+  it.each(["before result", "running preview", "finished preview", "cancelled preview"])("discards an optimizer's %s without committing its manual base or accepting late results", async stage => {
+    const runner = controlledRunner();
+    const committed = ["start", "mid"], committedEdges = ["mid::start"];
+    const initial: AllocationPlan = { ...fixtureAllocationPlan(), committedNodePath: committed, committedEdgeKeys: committedEdges,
+      previewNodePath: ["start", "mid", "goal-a"], previewEdgeKeys: ["mid::start", "goal-a::mid"], previewRouteNodePath: ["mid", "goal-a"] };
+    const { result } = renderHook(() => {
+      const [allocationPlan, setAllocationPlan] = useState(initial);
+      return { allocationPlan, goals: useBuildGoalsState({ visibleGraph: fixtureGraph(), allocationPlan, setAllocationPlan, runOptimization: runner.run }) };
+    });
+    act(() => result.current.goals.addBuildGoal("goal-b"));
+    act(() => result.current.goals.optimizeBuildGoalsRoute());
+    const found = optimizeBuildGoals(runner.run.mock.calls[0][0]);
+    if (stage !== "before result") act(() => runner.progress(found));
+    if (stage === "finished preview") await act(async () => runner.complete(found));
+    if (stage === "cancelled preview") act(() => result.current.goals.cancelBuildGoalsOptimization());
+    expect(result.current.goals.canDiscardPreview).toBe(true);
+    const settings = result.current.goals.optimizerSettings;
+    act(() => { expect(result.current.goals.discardPreview()).toBe(true); });
+    expect(result.current.allocationPlan.committedNodePath).toBe(committed);
+    expect(result.current.allocationPlan.committedEdgeKeys).toBe(committedEdges);
+    expect(result.current.allocationPlan.previewNodePath).toEqual([]);
+    expect(result.current.allocationPlan.previewEdgeKeys).toEqual([]);
+    expect(result.current.allocationPlan.previewRouteNodePath).toEqual([]);
+    expect(result.current.allocationPlan.previewHighlightNodeIds).toBeUndefined();
+    expect(result.current.goals.buildGoalNodeIds).toEqual(["goal-b"]);
+    expect(result.current.goals.optimizerSettings).toBe(settings);
+    expect(result.current.goals.routeCandidateSummaries).toEqual([]);
+    expect(result.current.goals.buildGoalStatus.kind).toBe("idle");
+    expect(result.current.goals.canDiscardPreview).toBe(false);
+    await act(async () => { runner.progress(found); runner.complete(found); });
+    expect(result.current.allocationPlan.committedNodePath).toBe(committed);
+    expect(result.current.allocationPlan.previewNodePath).toEqual([]);
+    expect(result.current.goals.optimizedPreview).toBeUndefined();
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] }));
+    expect(result.current.allocationPlan.previewNodePath).toEqual([]);
+    expect(result.current.goals.canRefreshAllocationScore).toBe(true);
+  });
+
+  it("discards a zero-added-point optimized preview and enables tree scoring", async () => {
+    const plan = { ...fixtureAllocationPlan(), committedNodePath: ["start", "mid", "goal-a"], committedEdgeKeys: ["mid::start", "goal-a::mid"] };
+    const runOptimization = vi.fn((request: BuildGoalsOptimizeRequest) => ({
+      promise: Promise.resolve(optimizeWeightedBuildGoals(request, undefined, { maxIterations: 3 })), cancel: vi.fn(),
+    }));
+    const { result } = renderHook(() => {
+      const [allocationPlan, setAllocationPlan] = useState(plan);
+      return { allocationPlan, goals: useBuildGoalsState({ visibleGraph: fixtureGraph(), allocationPlan, setAllocationPlan, runOptimization }) };
+    });
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] }));
+    act(() => result.current.goals.addBuildGoal("goal-a"));
+    await act(async () => result.current.goals.optimizeBuildGoalsRoute());
+    expect(result.current.goals.optimizedPreview?.pointCost).toBe(0);
+    expect(result.current.goals.canApplyOptimizedRoute).toBe(false);
+    act(() => { expect(result.current.goals.discardPreview()).toBe(true); });
+    expect(result.current.allocationPlan.committedNodePath).toBe(plan.committedNodePath);
+    expect(result.current.allocationPlan.committedEdgeKeys).toBe(plan.committedEdgeKeys);
+    expect(result.current.goals.canRefreshAllocationScore).toBe(true);
+  });
+
+  it("does nothing when there is no preview or active optimizer", () => {
+    const setAllocationPlan = vi.fn();
+    const { result } = renderHook(() => useBuildGoalsState({ visibleGraph: fixtureGraph(), allocationPlan: fixtureAllocationPlan(), setAllocationPlan }));
+    act(() => { expect(result.current.discardPreview()).toBe(false); });
+    expect(setAllocationPlan).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the committed tree score without a worker, path change, goal change or budget change", () => {
+    const graph = fixtureGraph();
+    graph.nodes.mid.stats = ["+10 to Strength"];
+    graph.nodes["goal-a"].stats = ["7% increased Attributes"];
+    const plan = { ...fixtureAllocationPlan(), committedNodePath: ["start", "mid", "goal-a"], committedEdgeKeys: ["mid::start", "goal-a::mid"] };
+    const setAllocationPlan = vi.fn(), runOptimization = vi.fn();
+    const { result, rerender } = renderHook(({ baseline }) => useBuildGoalsState({ visibleGraph: graph, allocationPlan: plan,
+      setAllocationPlan, runOptimization, attributeBaseline: baseline, weaponSetAllocationNodeIds: { 1: ["alt"], 2: ["same-cost"] } }),
+      { initialProps: { baseline: { strength: 100 } } });
+    act(() => {
+      result.current.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 7, preferences: [{ id: "attributes", weight: 3 }] });
+      result.current.addBuildGoal("goal-b");
+    });
+    const settings = result.current.optimizerSettings;
+    act(() => { expect(result.current.refreshAllocationScore()).toBe(true); });
+    expect(result.current.allocationScore?.score).toBeCloseTo(10.62);
+    expect(result.current.allocationScore?.pointCost).toBe(2);
+    expect(result.current.optimizerSettings).toBe(settings);
+    expect(result.current.buildGoalNodeIds).toEqual(["goal-b"]);
+    expect(setAllocationPlan).not.toHaveBeenCalled();
+    expect(runOptimization).not.toHaveBeenCalled();
+    rerender({ baseline: { strength: 200 } });
+    expect(result.current.allocationScore).toBeUndefined();
+    act(() => { expect(result.current.refreshAllocationScore()).toBe(true); });
+    expect(result.current.allocationScore?.score).toBeCloseTo(14.82);
+    expect(setAllocationPlan).not.toHaveBeenCalled();
+    expect(runOptimization).not.toHaveBeenCalled();
+  });
+
+  it.each(["manual preview", "optimizer running"])("does not refresh during an %s", scenario => {
+    const runner = controlledRunner();
+    const initial = { ...fixtureAllocationPlan(), committedNodePath: ["start", "mid"], committedEdgeKeys: ["mid::start"],
+      ...(scenario === "manual preview" ? { previewNodePath: ["start", "mid", "goal-a"], previewEdgeKeys: ["mid::start", "goal-a::mid"] } : {}) };
+    const { result } = renderHook(() => {
+      const [allocationPlan, setAllocationPlan] = useState(initial);
+      return { allocationPlan, goals: useBuildGoalsState({ visibleGraph: fixtureGraph(), allocationPlan, setAllocationPlan, runOptimization: runner.run }) };
+    });
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] }));
+    if (scenario === "optimizer running") {
+      act(() => result.current.goals.addBuildGoal("goal-a"));
+      act(() => result.current.goals.optimizeBuildGoalsRoute());
+    }
+    const before = result.current.allocationPlan;
+    act(() => { expect(result.current.goals.refreshAllocationScore()).toBe(false); });
+    expect(result.current.allocationPlan).toBe(before);
+    expect(result.current.goals.allocationScore).toBeUndefined();
+  });
+
+  it("stamps applied scores and hides them after a same-patch tree correction without changing allocations", async () => {
+    const { result } = renderHook(() => {
+      const [visibleGraph, setGraph] = useState(fixtureGraph);
+      const [allocationPlan, setAllocationPlan] = useState(fixtureAllocationPlan);
+      return { allocationPlan, setGraph, goals: useBuildGoalsState({ visibleGraph, allocationPlan, setAllocationPlan,
+        runOptimization: request => ({ promise: Promise.resolve(optimizeWeightedBuildGoals(request, undefined, { maxIterations: 3 })), cancel: vi.fn() }) }) };
+    });
+    act(() => {
+      result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] });
+      result.current.goals.addBuildGoal("goal-a");
+    });
+    await act(async () => result.current.goals.optimizeBuildGoalsRoute());
+    act(() => result.current.goals.applyOptimizedRoute());
+    expect(result.current.goals.appliedOptimizedRouteChoice).toMatchObject({
+      preferenceScore: expect.any(Number), scoreVersion: { treeVersion: fixtureGraph().gameVersion,
+        treeFingerprint: optimizerTreeFingerprint(fixtureGraph()), scoringVersion: currentPassiveScoringVersion },
+    });
+    const allocation = result.current.allocationPlan;
+    act(() => result.current.setGraph(graph => ({ ...graph, nodes: { ...graph.nodes,
+      mid: { ...graph.nodes.mid, stats: ["+10 to Strength"] },
+    } })));
+    expect(result.current.goals.appliedOptimizedRouteChoice).toBeUndefined();
+    expect(result.current.allocationPlan).toBe(allocation);
+  });
+
+  it("sends Base/gear only for weighted Attributes, rolls back stale previews and ignores late messages", async () => {
+    const runner = controlledRunner();
+    const { result, rerender } = renderHook(({ baseline }: { baseline?: AttributeBaseline }) => {
+      const [allocationPlan, setAllocationPlan] = useState(fixtureAllocationPlan());
+      return { allocationPlan, goals: useBuildGoalsState({ visibleGraph: fixtureGraph(), allocationPlan, setAllocationPlan,
+        attributeBaseline: baseline, runOptimization: runner.run }) };
+    }, { initialProps: { baseline: { strength: 100 } } });
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] }));
+    act(() => result.current.goals.addBuildGoal("goal-a"));
+    act(() => result.current.goals.optimizeBuildGoalsRoute());
+    const request = runner.run.mock.calls[0][0];
+    expect(request.attributeBaseline).toEqual({ strength: 100 });
+    const progress = optimizeWeightedBuildGoals(request, undefined, { maxIterations: 3 });
+    act(() => runner.progress(progress));
+    expect(result.current.goals.canApplyOptimizedRoute).toBe(true);
+    expect(result.current.allocationPlan.previewNodePath.length).toBeGreaterThan(1);
+    rerender({ baseline: { strength: 200 } });
+    expect(runner.run.mock.results[0].value.cancel).toHaveBeenCalled();
+    expect(result.current.allocationPlan).toEqual(fixtureAllocationPlan());
+    expect(result.current.goals.canApplyOptimizedRoute).toBe(false);
+    await act(async () => { runner.progress(progress); runner.complete(progress); });
+    expect(result.current.goals.canApplyOptimizedRoute).toBe(false);
+    act(() => result.current.goals.optimizeBuildGoalsRoute());
+    expect(runner.run.mock.calls[1][0].attributeBaseline).toEqual({ strength: 200 });
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "shortest", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] }));
+    act(() => result.current.goals.optimizeBuildGoalsRoute());
+    expect(runner.run.mock.calls[2][0]).not.toHaveProperty("attributeBaseline");
+    act(() => result.current.goals.updateOptimizerSettings({ mode: "weighted", extraPointBudget: 0, preferences: [{ id: "energyShield", weight: 3 }] }));
+    act(() => result.current.goals.optimizeBuildGoalsRoute());
+    expect(runner.run.mock.calls[3][0]).not.toHaveProperty("attributeBaseline");
+    const cancel = runner.run.mock.results[3].value.cancel;
+    rerender({ baseline: { strength: 300 } });
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it.each(["spell-totem","ancestral-warrior-totem","mirage-archer","cast-on-critical","blasphemy","feral-invocation"])("passes %s's selected source to workers and cancels stale work on change", focusSkillId => {
     const cancel = vi.fn();
     const runOptimization = vi.fn((_request: BuildGoalsOptimizeRequest): BuildGoalsOptimizationRun => ({

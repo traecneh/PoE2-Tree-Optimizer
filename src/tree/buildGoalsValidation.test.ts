@@ -11,6 +11,13 @@ const algorithms = [
 ] as const;
 
 describe("optimizer request validation", () => {
+  it("rejects malformed baseline values rather than silently scoring a different context", () => {
+    for (const value of [null, [], { strength: -1 }, { strength: "100" }, { strength: 1.5 }, { strength: Infinity }, { strength: NaN }, { strength: Number.MAX_SAFE_INTEGER + 1 }, { unknown: 100 }]) {
+      const request = { ...validationRequest(), mode: "weighted" as const, attributeBaseline: value } as BuildGoalsOptimizeRequest;
+      expect(createBuildGoalsValidation(request).issues).toContainEqual(expect.objectContaining({ code: "attribute-baseline" }));
+    }
+    expect(createBuildGoalsValidation({ ...validationRequest(), attributeBaseline: { strength: 0 } }).issues).toEqual([]);
+  });
   it.each(algorithms)("%s rejects unknown goals rather than declaring them reached", (_name, solve) => {
     const result = solve({ ...validationRequest(), goalNodeIds: ["not-in-this-patch"] });
     expect(result).toMatchObject({ status: "error", pointCost: 0, validationIssues: [expect.objectContaining({ code: "unknown-node" })] });
@@ -75,6 +82,18 @@ describe("optimizer request validation", () => {
 });
 
 describe("independent result validation", () => {
+  it("rejects a weighted result or alternative scored under a different baseline", () => {
+    const request: BuildGoalsOptimizeRequest = { ...validationRequest(), mode: "weighted", preferences: [{ id: "attributes", weight: 3 }], extraPointBudget: 0, attributeBaseline: { strength: 100 } };
+    const result = optimizeWeightedBuildGoals(request, undefined, { maxIterations: 3 });
+    expect(result.status).toBe("success");
+    expect(createBuildGoalsValidation(request).validateResult(result)).toEqual([]);
+    expect(createBuildGoalsValidation({ ...request, attributeBaseline: { strength: 200 } }).validateResult(result))
+      .toContainEqual(expect.objectContaining({ code: "stale-attributes" }));
+    const changed = structuredClone(result);
+    changed.routeCandidates![0].weighted!.attributeBaseline = { strength: 200 };
+    expect(createBuildGoalsValidation(request).validateResult(changed)).toContainEqual(expect.objectContaining({ code: "stale-attributes" }));
+    expect(createBuildGoalsValidation({ ...request, attributeBaseline: { strength: 100, dexterity: 0 } }).validateResult(result)).toEqual([]);
+  });
   it("accepts the literal fixture and preserves zero-cost base nodes", () => {
     const request = validationRequest(); const result = validationResult();
     expect(independentlyValid(request, result)).toBe(true);

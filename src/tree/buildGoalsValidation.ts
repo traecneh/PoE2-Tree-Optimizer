@@ -6,6 +6,7 @@ import type { TreeGraph } from "./types";
 import { availableMainPointLimit, fixedWeaponComponents, hasMainPointCap } from "./allocationConstraints";
 import { normalizeSocketedGrenadeId } from "./mortarCannonPreferences";
 import { isSocketedProxyFocus, normalizeSocketedProxySkillId } from "./proxySkillPreferencePresets";
+import { attributeBaselineKey, isAttributeBaseline, normalizeAttributeBaseline } from "./attributeTargets";
 
 export type BuildGoalsValidationIssue = {
   code: string;
@@ -59,6 +60,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
   const excluded = new Set([...(request.excludedNodeIds ?? []), ...reserved]);
   const root = request.rootNodeId ?? request.baseNodeIds[0];
   const fingerprint = optimizerTreeFingerprint(request.graph);
+  const baselineKey = attributeBaselineKey(request.attributeBaseline);
   const ascNodes = new Set(request.visibility?.allocatedAscendancyNodeIds ?? []);
   const classRoots = new Set(Object.values(request.graph.classStarts));
   const allowed = new Set<string>();
@@ -139,6 +141,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
 
   const preparedRequest: BuildGoalsOptimizeRequest = {
     ...request,
+    ...(request.attributeBaseline !== undefined ? { attributeBaseline: normalizeAttributeBaseline(request.attributeBaseline) } : {}),
     // The outer boundary owns snapshot identity; nested baseline solves use this filtered graph.
     treeFingerprint: undefined,
     graph: { ...request.graph, edges },
@@ -251,6 +254,10 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
     for (const component of weaponComponents) if (!component.attachments.some((id) => nodes.has(id))) add("weapon-attachment", `The route disconnects a fixed W${component.set} branch.`, component.nodeIds);
     if (request.mode === "weighted") {
       const w = candidate.weighted;
+      if (w?.attributeBaseline !== undefined && !isAttributeBaseline(w.attributeBaseline)
+        || attributeBaselineKey(w?.attributeBaseline) !== baselineKey) {
+        add("stale-attributes", "The route was scored with different Base/gear attributes. Optimize again.");
+      }
       if (!w || !Number.isFinite(w.score) || !Number.isInteger(w.baselinePointCost) || w.baselinePointCost < 0) {
         add("weighted-metadata", "The weighted route is missing valid score or baseline details.");
       } else {
@@ -305,6 +312,9 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 }
 
 function requestShapeIssue(request: BuildGoalsOptimizeRequest): BuildGoalsValidationIssue | undefined {
+  if (request?.attributeBaseline !== undefined && !isAttributeBaseline(request.attributeBaseline)) {
+    return { code: "attribute-baseline", kind: "invalid", message: "Base/gear attributes must be non-negative whole numbers for Strength, Dexterity and Intelligence." };
+  }
   const strings = (value: unknown) => Array.isArray(value) && value.every((id) => typeof id === "string" && id.length > 0);
   if (!request || !strings(request.baseNodeIds) || !strings(request.baseEdgeKeys) || !strings(request.goalNodeIds)
     || request.weaponSets !== undefined && (!request.weaponSets || !request.weaponSets.allocations

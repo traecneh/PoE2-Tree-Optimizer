@@ -78,6 +78,34 @@ effects, skills, gear, conversions and other interactions are not modeled. Inspe
 the full route effects before applying. This mode does **not** calculate PoB Full
 DPS, effective hit pool, or overall build power.
 
+Applied Build Focus scores carry the tree patch/fingerprint and a scoring revision.
+Old, unversioned or mismatched scores are not shown as current; the saved allocation,
+goals and settings still load, and JSON backups retain their historical metadata.
+Loading does not recompute a score. When changing passive matching, normalization
+units, priorities, skill/support rules or whole-route scoring, increment
+`currentPassiveScoringVersion` in `src/tree/optimizedRouteChoice.ts`. This is separate
+from the save-file schema and application version; UI-only changes do not need a bump.
+When a saved score cannot be restored, the existing load notification briefly adds
+"Score needs refresh". Current scores, Shortest routes and builds without a saved
+score retain their normal load message; no automatic optimization is started.
+
+In Build Focus, the compact **Refresh tree score** icon evaluates the committed
+Main tree without rerouting, allocating points or starting an optimizer worker.
+**Tree score** covers the full committed main allocation, not the old route badge's
+incremental added-node score. It uses current preferences, skill/support settings,
+travel assignments, Base/gear and reviewed fixed-ascendancy interactions. Weapon
+branches and direct ascendancy bonuses are not scored. Finish optimization and
+apply/discard pending previews first; use Main mode. Save retains the refreshed
+score and its version/context, including in JSON backups. Changed scoring inputs
+hide old values until refreshed. This remains a preference score, not Full DPS.
+
+The **Discard preview** undo icon beside Apply clears all uncommitted Main-tree
+preview nodes, links and markers, including a manual preview used as an optimizer
+base. It stops active optimization and ignores late results, but retains the
+latest committed graph, goals, settings, weapon sets, ascendancy allocations and
+valid committed-tree score. **Cancel** still stops the search while keeping its
+preview. Discard also works for completed or zero-added-point previews.
+
 ### Skill-Informed Presets
 
 In Build Focus, choose a **Skill** to review its suggested effects

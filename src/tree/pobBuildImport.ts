@@ -1,11 +1,13 @@
 import { decompressSync, strFromU8 } from "fflate";
 import { isAllocatableTreeEdge } from "./pathAllocation";
+import { normalizeTravelAttributes, type TravelAttribute, type TravelAttributeSettings } from "./travelAttributes";
 import type { NodeId, TreeGraph, TreeNode } from "./types";
 
 export type PobBuildGoalImportResult = {
   activeSpecTitle?: string;
   className?: string;
   ascendClassName?: string;
+  travelAttributes?: TravelAttributeSettings;
   allocatedNodeIds: NodeId[];
   weaponSetNodeIds: NodeId[];
   weaponSet1NodeIds: NodeId[];
@@ -34,6 +36,7 @@ export type PobIgnoredNodeDetail = {
 type PobSpecElement = {
   getAttribute: (name: string) => string | null;
   getChildAttributes: (elementNamePattern: RegExp, attributeName: string) => string[];
+  getAttributeOverrides: () => Map<string, string>[];
 };
 
 export function importBuildGoalsFromPobCode(code: string, graph: TreeGraph): PobBuildGoalImportResult {
@@ -95,6 +98,7 @@ export function importBuildGoalsFromPobXml(xmlText: string, graph: TreeGraph): P
     activeSpecTitle: spec.getAttribute("title") ?? undefined,
     className: metadata.className,
     ascendClassName: metadata.ascendClassName,
+    travelAttributes: readTravelAttributes(spec, graph),
     allocatedNodeIds,
     weaponSetNodeIds,
     weaponSet1NodeIds,
@@ -106,6 +110,21 @@ export function importBuildGoalsFromPobXml(xmlText: string, graph: TreeGraph): P
     ignoredNodeDetails,
     missingNodeIds,
   };
+}
+
+function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph): TravelAttributeSettings | undefined {
+  const nodeOverrides: Record<string, TravelAttribute> = {};
+  const attributeKeys = [["strNodes", "strength"], ["dexNodes", "dexterity"], ["intNodes", "intelligence"]] as const;
+  // Mirror PoB's per-record Strength/Dexterity/Intelligence application order.
+  for (const record of spec.getAttributeOverrides()) {
+    for (const [key, attribute] of attributeKeys) {
+      for (const token of (record.get(key) ?? "").split(",")) {
+        const nodeId = token.trim();
+        if (/^\d+$/.test(nodeId)) nodeOverrides[nodeId] = attribute;
+      }
+    }
+  }
+  return normalizeTravelAttributes({ nodeOverrides }, graph);
 }
 
 function classifyIgnoredNode(
@@ -238,6 +257,9 @@ function findActiveTreeSpecWithoutDomParser(xmlText: string): PobSpecElement {
         .map((match) => parseXmlAttributes(match[2]).get(attributeName))
         .filter((value): value is string => value !== undefined)
     ),
+    getAttributeOverrides: () => Array.from(spec.innerXml.matchAll(/<Overrides\b[^>]*?(?<!\/)>([\s\S]*?)<\/Overrides>/g))
+      .flatMap((container) => Array.from(container[1].matchAll(/<AttributeOverride\b([^>]*?)(?:\/>|>[\s\S]*?<\/AttributeOverride>)/g),
+        (match) => parseXmlAttributes(match[1]))),
   };
 }
 
@@ -250,6 +272,11 @@ function pobSpecElementFromDomElement(element: Element): PobSpecElement {
         .map((child) => child.getAttribute(attributeName))
         .filter((value): value is string => value !== null)
     ),
+    getAttributeOverrides: () => Array.from(element.children)
+      .filter((child) => child.nodeName === "Overrides")
+      .flatMap((container) => Array.from(container.children)
+        .filter((child) => child.nodeName === "AttributeOverride")
+        .map((child) => new Map(Array.from(child.attributes, (attribute) => [attribute.name, attribute.value])))),
   };
 }
 

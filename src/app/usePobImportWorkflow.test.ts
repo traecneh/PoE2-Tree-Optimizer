@@ -1,14 +1,68 @@
 import { deflateSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { act, renderHook } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClassStartOption } from "../tree/classStartAliases";
 import type { TreeGraph } from "../tree/types";
+import { importBuildGoalsFromPobXml } from "../tree/pobBuildImport";
+import type { TravelAttributeSettings } from "../tree/travelAttributes";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
 import { usePobImportWorkflow } from "./usePobImportWorkflow";
 import type { WeaponSetAllocationNodeIds } from "./weaponSetAllocation";
 
 describe("usePobImportWorkflow", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["DOMParser", "fallback"])("reads the same frozen active-spec choices with %s", (parser) => {
+    if (parser === "fallback") vi.stubGlobal("DOMParser", undefined);
+    const graph = fixtureGraph();
+    for (const id of ["30141", "27296", "17468", "14654", "59777", "58295"]) {
+      graph.nodes[id] = { id, name: "Attribute", stats: ["+5 to any Attribute"], flags: { attribute: true, small: true }, position: { x: 0, y: 0 } };
+    }
+    const xml = readFileSync("src/tree/fixtures/pob-travel-attributes.xml", "utf8");
+    expect(importBuildGoalsFromPobXml(xml, graph).travelAttributes).toEqual({ nodeOverrides: {
+      "30141": "strength", "27296": "strength", "17468": "dexterity", "14654": "dexterity", "59777": "intelligence", "58295": "intelligence",
+    } });
+  });
+
+  it("merges only explicit travel choices, preserves unspecified choices and defaults, and leaves them intact on empty or failed imports", () => {
+    const graph = fixtureGraph();
+    for (const id of ["102", "104", "105", "106", "107"]) {
+      graph.nodes[id] = { id, name: "Attribute", stats: ["+5 to any Attribute"], flags: { attribute: true, small: true }, position: { x: 0, y: 0 } };
+    }
+    const initial: TravelAttributeSettings = { defaultAttribute: "strength", nodeOverrides: { "102": "strength", "106": "dexterity", "107": "unassigned" } };
+    const code = (overrides: string) => encodePobXml(`<PathOfBuilding2><Tree><Spec nodes="100,101,102,104,105"><WeaponSet1 nodes="104"/><WeaponSet2 nodes="105"/>${overrides}</Spec></Tree></PathOfBuilding2>`);
+    const { result } = renderHook(() => {
+      const [travelAttributes, setTravelAttributes] = useState<TravelAttributeSettings | undefined>(initial);
+      const [pobImportCode, setCode] = useState(code('<Overrides><AttributeOverride strNodes="104" dexNodes="102" intNodes="105"/></Overrides>'));
+      const [pobImportStatus, setPobImportStatus] = useState<PobBuildImportStatus>({ kind: "idle" });
+      const workflow = usePobImportWorkflow({ graph, classStartOptions: [], selectedClassStartOption: undefined,
+        buildGoalNodeIds: [], setBuildGoalNodeIds: vi.fn(), pobImportCode, setTravelAttributes,
+        setAscendancyAllocationNodeIds: vi.fn(), setWeaponSetAllocationNodeIds: vi.fn(),
+        setPobImportStatus, applyClassStartOption: vi.fn(), clearOptimizedRouteState: vi.fn(),
+      });
+      return { ...workflow, travelAttributes, pobImportStatus, setCode };
+    });
+    act(() => result.current.importPobBuildGoals());
+    const imported = result.current.travelAttributes;
+    expect(imported).toEqual({ defaultAttribute: "strength", nodeOverrides: { "102": "dexterity", "104": "strength", "105": "intelligence", "106": "dexterity", "107": "unassigned" } });
+    expect(result.current.pobImportStatus).toMatchObject({ kind: "success", details: { travelAttributeCounts: { strength: 1, dexterity: 1, intelligence: 1 } } });
+    act(() => result.current.importPobBuildGoals());
+    expect(result.current.travelAttributes).toEqual(imported);
+    const beforeEmpty = result.current.travelAttributes;
+    act(() => result.current.setCode(code("<Overrides/>")));
+    act(() => result.current.importPobBuildGoals());
+    expect(result.current.travelAttributes).toBe(beforeEmpty);
+    expect(result.current.travelAttributes).toEqual(imported);
+    expect(result.current.pobImportStatus).toMatchObject({ kind: "success", details: { travelAttributeCounts: undefined } });
+    const beforeError = result.current.travelAttributes;
+    act(() => result.current.setCode("bad code"));
+    act(() => result.current.importPobBuildGoals());
+    expect(result.current.travelAttributes).toBe(beforeError);
+    expect(result.current.pobImportStatus).toMatchObject({ kind: "error" });
+  });
+
   it("imports goals, ascendancy allocations, path start, and status together", () => {
     const graph = fixtureGraph();
     const rangerOption: ClassStartOption = {

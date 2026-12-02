@@ -1,4 +1,5 @@
 import type { TreeNode } from "./types";
+import type { AttributeBaseline } from "./attributeTargets";
 import { maxPassiveAllocationPointCount } from "./passivePointBudget";
 import { getSkillPreferencePreset, resolveSkillPreferencePreset, reviewedWeaponPassiveScopes } from "./skillPreferencePresets";
 import { normalizeSocketedGrenadeId } from "./mortarCannonPreferences";
@@ -158,7 +159,8 @@ export const passivePreferenceCatalog = [
     description: "Increased/reduced outgoing critical damage bonus, not Critical Hit Chance or flat added critical bonus. Attack/spell/weapon-only bonuses require a reviewed matching hit focus and count once here. Requires damaging critical hits; crit prohibitions, gear, conversions and actual DPS are not simulated. Incoming, minion and unreviewed weapon modifiers are excluded." },
   { id: "accuracy", label: "Accuracy Rating", group: "Offence", unit: "10% increased Accuracy Rating", scale: 10,
     description: "Increased/reduced attack Accuracy Rating, not hit chance. Weapon-only accuracy requires a reviewed matching attack focus; flat accuracy is excluded. Enemy evasion, distance falloff, caps and cannot-miss effects are not calculated; this is not spell damage." },
-  { id: "attributes", label: "Attributes", group: "Utility", unit: "+5 total Attributes (any Attribute counts once)", scale: 5 },
+  { id: "attributes", label: "Attributes", group: "Utility", unit: "+5 total Attributes (any Attribute counts once)", scale: 5,
+    description: "Build Focus scores attribute gains across the existing allocation and whole candidate, including allocated ascendancy context and your optional flat Base/gear inputs. Existing values are not rewarded again. Increased/reduced percentages add; more/less multiply. Unassigned +5 travel counts once and receives only all-Attribute modifiers, not an assumed Strength/Dexterity/Intelligence choice. Gear percentages, final integer rounding and inherent Life/Mana/Accuracy benefits are not simulated." },
   { id: "mana", label: "Maximum Mana", group: "Utility", unit: "10% increased maximum Mana or +15 Mana", scale: 10 },
   { id: "manaRegenerationRate", label: "Mana Regeneration Rate", group: "Utility", unit: "10% increased Mana Regeneration Rate", scale: 10,
     description: "Increased/reduced Mana regeneration rate, not flat recovery, maximum Mana, cost reduction or leech. Actual recovery, spending and conversions are not calculated." },
@@ -368,6 +370,7 @@ export type PassiveOptimizationSettings = {
 };
 export type PassivePreferenceContribution = { id: PassivePreferenceId; label: string; score: number; nodeCount: number };
 export type WeightedRouteScore = {
+  attributeBaseline?: AttributeBaseline;
   score: number;
   baselinePointCost: number;
   maxPointCost: number;

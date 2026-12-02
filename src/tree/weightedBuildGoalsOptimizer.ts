@@ -4,7 +4,9 @@ import {
   type BuildGoalsAnytimeOptions, type BuildGoalsOptimizeRequest, type BuildGoalsOptimizeResult,
   type BuildGoalsRouteCandidate,
 } from "./buildGoalsOptimizer";
-import { normalizePassiveOptimizationSettings, passivePreferenceCatalog, passivePreferenceValues } from "./passivePreferences";
+import { normalizePassiveOptimizationSettings } from "./passivePreferences";
+import { createPassiveRouteScoring } from "./passiveRouteScoring";
+import { normalizeAttributeBaseline } from "./attributeTargets";
 import { treeEdgeKey } from "./pathAllocation";
 import { countMainPassivePoints } from "./passivePointBudget";
 import { availableMainPointLimit } from "./allocationConstraints";
@@ -76,6 +78,8 @@ function optimizeWeightedBuildGoalsUnchecked(
   }
   const resolveMaxPointCost = (baselineCost: number) => allAvailable ? availableNewPoints : Math.min(availableNewPoints, baselineCost + settings.extraPointBudget);
   const budgetMetadata = allAvailable ? { pointBudgetMode: "all-available" as const, basePointCost, totalPointLimit } : {};
+  const baselineAttributes = normalizeAttributeBaseline(request.attributeBaseline);
+  const attributeMetadata = baselineAttributes ? { attributeBaseline: baselineAttributes } : {};
   // Reuse the unchanged shortest engine. Large baselines are bounded searches,
   // not proofs of optimality; never describe their relative budget as exact.
   const baseline = optimizeBuildGoalsAnytime({ ...request, mode: "shortest", pointBudgetMode: undefined, totalPointLimit: undefined }, (progress) => {
@@ -83,6 +87,7 @@ function optimizeWeightedBuildGoalsUnchecked(
     if (progress.pointCost > availableNewPoints) return;
     onProgress({ ...progress, routeCandidates: undefined, weighted: {
       ...budgetMetadata,
+      ...attributeMetadata,
       score: 0, baselinePointCost: progress.pointCost, maxPointCost: resolveMaxPointCost(progress.pointCost),
       baselineExact: progress.searchType === "exact", contributions: [], stage: "baseline",
     } });
@@ -95,7 +100,7 @@ function optimizeWeightedBuildGoalsUnchecked(
   }
 
   const indexed = buildOptimizerGraph(request.graph, baseNodeIds);
-  const { nodeIds, nodeIndexById, adjacency, baseNodeSet } = indexed;
+  const { nodeIds, nodeIndexById, adjacency } = indexed;
   const baseIndexes = baseNodeIds.map((id) => nodeIndexById.get(id)!);
   const goals = [...new Set(request.goalNodeIds)].flatMap((id) => {
     const index = nodeIndexById.get(id);
@@ -109,11 +114,9 @@ function optimizeWeightedBuildGoalsUnchecked(
     return excluded.has(id) || !isTreeNodeVisible(node, { selectedAscendancyId: request.visibility?.selectedAscendancyId, allocatedAscendancyNodeIds })
       || !allowedSpecialNodes.has(id) && Boolean(node.flags.keystone || node.flags.classStart || node.flags.ascendancy || node.flags.mastery);
   });
-  const valuesByNode = new Map(nodeIds.map((id) => [id, passivePreferenceValues(request.graph.nodes[id], settings)]));
-  const scores = nodeIds.map((id, index) => baseNodeSet.has(id) || blocked[index] ? 0
-    : settings.preferences.reduce((score, preference) => score + (valuesByNode.get(id)![preference.id] ?? 0)
-      / passivePreferenceCatalog.find((effect) => effect.id === preference.id)!.scale * preference.weight, 0));
-  const metadata = { ...budgetMetadata, baselinePointCost: baseline.pointCost, maxPointCost, baselineExact: baseline.searchType === "exact", stage: "preferences" as const };
+  const scoring = createPassiveRouteScoring(request, nodeIds, new Set(baseIndexes), blocked, settings);
+  const scores = scoring.marginals(new Set(baseIndexes));
+  const metadata = { ...budgetMetadata, ...attributeMetadata, baselinePointCost: baseline.pointCost, maxPointCost, baselineExact: baseline.searchType === "exact", stage: "preferences" as const };
   const now = options.now ?? Date.now;
   const noImprovementMs = options.noImprovementMs ?? 60_000;
   let lastImprovedAt = now();
@@ -134,17 +137,7 @@ function optimizeWeightedBuildGoalsUnchecked(
   });
   const consider = (candidate: BuildGoalsRouteCandidate) => {
     if (candidate.pointCost > maxPointCost || goals.some((index) => !candidate.totalNodeIds.includes(nodeIds[index]))) return;
-    const contributions = settings.preferences.map((preference) => {
-      const effect = passivePreferenceCatalog.find((effect) => effect.id === preference.id)!;
-      let score = 0;
-      let nodeCount = 0;
-      for (const id of candidate.addedNodeIds) {
-        const value = valuesByNode.get(id)![preference.id] ?? 0;
-        score += value / effect.scale * preference.weight;
-        if (value !== 0) nodeCount += 1;
-      }
-      return { id: preference.id, label: effect.label, score, nodeCount };
-    });
+    const contributions = scoring.contributions(new Set(candidate.totalNodeIds.map(id => nodeIndexById.get(id)!)));
     candidate = { ...candidate, weighted: { ...metadata, score: contributions.reduce((total, row) => total + row.score, 0), contributions } };
     if (candidate.label === "shortest-baseline") baselineCandidate = candidate;
     if (!candidates.some((current) => signature(current) === signature(candidate))) {
@@ -186,18 +179,20 @@ function optimizeWeightedBuildGoalsUnchecked(
     path.forEach((index) => solution.nodeIndexes.add(index));
     for (let i = 1; i < path.length; i += 1) solution.edgeKeys.add(treeEdgeKey(nodeIds[path[i - 1]], nodeIds[path[i]]));
   };
-  const costs = (solution: Solution, strength: number, noise: boolean) => scores.map((score, index) => (
+  const costs = (solution: Solution, strength: number, noise: boolean) => (strength === 0 ? scores : scoring.marginals(solution.nodeIndexes)).map((score, index) => (
     solution.nodeIndexes.has(index) ? 0 : blocked[index] ? Infinity
       : (1 + Math.max(0, -score) * strength) / (1 + Math.max(0, score) * strength) * (noise ? 0.65 + random() * 0.7 : 1)
   ));
   const rewardPaths = (solution: Solution, remaining: number, includeNonpositive = false): RewardPath[] => {
     const search = findShortestNodeCostRoutes([...solution.nodeIndexes], adjacency, costs(solution, 0, false));
     const ranked: RewardPath[] = [];
+    const current = scoring.state(solution.nodeIndexes);
+    const marginal = scoring.marginals(solution.nodeIndexes);
     for (let index = 0; index < nodeIds.length; index += 1) {
-      if (scores[index] <= 0 || solution.nodeIndexes.has(index) || search.costs[index] > remaining) continue;
+      if (marginal[index] <= 0 || solution.nodeIndexes.has(index) || search.costs[index] > remaining) continue;
       const path = routeNodeIndexesFromSearch(search, index);
       const newIndexes = path.filter((i) => !solution.nodeIndexes.has(i));
-      const gain = newIndexes.reduce((total, i) => total + scores[i], 0);
+      const gain = scoring.gain(current, newIndexes);
       if (newIndexes.length && (includeNonpositive || gain > 1e-9)) ranked.push({ path, gain, cost: newIndexes.length, value: gain / newIndexes.length });
     }
     return ranked.sort((a, b) => b.value - a.value);
@@ -223,7 +218,7 @@ function optimizeWeightedBuildGoalsUnchecked(
 
   const bundleState = (solution: Solution): BundleState => ({
     solution, pointCost: solution.nodeIndexes.size - baseIndexes.length,
-    score: [...solution.nodeIndexes].reduce((sum, index) => sum + scores[index], 0),
+    score: scoring.state(solution.nodeIndexes).score,
     key: [...solution.nodeIndexes].sort((a, b) => a - b).join("|"),
   });
   const compareStates = (a: BundleState, b: BundleState) => Math.abs(b.score - a.score) > 1e-9
@@ -323,7 +318,7 @@ function optimizeWeightedBuildGoalsUnchecked(
     if (refresh) rememberRefreshedSeed(exchangeIncumbents, incumbent.key);
     else exchangeIncumbents.add(incumbent.key);
     let submitted = 0;
-    for (const pruned of optionalBranchExchangeSeeds(incumbent.solution, required, nodeIndexById, scores, baseIndexes[0], 2, shouldStopRefinement)) {
+    for (const pruned of optionalBranchExchangeSeeds(incumbent.solution, required, nodeIndexById, scoring.marginals(incumbent.solution.nodeIndexes), baseIndexes[0], 2, shouldStopRefinement)) {
       const key = bundleState(pruned).key;
       if (exchangedSeeds.has(key) || shouldStopRefinement()) continue;
       if (refresh) rememberRefreshedSeed(exchangedSeeds, key);
@@ -344,7 +339,7 @@ function optimizeWeightedBuildGoalsUnchecked(
   let lastJunctionRevision = 0;
   let nextJunctionIteration = 16;
   function* refineCorridors(incumbent: BundleState): WeightedRefinement {
-    for (const candidate of weightedCorridorCandidates(incumbent.solution, indexed, required, scores, blocked, maxPointCost, request.baseEdgeKeys, shouldStopRefinement)) {
+    for (const candidate of weightedCorridorCandidates(incumbent.solution, indexed, required, scoring.marginals(incumbent.solution.nodeIndexes), blocked, maxPointCost, request.baseEdgeKeys, shouldStopRefinement)) {
       if (shouldStopRefinement()) return;
       if (candidate) {
         const state = bundleState(candidate);
@@ -354,7 +349,7 @@ function optimizeWeightedBuildGoalsUnchecked(
     }
   }
   function* refineJunctions(incumbent: BundleState): WeightedRefinement {
-    for (const candidate of weightedJunctionCandidates(incumbent.solution, indexed, required, scores, blocked, maxPointCost, request.baseEdgeKeys, shouldStopRefinement)) {
+    for (const candidate of weightedJunctionCandidates(incumbent.solution, indexed, required, scoring.marginals(incumbent.solution.nodeIndexes), blocked, maxPointCost, request.baseEdgeKeys, shouldStopRefinement)) {
       if (shouldStopRefinement()) return;
       if (candidate) {
         const state = bundleState(candidate);
@@ -443,7 +438,7 @@ function optimizeWeightedBuildGoalsUnchecked(
       const incumbent = bundleState(fromCandidate(best!));
       let seeds = 0;
       if (rememberRefreshedSeed(pairedIncumbents, incumbent.key)) {
-        for (const pruned of optionalPairedBranchExchangeSeeds(incumbent.solution, required, nodeIndexById, scores, baseIndexes[0], 2, shouldStopRefinement)) {
+        for (const pruned of optionalPairedBranchExchangeSeeds(incumbent.solution, required, nodeIndexById, scoring.marginals(incumbent.solution.nodeIndexes), baseIndexes[0], 2, shouldStopRefinement)) {
           if (shouldStopRefinement()) break;
           if (!rememberRefreshedSeed(exchangedSeeds, bundleState(pruned).key)) continue;
           submit("exchange", refineBundle(pruned, incumbent));

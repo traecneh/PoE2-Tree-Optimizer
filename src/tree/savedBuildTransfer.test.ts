@@ -4,6 +4,40 @@ import type { SavedBuild } from "./savedBuilds";
 import { parseSavedBuildExport, serializeSavedBuildExport } from "./savedBuildTransfer";
 
 describe("saved build transfer", () => {
+  it("retains whole-tree score context in backups without claiming a future score is current", () => {
+    const build = fixtureSavedBuild("tree-score", "Whole-tree score");
+    build.state.allocationScore = { score: 10.62, pointCost: 2, contextKey: "historical-context",
+      scoreVersion: { treeVersion: "old-patch", treeFingerprint: "tree-v1-historical", scoringVersion: 123 } };
+    expect(parseSavedBuildExport(serializeSavedBuildExport([build]))[0]).toEqual(build);
+    delete build.state.allocationScore;
+    expect(parseSavedBuildExport(serializeSavedBuildExport([build]))[0]).toEqual(build);
+  });
+
+  it("preserves scored versions, including old and future versions, through JSON backup", () => {
+    const build = fixtureSavedBuild("score-version", "Historical score");
+    build.state.optimizedRouteChoice = { routeIndex: 0, routeNumber: 1, routeCount: 1, pointCost: 2, pointDeltaFromBest: 0,
+      pointCostRouteNumber: 1, pointCostRouteCount: 1, preferenceScore: 4.2, baselinePointCost: 2,
+      scoreVersion: { treeVersion: "old-tree", treeFingerprint: "tree-v1-historical", scoringVersion: 123 } };
+    const loaded = parseSavedBuildExport(serializeSavedBuildExport([build]))[0];
+    expect(loaded).toEqual(build);
+    expect(loaded.state.optimizedRouteChoice?.scoreVersion).not.toBe(build.state.optimizedRouteChoice.scoreVersion);
+    delete build.state.optimizedRouteChoice.scoreVersion;
+    expect(parseSavedBuildExport(serializeSavedBuildExport([build]))[0]).toEqual(build);
+  });
+
+  it("retains attribute targets alongside travel choices without enabling targets in legacy backups", () => {
+    const build = fixtureSavedBuild("attribute-targets", "Attribute targets");
+    expect(parseSavedBuildExport(serializeSavedBuildExport([build]))[0].state.attributeTargets).toBeUndefined();
+    expect(parseSavedBuildExport(serializeSavedBuildExport([build]))[0].state.attributeBaseline).toBeUndefined();
+    build.state.attributeTargets = { strength: 100, dexterity: 50, intelligence: 75 };
+    build.state.attributeBaseline = { strength: 50, dexterity: 25 };
+    build.state.travelAttributes = { defaultAttribute: "strength", nodeOverrides: { travel: "intelligence" } };
+    const loaded = parseSavedBuildExport(serializeSavedBuildExport([build]))[0];
+    expect(loaded.state.attributeTargets).toEqual(build.state.attributeTargets);
+    expect(loaded.state.attributeBaseline).toEqual(build.state.attributeBaseline);
+    expect(loaded.state.travelAttributes).toEqual(build.state.travelAttributes);
+    expect(loaded.state.optimizerSettings).toEqual(build.state.optimizerSettings);
+  });
   it("preserves fixed weapon attachments and leaves legacy builds readable", () => {
     const build = fixtureSavedBuild("fixed-weapons", "Fixed weapons");
     build.state.weaponSetAttachmentNodeIds = ["anchor-a", "anchor-b"];

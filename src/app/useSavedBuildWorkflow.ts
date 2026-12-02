@@ -1,6 +1,7 @@
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import type { ClassStartOption } from "../tree/classStartAliases";
 import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
+import { normalizeAllocatedTreeScore, type AllocatedTreeScore } from "../tree/allocatedTreeScore";
 import {
   defaultPassiveOptimizationSettings,
   normalizePassiveOptimizationSettings,
@@ -8,7 +9,9 @@ import {
 } from "../tree/passivePreferences";
 import type { SavedBuild } from "../tree/savedBuilds";
 import type { TreeGraph } from "../tree/types";
-import { sanitizeSavedAllocationPlan, type AllocationPlan } from "./allocationPlan";
+import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
+import { normalizeAttributeBaseline, normalizeAttributeTargets, type AttributeBaseline, type AttributeTargets } from "../tree/attributeTargets";
+import { cloneAllocationPlan, sanitizeSavedAllocationPlan, type AllocationPlan } from "./allocationPlan";
 import { deriveWeaponAttachments } from "../tree/allocationConstraints";
 import { sanitizeAscendancyAllocationNodeIds } from "./ascendancyAllocation";
 import {
@@ -22,6 +25,14 @@ import {
   type AllocationMode,
   type WeaponSetAllocationNodeIds,
 } from "./weaponSetAllocation";
+
+export type SavedRouteRestoration = {
+  buildId: string;
+  choice: OptimizedRouteChoice | undefined;
+  allocationPlan: AllocationPlan;
+  pathStartNodeId: string | undefined;
+  allocationScore?: AllocatedTreeScore;
+};
 
 type UseSavedBuildWorkflowOptions = {
   graph: TreeGraph;
@@ -41,6 +52,10 @@ type UseSavedBuildWorkflowOptions = {
   setAscendancyAllocationNodeIds: Dispatch<SetStateAction<string[]>>;
   setAppliedOptimizedRouteChoice: Dispatch<SetStateAction<OptimizedRouteChoice | undefined>>;
   restoreOptimizerSettings?: (settings: PassiveOptimizationSettings) => void;
+  setTravelAttributes?: Dispatch<SetStateAction<TravelAttributeSettings | undefined>>;
+  setAttributeTargets?: Dispatch<SetStateAction<AttributeTargets | undefined>>;
+  setAttributeBaseline?: Dispatch<SetStateAction<AttributeBaseline | undefined>>;
+  setAllocationScore?: Dispatch<SetStateAction<AllocatedTreeScore | undefined>>;
   resetAscendancyAllocation: () => void;
   clearOptimizedRouteState: () => void;
   clearPobImport: () => void;
@@ -70,6 +85,10 @@ export function useSavedBuildWorkflow({
   setAscendancyAllocationNodeIds,
   setAppliedOptimizedRouteChoice,
   restoreOptimizerSettings,
+  setTravelAttributes,
+  setAttributeTargets,
+  setAttributeBaseline,
+  setAllocationScore,
   resetAscendancyAllocation,
   clearOptimizedRouteState,
   clearPobImport,
@@ -80,7 +99,11 @@ export function useSavedBuildWorkflow({
   setSearchFocusedNodeId,
   clearTreeInteractionState,
 }: UseSavedBuildWorkflowOptions) {
+  const [savedRouteRestoration, setSavedRouteRestoration] = useState<SavedRouteRestoration>();
+
   const clearWorkingBuildState = useCallback(() => {
+    setSavedRouteRestoration(undefined);
+    setAllocationScore?.(undefined);
     clearOptimizedRouteState();
     clearPobImport();
     setSearchQuery("");
@@ -92,6 +115,9 @@ export function useSavedBuildWorkflow({
     setWeaponSetAttachmentNodeIds?.([]);
     setAppliedOptimizedRouteChoice(undefined);
     restoreOptimizerSettings?.(defaultPassiveOptimizationSettings());
+    setTravelAttributes?.(undefined);
+    setAttributeTargets?.(undefined);
+    setAttributeBaseline?.(undefined);
     resetAscendancyAllocation();
     resetAllocationPlan(pathStartNodeId);
   }, [
@@ -102,6 +128,10 @@ export function useSavedBuildWorkflow({
     resetAllocationPlan,
     resetAscendancyAllocation,
     restoreOptimizerSettings,
+    setTravelAttributes,
+    setAttributeTargets,
+    setAttributeBaseline,
+    setAllocationScore,
     setAppliedOptimizedRouteChoice,
     setActiveAllocationMode,
     setBuildGoalNodeIds,
@@ -141,8 +171,20 @@ export function useSavedBuildWorkflow({
       const node = graph.nodes[nodeId];
       return node && canAddBuildGoal(node, { allowAnyPassive: true });
     }));
-    setAppliedOptimizedRouteChoice(build.state.optimizedRouteChoice);
+    setAppliedOptimizedRouteChoice(undefined);
+    // Restore after visible-tree cleanup, only if the saved allocation survived intact.
+    setSavedRouteRestoration({
+      buildId: build.id,
+      choice: build.state.optimizedRouteChoice ? { ...build.state.optimizedRouteChoice } : undefined,
+      allocationPlan: cloneAllocationPlan(build.state.allocationPlan),
+      pathStartNodeId: nextPathStartNodeId,
+      allocationScore: normalizeAllocatedTreeScore(build.state.allocationScore),
+    });
+    setAllocationScore?.(normalizeAllocatedTreeScore(build.state.allocationScore));
     restoreOptimizerSettings?.(normalizePassiveOptimizationSettings(build.state.optimizerSettings));
+    setTravelAttributes?.(normalizeTravelAttributes(build.state.travelAttributes, graph));
+    setAttributeTargets?.(normalizeAttributeTargets(build.state.attributeTargets));
+    setAttributeBaseline?.(normalizeAttributeBaseline(build.state.attributeBaseline));
   }, [
     classStartOptions,
     clearOptimizedRouteState,
@@ -152,6 +194,10 @@ export function useSavedBuildWorkflow({
     graph,
     nodeVisualScaleOptions,
     restoreOptimizerSettings,
+    setTravelAttributes,
+    setAttributeTargets,
+    setAttributeBaseline,
+    setAllocationScore,
     selectSavedBuild,
     setAllocationPlan,
     setAscendancyAllocationNodeIds,
@@ -179,6 +225,7 @@ export function useSavedBuildWorkflow({
   }, [clearWorkingBuildState, deleteSelectedSavedBuild]);
 
   return {
+    savedRouteRestoration,
     clearWorkingBuildState,
     loadSavedBuild,
     newUnsavedBuild,

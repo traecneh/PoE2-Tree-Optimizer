@@ -13,6 +13,17 @@ export type AllocationPlan = {
   noAllocationPathNodeId?: string;
 };
 
+export function allocationPlanHasPreview(plan: AllocationPlan): boolean {
+  return Boolean(plan.previewNodePath.length || plan.previewEdgeKeys.length || plan.previewRouteNodePath.length
+    || plan.previewHighlightNodeIds?.length || plan.previewHighlightEdgeKeys?.length || plan.noAllocationPathNodeId);
+}
+
+export function discardAllocationPlanPreview(plan: AllocationPlan): AllocationPlan {
+  if (!allocationPlanHasPreview(plan)) return plan;
+  return { ...plan, previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [],
+    previewHighlightNodeIds: undefined, previewHighlightEdgeKeys: undefined, noAllocationPathNodeId: undefined };
+}
+
 export function emptyAllocationPlanForStart(pathStartNodeId: string | undefined): AllocationPlan {
   return {
     committedNodePath: pathStartNodeId ? [pathStartNodeId] : [],

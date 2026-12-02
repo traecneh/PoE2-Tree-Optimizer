@@ -1,7 +1,9 @@
 import { deflateSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { importBuildGoalsFromPobCode, importBuildGoalsFromPobXml } from "./pobBuildImport";
 import type { TreeGraph } from "./types";
+import { applyTravelAttributes } from "./travelAttributes";
 
 describe("PoB build import", () => {
   afterEach(() => {
@@ -143,7 +145,60 @@ describe("PoB build import", () => {
   it("rejects invalid build codes with a useful error", () => {
     expect(() => importBuildGoalsFromPobCode("not a pob code", fixtureGraph())).toThrow("Could not decode PoB build code.");
   });
+
+  it("imports explicit choices from only the active spec, including weapon-set and saved unallocated choices", () => {
+    const graph = travelFixtureGraph();
+    const xml = readFileSync(new URL("./fixtures/pob-travel-attributes.xml", import.meta.url), "utf8");
+    const result = importBuildGoalsFromPobCode(encodePobXml(xml), graph);
+    expect(result.travelAttributes).toEqual({ nodeOverrides: {
+      "30141": "strength", "27296": "strength", "17468": "dexterity", "14654": "dexterity",
+      "59777": "intelligence", "58295": "intelligence",
+    } });
+    expect(result.weaponSet1NodeIds).toEqual(["14654"]);
+    expect(result.weaponSet2NodeIds).toEqual(["58295"]);
+    expect(result.goalNodeIds).toEqual(["101"]);
+    expect(result.pobBasePassivePointCount).toBe(5);
+    const resolved = applyTravelAttributes(graph, result.travelAttributes);
+    expect(resolved.nodes["30141"].stats).toEqual(["+5 to Strength"]);
+    expect(resolved.nodes["17468"].stats).toEqual(["+5 to Dexterity"]);
+    expect(resolved.nodes["59777"].stats).toEqual(["+5 to Intelligence"]);
+    expect(graph.nodes["30141"].stats).toEqual(["+5 to any Attribute"]);
+    expect(resolved.edges).toBe(graph.edges);
+  });
+
+  it.each(["", "<Overrides/>", '<Overrides><AttributeOverride strNodes="" dexNodes="" intNodes=""/></Overrides>'])(
+    "does not infer a travel default or choices from missing/empty overrides: %s", (overrides) => {
+      const result = importBuildGoalsFromPobXml(`<PathOfBuilding2><Tree><Spec nodes="100,101,30141">${overrides}</Spec></Tree></PathOfBuilding2>`, travelFixtureGraph());
+      expect(result.travelAttributes).toBeUndefined();
+    },
+  );
+
+  it("filters stale IDs, non-travel nodes and malformed tokens without guessing from partial numbers", () => {
+    const graph = travelFixtureGraph();
+    const xml = `<PathOfBuilding2><Tree><Spec nodes="100,101">
+      <AttributeOverride strNodes="17468"/>
+      <Other><AttributeOverride dexNodes="59777"/></Other>
+      <Overrides><AttributeOverride strNodes="100,101,102,103,104,201,999999,30141x,-17468,58295.0,__proto__,30141,30141" dexNodes=" 17468 " /></Overrides>
+    </Spec></Tree></PathOfBuilding2>`;
+    expect(importBuildGoalsFromPobXml(xml, graph).travelAttributes).toEqual({ nodeOverrides: { "30141": "strength", "17468": "dexterity" } });
+  });
+
+  it("matches PoB's last-applied choice if a node appears in multiple lists or records", () => {
+    const xml = `<PathOfBuilding2><Tree><Spec nodes="100,30141,17468"><Overrides>
+      <AttributeOverride strNodes="30141,17468" dexNodes="30141" intNodes="30141"/>
+      <AttributeOverride strNodes="17468" dexNodes="17468"/>
+    </Overrides></Spec></Tree></PathOfBuilding2>`;
+    expect(importBuildGoalsFromPobXml(xml, travelFixtureGraph()).travelAttributes).toEqual({ nodeOverrides: { "30141": "intelligence", "17468": "dexterity" } });
+  });
 });
+
+function travelFixtureGraph(): TreeGraph {
+  const graph = fixtureGraph();
+  for (const id of ["30141", "27296", "17468", "14654", "59777", "58295"]) {
+    graph.nodes[id] = { id, name: "Attribute", stats: ["+5 to any Attribute"], flags: { small: true, attribute: true }, position: { x: 0, y: 0 } };
+  }
+  return graph;
+}
 
 function encodePobXml(xml: string): string {
   return deflateSync(xml).toString("base64").replaceAll("+", "-").replaceAll("/", "_");

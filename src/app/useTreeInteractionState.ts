@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { isTravelAttributeNode } from "../tree/travelAttributes";
 import { findShortestAllocationPathFromAllocated } from "../tree/pathAllocation";
 import type { TreeGraph, TreeNode } from "../tree/types";
 import {
@@ -58,6 +59,8 @@ export function useTreeInteractionState({
   toggleAscendancyAllocationNode,
 }: UseTreeInteractionStateOptions) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>();
+  const [inspectionOnly, setInspectionOnly] = useState(false);
+  const [travelInspectionRequest, setTravelInspectionRequest] = useState(0);
   const [hoverPathPreviewEnabled, setHoverPathPreviewEnabled] = useState(false);
   const [hoverPreviewTargetNodeId, setHoverPreviewTargetNodeId] = useState<string | undefined>();
   const [goalShortcutActive, setGoalShortcutActive] = useState(false);
@@ -127,6 +130,7 @@ export function useTreeInteractionState({
   );
 
   const clearTreeInteractionState = useCallback(() => {
+    setInspectionOnly(false);
     setSelectedNodeId(undefined);
     setHoverPreviewTargetNodeId(undefined);
     setTreeInteractionNotice(undefined);
@@ -156,6 +160,7 @@ export function useTreeInteractionState({
   }, [allocationPath, clearOptimizedRouteState, setAllocationPlan]);
 
   const selectTreeNode = useCallback((nodeId: string) => {
+    setInspectionOnly(false);
     clearOptimizedRouteState();
     const node = visibleGraph.nodes[nodeId];
     if (!node) return;
@@ -295,9 +300,19 @@ export function useTreeInteractionState({
     weaponSetAllocationNodeIds,
   ]);
 
+  const inspectTravelNode = useCallback((nodeId: string) => {
+    if (!isTravelAttributeNode(visibleGraph.nodes[nodeId])) return;
+    setSelectedNodeId(nodeId);
+    setInspectionOnly(true);
+    setTravelInspectionRequest(current => current + 1);
+    setHoverPreviewTargetNodeId(undefined);
+    setTreeInteractionNotice(undefined);
+  }, [visibleGraph.nodes]);
+
   useEffect(() => {
     if (selectedNodeId && !visibleGraph.nodes[selectedNodeId]) {
       setSelectedNodeId(undefined);
+      setInspectionOnly(false);
     }
     if (hoverPreviewTargetNodeId && !visibleGraph.nodes[hoverPreviewTargetNodeId]) {
       setHoverPreviewTargetNodeId(undefined);
@@ -333,6 +348,9 @@ export function useTreeInteractionState({
   return {
     selectedNodeId,
     selectedNode,
+    inspectionOnly,
+    travelInspectionRequest,
+    inspectTravelNode,
     currentPathEndpointNodeId,
     hoverPathPreviewEnabled,
     goalShortcutActive,

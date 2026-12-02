@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { sampleGraph } from "./tree/sampleGraph";
 import type { TreeGraph } from "./tree/types";
+import { savedBuildsStorageKey, type SavedBuild } from "./tree/savedBuilds";
+import { currentPassiveScoringVersion } from "./tree/optimizedRouteChoice";
+import { optimizerTreeFingerprint } from "./tree/buildGoalsValidation";
 
 configure({ asyncUtilTimeout: 3000 });
 
@@ -32,6 +35,395 @@ describe("App", () => {
       json: () => Promise.resolve({}),
     })));
   }
+
+  function travelFixtureGraph(): TreeGraph {
+    return { ...sampleGraph, nodes: { ...sampleGraph.nodes,
+      travel_one: { id: "travel_one", name: "Travel One", stats: ["+5 to any Attribute"], flags: { attribute: true, small: true }, position: { x: 120, y: -180 } },
+      travel_two: { id: "travel_two", name: "Travel Two", stats: ["+5 to any Attribute"], flags: { attribute: true, small: true }, position: { x: 240, y: -180 } },
+    }, edges: [...sampleGraph.edges, { from: "mercenary_start", to: "travel_one" }, { from: "travel_one", to: "travel_two" }],
+    bounds: { ...sampleGraph.bounds, minY: -180 } };
+  }
+
+  it("assigns travel defaults and overrides consistently without changing the manual path cost", async () => {
+    stubTreeFetchWithGraph(travelFixtureGraph());
+    render(<App />);
+    expect(await screen.findByLabelText("Travel default")).toHaveProperty("value", "unassigned");
+    fireEvent.click(screen.getByRole("button", { name: "Travel Two" }));
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    const summary = screen.getByRole("complementary", { name: "Build summary" });
+    expect(within(summary).getByText("+10 to Strength")).toBeTruthy();
+    expect(screen.getByLabelText("Node attribute")).toHaveProperty("value", "inherit");
+    fireEvent.change(screen.getByLabelText("Node attribute"), { target: { value: "dexterity" } });
+    expect(within(summary).getByText("+5 to Strength")).toBeTruthy();
+    expect(within(summary).getByText("+5 to Dexterity")).toBeTruthy();
+    expect(within(document.querySelector(".inspector") as HTMLElement).getByText("+5 to Dexterity")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Allocate path" }));
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    fireEvent.contextMenu(document.querySelector('[data-node-id="travel_two"]')!);
+    expect(document.activeElement).toBe(screen.getByLabelText("Node attribute"));
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Allocate path" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "intelligence" } });
+    expect(screen.getByLabelText("Node attribute")).toHaveProperty("value", "dexterity");
+    expect(within(summary).getByText("+5 to Intelligence")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Node attribute"), { target: { value: "unassigned" } });
+    expect(within(summary).getByText("+5 to any Attribute")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Node attribute"), { target: { value: "inherit" } });
+    expect(within(summary).getByText("+10 to Intelligence")).toBeTruthy();
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+  });
+
+  it("saves and reloads travel choices, and clears them for a new build", async () => {
+    stubTreeFetchWithGraph(travelFixtureGraph());
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    fireEvent.click(screen.getByRole("button", { name: "Travel Two" }));
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    fireEvent.change(screen.getByLabelText("Node attribute"), { target: { value: "dexterity" } });
+    fireEvent.click(screen.getByRole("button", { name: "Allocate path" }));
+    saveCurrentBuildAs("Mixed travel");
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    expect(screen.getByLabelText("Travel default")).toHaveProperty("value", "unassigned");
+    expect(screen.getByText("Allocated 0/123")).toBeTruthy();
+    selectSavedBuild("Mixed travel");
+    expect(screen.getByLabelText("Travel default")).toHaveProperty("value", "strength");
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    fireEvent.contextMenu(document.querySelector('[data-node-id="travel_two"]')!);
+    expect(screen.getByLabelText("Node attribute")).toHaveProperty("value", "dexterity");
+    fireEvent.keyDown(document.querySelector('[data-node-id="travel_one"]')!, { key: "F10", shiftKey: true });
+    expect(screen.getByLabelText("Node attribute")).toHaveProperty("value", "inherit");
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    const summary = screen.getByRole("complementary", { name: "Build summary" });
+    expect(within(summary).getByText("+5 to Strength")).toBeTruthy();
+    expect(within(summary).getByText("+5 to Dexterity")).toBeTruthy();
+  });
+
+  it("rolls back an optimizer preview before changing travel assignments", async () => {
+    stubTreeFetchWithGraph(travelFixtureGraph());
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Precise Shot" }), { pointerId: 1, button: 0, ctrlKey: true });
+    fireEvent.pointerUp(screen.getByRole("img", { name: "PoE2 passive skill tree" }), { pointerId: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+    await screen.findByText("Optimized route: 2 points");
+    expect(document.querySelectorAll(".tree-node.allocation-path").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    expect(document.querySelectorAll(".tree-node.allocation-path")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Apply optimized route" })).toHaveProperty("disabled", true);
+    expect(screen.getByText("Allocated 0/123")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove Precise Shot build goal" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Shortest" })).toHaveProperty("checked", true);
+  });
+
+  it("checks manual previews and allocations against optional attribute targets and saves them with the build", async () => {
+    stubTreeFetchWithGraph(travelFixtureGraph());
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    expect(screen.queryByRole("status", { name: "Current attribute check" })).toBeNull();
+    fireEvent.click(screen.getByText("Attribute targets", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "15" } });
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 15");
+    fireEvent.click(screen.getByRole("button", { name: "Travel Two" }));
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Shortfall: STR 15");
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Shortfall: STR 5");
+    fireEvent.click(screen.getByRole("button", { name: "Allocate path" }));
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 5");
+    saveCurrentBuildAs("Attribute target build");
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    expect(screen.getByLabelText("Strength target")).toHaveProperty("value", "");
+    expect(screen.queryByRole("status", { name: "Current attribute check" })).toBeNull();
+    selectSavedBuild("Attribute target build");
+    expect(screen.getByLabelText("Strength target")).toHaveProperty("value", "15");
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 5");
+    fireEvent.click(screen.getByRole("button", { name: "Reset allocation" }));
+    expect(screen.getByLabelText("Strength target")).toHaveProperty("value", "15");
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 15");
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "" } });
+    expect(screen.queryByRole("status", { name: "Current attribute check" })).toBeNull();
+  });
+
+  it("warns on the optimized route without changing Shortest cost or disabling Apply, and updates targets without losing the preview", async () => {
+    const graph = travelFixtureGraph();
+    graph.nodes.attribute_goal = { id: "attribute_goal", name: "Attribute Goal", stats: ["+5 to Strength"], flags: { notable: true }, position: { x: 300, y: -180 } };
+    graph.edges.push({ from: "travel_two", to: "attribute_goal" });
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    fireEvent.click(screen.getByText("Attribute targets", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "20" } });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Attribute Goal" }), { pointerId: 1, button: 0, ctrlKey: true });
+    fireEvent.pointerUp(screen.getByRole("img", { name: "PoE2 passive skill tree" }), { pointerId: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+    await screen.findByText("Optimized route: 3 points");
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Shortfall: STR 5");
+    const apply = screen.getByRole("button", { name: "Apply optimized route" });
+    expect(apply).toHaveProperty("disabled", false);
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "5" } });
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Preview estimate");
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Targets met");
+    expect(apply).toHaveProperty("disabled", false);
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "" } });
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Shortfall: STR 5");
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "15" } });
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Tree targets met");
+    expect(apply).toHaveProperty("disabled", false);
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "20" } });
+    fireEvent.click(apply);
+    expect(screen.getByText("Allocated 3/123")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 5");
+    expect(screen.getByRole("radio", { name: "Shortest" })).toHaveProperty("checked", true);
+  });
+
+  it("adds and persists a base/gear baseline without changing route cost or raw Build Summary contributions", async () => {
+    const graph = travelFixtureGraph();
+    graph.nodes.attribute_percent = { id: "attribute_percent", name: "Attribute Percent", stats: ["10% increased Strength"], flags: { notable: true }, position: { x: 300, y: -180 } };
+    graph.edges.push({ from: "travel_two", to: "attribute_percent" });
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    fireEvent.click(screen.getByText("Attribute targets", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "122" } });
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "100" } });
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 22");
+    fireEvent.click(screen.getByRole("button", { name: "Attribute Percent" }));
+    expect(screen.getByRole("status", { name: "Preview attribute check" }).textContent).toContain("Shortfall: STR 1");
+    expect(screen.getByText("STR 121/122")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Allocate path" }));
+    expect(screen.getByText("Allocated 3/123")).toBeTruthy();
+    const summary = screen.getByRole("complementary", { name: "Build summary" });
+    expect(within(summary).getByText("+10 to Strength")).toBeTruthy();
+    expect(within(summary).queryByText("+110 to Strength")).toBeNull();
+    saveCurrentBuildAs("Base gear build");
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "");
+    selectSavedBuild("Base gear build");
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "100");
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 1");
+    expect(screen.getByText("Allocated 3/123")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset allocation" }));
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "100");
+    expect(screen.getByRole("status", { name: "Current attribute check" }).textContent).toContain("Shortfall: STR 22");
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "" } });
+    expect(screen.queryByRole("status", { name: "Current attribute check" })).toBeNull();
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "100");
+  });
+
+  it("uses Base/gear for Build Focus Attributes, clears stale scores on edit, and restores the scored build", async () => {
+    const graph = pobImportFixtureGraph();
+    graph.nodes["102"] = { ...graph.nodes["102"], name: "Attribute Increase", stats: ["7% increased Strength"], flags: { notable: true } };
+    graph.nodes["105"] = { ...graph.nodes["105"], name: "Flat Strength", stats: ["+5 to Strength"], flags: { small: true } };
+    graph.edges = [{ from: "100", to: "102" }, { from: "102", to: "101" }, { from: "100", to: "105" }, { from: "105", to: "101" }];
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByRole("button", { name: "Required Notable" });
+    fireEvent.click(screen.getByRole("radio", { name: "Build Focus" }));
+    selectPickerOption(screen.getByLabelText("Add effect preference"), "attributes");
+    fireEvent.change(screen.getByLabelText("Attributes priority"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Extra points"), { target: { value: "0" } });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Required Notable" }), { pointerId: 1, button: 0, ctrlKey: true });
+    fireEvent.pointerUp(screen.getByRole("img", { name: "PoE2 passive skill tree" }), { pointerId: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", false));
+    expect(document.querySelector('[data-node-id="105"]')?.classList.contains("allocation-path")).toBe(true);
+    fireEvent.click(screen.getByText("Attribute targets", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "100" } });
+    expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", true);
+    expect(document.querySelectorAll(".tree-node.allocation-path")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", false));
+    expect(document.querySelector('[data-node-id="102"]')?.classList.contains("allocation-path")).toBe(true);
+    expect(document.querySelector('[data-node-id="105"]')?.classList.contains("allocation-path")).toBe(false);
+    const details = screen.getByRole("region", { name: "Selected route details" });
+    expect(within(details).getByText("Preference score: 4.2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Apply (optimized|selected) route/ }));
+    expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("preference score 4.2");
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    saveCurrentBuildAs("Scored baseline build");
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    selectSavedBuild("Scored baseline build");
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "100");
+    expect(screen.getByRole("radio", { name: "Build Focus" })).toHaveProperty("checked", true);
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    expect(document.querySelector('[data-node-id="102"]')?.classList.contains("allocated")).toBe(true);
+    expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("preference score 4.2");
+    expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", true);
+    const saved: SavedBuild[] = JSON.parse(window.localStorage.getItem(savedBuildsStorageKey) ?? "[]");
+    expect(saved.find(build => build.name === "Scored baseline build")?.state).toMatchObject({
+      attributeBaseline: { strength: 100 }, optimizedRouteChoice: { preferenceScore: expect.closeTo(4.2), baselinePointCost: 2,
+        scoreVersion: { treeVersion: graph.gameVersion, treeFingerprint: optimizerTreeFingerprint(graph), scoringVersion: currentPassiveScoringVersion } },
+    });
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "200" } });
+    expect(document.querySelector(".optimized-route-applied")).toBeNull();
+    selectSavedBuild("Scored baseline build");
+    expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("preference score 4.2");
+    fireEvent.click(screen.getByRole("button", { name: "Reset allocation" }));
+    expect(document.querySelector(".optimized-route-applied")).toBeNull();
+    expect(screen.getByText("Allocated 0/123")).toBeTruthy();
+    selectSavedBuild("Scored baseline build");
+    expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("preference score 4.2");
+    fireEvent.click(screen.getByRole("button", { name: "Attribute Increase" }));
+    expect(document.querySelector(".optimized-route-applied")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "300" } });
+    expect(document.querySelector(".optimized-route-applied")).toBeNull();
+  });
+
+  it.each(["current", "legacy", "patch", "tree data", "scorer", "no score", "shortest"])("loads a %s saved score without losing the build or showing stale values", async reason => {
+    const graph = pobImportFixtureGraph();
+    const build: SavedBuild = {
+      id: "saved-score", name: "Versioned score", createdAt: "2026-11-17T00:00:00Z", updatedAt: "2026-11-17T00:00:00Z",
+      state: {
+        pathStartNodeId: "100", nodeVisualScale: 3, buildGoalNodeIds: ["101"],
+        allocationPlan: { committedNodePath: ["100", "102", "101"], committedEdgeKeys: ["100::102", "101::102"],
+          previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [] },
+        ascendancyAllocationNodeIds: [], activeAllocationMode: "main", weaponSetAllocationNodeIds: { 1: [], 2: [] },
+        attributeBaseline: { strength: 100 },
+        optimizerSettings: { mode: "weighted", extraPointBudget: 0, preferences: [{ id: "attributes", weight: 3 }] },
+        optimizedRouteChoice: { routeIndex: 0, routeNumber: 1, routeCount: 1, pointCost: 2, pointDeltaFromBest: 0,
+          pointCostRouteNumber: 1, pointCostRouteCount: 1, preferenceScore: 4.2, baselinePointCost: 2,
+          scoreVersion: { treeVersion: graph.gameVersion, treeFingerprint: optimizerTreeFingerprint(graph), scoringVersion: currentPassiveScoringVersion } },
+      },
+    };
+    if (reason === "legacy") delete build.state.optimizedRouteChoice!.scoreVersion;
+    if (reason === "patch") graph.gameVersion = "new-patch";
+    if (reason === "tree data") graph.nodes["102"].stats = ["6% increased Damage"];
+    if (reason === "scorer") build.state.optimizedRouteChoice!.scoreVersion!.scoringVersion += 1;
+    if (reason === "no score") build.state.optimizedRouteChoice = undefined;
+    if (reason === "shortest") {
+      delete build.state.optimizedRouteChoice!.preferenceScore;
+      delete build.state.optimizedRouteChoice!.baselinePointCost;
+      delete build.state.optimizedRouteChoice!.scoreVersion;
+    }
+    localStorage.setItem(savedBuildsStorageKey, JSON.stringify([build]));
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByRole("button", { name: "Required Notable" });
+    selectSavedBuild("Versioned score");
+    expect(screen.getByText("Allocated 2/123")).toBeTruthy();
+    expect(screen.getByLabelText("Strength base/gear")).toHaveProperty("value", "100");
+    expect(screen.getByRole("radio", { name: "Build Focus" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("button", { name: "Remove Required Notable build goal" })).toBeTruthy();
+    expect(document.querySelector('[data-node-id="102"]')?.classList.contains("allocated")).toBe(true);
+    expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", true);
+    if (reason === "current") expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("preference score 4.2");
+    else if (reason === "shortest") expect(document.querySelector(".optimized-route-applied")?.textContent).toContain("Applied route");
+    else expect(document.querySelector(".optimized-route-applied")).toBeNull();
+    const needsRefresh = !["current", "no score", "shortest"].includes(reason);
+    expect(document.querySelector(".saved-build-toast")?.textContent).toBe(
+      `Loaded Versioned score${needsRefresh ? " - Score needs refresh" : ""}`,
+    );
+    const stored: SavedBuild[] = JSON.parse(localStorage.getItem(savedBuildsStorageKey) ?? "[]");
+    expect(stored[0].state.optimizedRouteChoice?.preferenceScore).toBe(build.state.optimizedRouteChoice?.preferenceScore);
+  });
+
+  it("refreshes, saves and reloads a whole-tree score while preserving every allocation and clearing the load hint", async () => {
+    const graph = pobImportFixtureGraph();
+    graph.nodes["102"].stats = ["+10 to Strength"];
+    graph.nodes["101"].stats = ["7% increased Attributes"];
+    const plan = { committedNodePath: ["100", "102", "101"], committedEdgeKeys: ["100::102", "101::102"],
+      previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [] };
+    const build: SavedBuild = { id: "refresh-test", name: "Refresh test", createdAt: "2026-11-17T00:00:00Z", updatedAt: "2026-11-17T00:00:00Z",
+      state: { pathStartNodeId: "100", allocationPlan: plan, nodeVisualScale: 3, buildGoalNodeIds: ["101"],
+        ascendancyAllocationNodeIds: [], activeAllocationMode: "main", weaponSetAllocationNodeIds: { 1: ["105"], 2: ["106"] },
+        weaponSetAttachmentNodeIds: ["102"], attributeBaseline: { strength: 100 },
+        optimizerSettings: { mode: "weighted", extraPointBudget: 7, preferences: [{ id: "attributes", weight: 3 }] },
+        optimizedRouteChoice: { routeIndex: 0, routeNumber: 1, routeCount: 1, pointCost: 2, pointDeltaFromBest: 0,
+          pointCostRouteNumber: 1, pointCostRouteCount: 1, preferenceScore: 999, baselinePointCost: 2 } } };
+    localStorage.setItem(savedBuildsStorageKey, JSON.stringify([build]));
+    stubTreeFetchWithGraph(graph);
+    const { unmount } = render(<App />);
+    await screen.findByRole("button", { name: "Required Notable" });
+    selectSavedBuild("Refresh test");
+    expect(document.querySelector(".saved-build-toast")?.textContent).toContain("Score needs refresh");
+    const counts = screen.getByRole("group", { name: "Allocation summary" }).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh tree score" }));
+    expect(screen.getByText("Tree score: 10.62")).toBeTruthy();
+    expect(document.querySelector(".saved-build-toast")).toBeNull();
+    expect(document.querySelector(".optimized-route-applied")).toBeNull();
+    expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", true);
+    expect(JSON.parse(localStorage.getItem(savedBuildsStorageKey)!)[0].state.optimizedRouteChoice.preferenceScore).toBe(999);
+    fireEvent.click(screen.getByRole("button", { name: "Save build" }));
+    const stored: SavedBuild = JSON.parse(localStorage.getItem(savedBuildsStorageKey)!)[0];
+    expect(stored.state.allocationScore?.score).toBeCloseTo(10.62);
+    expect(stored.state.allocationPlan).toEqual(plan);
+    expect(stored.state.weaponSetAllocationNodeIds).toEqual(build.state.weaponSetAllocationNodeIds);
+    expect(stored.state.weaponSetAttachmentNodeIds).toEqual(build.state.weaponSetAttachmentNodeIds);
+    expect(stored.state.ascendancyAllocationNodeIds).toEqual(build.state.ascendancyAllocationNodeIds);
+    expect(stored.state.buildGoalNodeIds).toEqual(build.state.buildGoalNodeIds);
+    expect(stored.state.optimizerSettings).toEqual(build.state.optimizerSettings);
+    expect(stored.state.optimizedRouteChoice).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    selectSavedBuild("Refresh test");
+    expect(screen.getByText("Tree score: 10.62")).toBeTruthy();
+    expect(document.querySelector(".saved-build-toast")?.textContent).toBe("Loaded Refresh test");
+    expect(screen.getByRole("group", { name: "Allocation summary" }).textContent).toBe(counts);
+    fireEvent.change(screen.getByLabelText("Strength base/gear"), { target: { value: "200" } });
+    expect(screen.queryByText("Tree score: 10.62")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh tree score" }));
+    expect(screen.getByText("Tree score: 14.82")).toBeTruthy();
+    unmount();
+    stored.state.allocationScore!.scoreVersion.scoringVersion += 1;
+    localStorage.setItem(savedBuildsStorageKey, JSON.stringify([stored]));
+    render(<App />);
+    await screen.findByRole("button", { name: "Required Notable" });
+    selectSavedBuild("Refresh test");
+    expect(screen.queryByText("Tree score: 10.62")).toBeNull();
+    expect(document.querySelector(".saved-build-toast")?.textContent).toContain("Score needs refresh");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh tree score" }));
+    expect(screen.getByText("Tree score: 10.62")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Allocation summary" }).textContent).toBe(counts);
+  });
+
+  it.each(["manual", "optimized"])("discards a %s preview and selection without resetting the committed build", async kind => {
+    const graph = pobImportFixtureGraph();
+    graph.nodes["102"].stats = ["+10 to Strength"];
+    const plan = { committedNodePath: ["100", "102"], committedEdgeKeys: ["100::102"],
+      previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [] };
+    const build: SavedBuild = { id: "discard-test", name: "Discard test", createdAt: "2026-11-17T00:00:00Z", updatedAt: "2026-11-17T00:00:00Z",
+      state: { pathStartNodeId: "100", allocationPlan: plan, nodeVisualScale: 3, buildGoalNodeIds: ["101"], ascendancyAllocationNodeIds: [],
+        activeAllocationMode: "main", weaponSetAllocationNodeIds: kind === "manual" ? { 1: ["105"], 2: ["106"] } : { 1: [], 2: [] },
+        weaponSetAttachmentNodeIds: ["102"], attributeBaseline: { strength: 100 },
+        optimizerSettings: { mode: kind === "manual" ? "weighted" : "shortest", extraPointBudget: 7, preferences: [{ id: "attributes", weight: 3 }] } } };
+    localStorage.setItem(savedBuildsStorageKey, JSON.stringify([build]));
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByRole("button", { name: "Required Notable" });
+    selectSavedBuild("Discard test");
+    const committedCounts = screen.getByRole("group", { name: "Allocation summary" }).textContent;
+    if (kind === "manual") {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh tree score" }));
+      expect(screen.getByText("Tree score: 6")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Required Notable" }));
+      expect(screen.getByRole("button", { name: "Refresh tree score" })).toHaveProperty("disabled", true);
+    } else {
+      fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", false));
+    }
+    expect(document.querySelectorAll(".tree-node.allocation-path").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Discard preview" }));
+    expect(screen.getByRole("group", { name: "Allocation summary" }).textContent).toBe(committedCounts);
+    expect(screen.getByRole("button", { name: "Discard preview" })).toHaveProperty("disabled", true);
+    expect(document.querySelectorAll(".tree-node.allocation-path")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Required Notable" }).classList.contains("selected")).toBe(false);
+    expect(screen.getByRole("button", { name: /Apply (optimized|selected) route/ })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Remove Required Notable build goal" })).toBeTruthy();
+    if (kind === "manual") {
+      expect(screen.getByText("Tree score: 6")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Refresh tree score" })).toHaveProperty("disabled", false);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Save build" }));
+    const stored: SavedBuild = JSON.parse(localStorage.getItem(savedBuildsStorageKey)!)[0];
+    expect(stored.state.allocationPlan).toEqual(plan);
+    expect(stored.state.weaponSetAllocationNodeIds).toEqual(build.state.weaponSetAllocationNodeIds);
+    expect(stored.state.weaponSetAttachmentNodeIds).toEqual(build.state.weaponSetAttachmentNodeIds);
+    expect(stored.state.ascendancyAllocationNodeIds).toEqual(build.state.ascendancyAllocationNodeIds);
+    expect(stored.state.buildGoalNodeIds).toEqual(build.state.buildGoalNodeIds);
+    expect(stored.state.optimizerSettings).toEqual(build.state.optimizerSettings);
+    expect(stored.state.attributeBaseline).toEqual(build.state.attributeBaseline);
+  });
 
   it("renders the Boomslang title without graph metadata in the header", () => {
     stubTreeFetch();
@@ -1359,6 +1751,56 @@ describe("App", () => {
     expect(within(goalsPanel).getByText("Imported Jewel")).not.toBeNull();
     expect(within(goalsPanel).queryByText("Pathing")).toBeNull();
     expect(within(goalsPanel).queryByText("Unused Keystone")).toBeNull();
+  });
+
+  it("uses imported travel choices in the map, summary and weapon sets, then preserves them through optimization and save/load", async () => {
+    const graph = pobImportFixtureGraph();
+    for (const id of ["102", "105", "106"]) {
+      graph.nodes[id] = { ...graph.nodes[id], name: `Travel ${id}`, stats: ["+5 to any Attribute"], flags: { small: true, attribute: true } };
+    }
+    graph.edges = [{ from: "100", to: "102" }, { from: "102", to: "101" }, { from: "101", to: "103" }, { from: "103", to: "105" }, { from: "103", to: "106" }];
+    stubTreeFetchWithGraph(graph);
+    render(<App />);
+    await screen.findByLabelText("Travel default");
+    fireEvent.change(screen.getByLabelText("Travel default"), { target: { value: "strength" } });
+    const code = encodePobXml(`<PathOfBuilding2><Tree activeSpec="2">
+      <Spec nodes="100,101"><Overrides><AttributeOverride intNodes="102"/></Overrides></Spec>
+      <Spec title="Mixed travel" nodes="100,102,101,103,105,106"><WeaponSet1 nodes="105"/><WeaponSet2 nodes="106"/>
+        <Overrides><AttributeOverride strNodes="105" dexNodes="102" intNodes="106"/></Overrides>
+      </Spec></Tree></PathOfBuilding2>`);
+    fireEvent.click(screen.getByText("Import PoB...", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("PoB build code"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Import PoB goals" }));
+    expect(await screen.findByText("Imported 2 build goals.")).toBeTruthy();
+    expect(screen.getByText("Travel attributes imported: 1 Strength, 1 Dexterity, 1 Intelligence.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Attribute targets", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("Strength target"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Intelligence target"), { target: { value: "10" } });
+    expect(screen.getByLabelText("Travel default")).toHaveProperty("value", "strength");
+    expect(document.querySelector('[data-node-id="102"]')?.getAttribute("aria-label")).toBe("Dexterity");
+    fireEvent.click(screen.getByRole("button", { name: "Optimize route" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Apply optimized route" })).not.toHaveProperty("disabled", true));
+    fireEvent.click(screen.getByRole("button", { name: "Apply optimized route" }));
+    expect(screen.getByText("Allocated 4/123")).toBeTruthy();
+    const summary = screen.getByRole("complementary", { name: "Build summary" });
+    expect(within(summary).getByText("+5 to Dexterity")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Weapon Set 1 allocation mode" }));
+    expect(within(summary).getByText("+5 to Strength")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Weapon Set 2 allocation mode" }));
+    expect(within(summary).getByText("+5 to Intelligence")).toBeTruthy();
+    expect(screen.getByText("W1: Shortfall: STR 5 · INT 10")).toBeTruthy();
+    expect(screen.getByText("W2: Shortfall: STR 10 · INT 5")).toBeTruthy();
+    saveCurrentBuildAs("Imported travel choices");
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    expect(screen.getByLabelText("Travel default")).toHaveProperty("value", "unassigned");
+    selectSavedBuild("Imported travel choices");
+    expect(screen.getByLabelText("Travel default")).toHaveProperty("value", "strength");
+    fireEvent.contextMenu(document.querySelector('[data-node-id="102"]')!);
+    expect(screen.getByLabelText("Node attribute")).toHaveProperty("value", "dexterity");
+    expect(document.querySelector('[data-node-id="105"]')?.getAttribute("aria-label")).toBe("Strength");
+    expect(document.querySelector('[data-node-id="106"]')?.getAttribute("aria-label")).toBe("Intelligence");
+    expect(screen.getByLabelText("Strength target")).toHaveProperty("value", "10");
+    expect(screen.getByText("W1: Shortfall: STR 5 · INT 10")).toBeTruthy();
   });
 
   it("imports PoB weapon-set passives and lets the user view each weapon set", async () => {

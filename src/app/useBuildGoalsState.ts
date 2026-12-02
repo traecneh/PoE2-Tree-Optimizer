@@ -15,10 +15,12 @@ import { defaultPassiveOptimizationSettings, normalizePassiveOptimizationSetting
 import { maxPassiveAllocationPointCount } from "../tree/passivePointBudget";
 import { deriveWeaponAttachments, filterWeaponAttachments, type FixedWeaponSets } from "../tree/allocationConstraints";
 import { buildGoalsValidationFailure, createBuildGoalsValidation, optimizerTreeFingerprint, type BuildGoalsValidation } from "../tree/buildGoalsValidation";
-import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
+import { currentOptimizedRouteChoice, currentPassiveScoringVersion, type OptimizedRouteChoice, type RouteScoreVersion } from "../tree/optimizedRouteChoice";
 import type { TreeGraph } from "../tree/types";
 import type { AllocationPlan } from "./allocationPlan";
-import { mergeNodeIds } from "./allocationPlan";
+import { allocationPlanHasPreview, discardAllocationPlanPreview, mergeNodeIds } from "./allocationPlan";
+import { attributeBaselineKey, normalizeAttributeBaseline, type AttributeBaseline } from "../tree/attributeTargets";
+import { currentAllocatedTreeScore, scoreAllocatedTree, type AllocatedTreeScore, type AllocatedTreeScoreInputs } from "../tree/allocatedTreeScore";
 
 type RunBuildGoalsOptimization = (
   request: BuildGoalsOptimizeRequest,
@@ -36,6 +38,7 @@ type UseBuildGoalsStateOptions = {
   allocatedAscendancyNodeIds?: string[];
   weaponSetAllocationNodeIds?: FixedWeaponSets["allocations"];
   weaponSetAttachmentNodeIds?: string[];
+  attributeBaseline?: AttributeBaseline;
 };
 
 export function useBuildGoalsState({
@@ -49,21 +52,37 @@ export function useBuildGoalsState({
   allocatedAscendancyNodeIds,
   weaponSetAllocationNodeIds = { 1: [], 2: [] },
   weaponSetAttachmentNodeIds = [],
+  attributeBaseline,
 }: UseBuildGoalsStateOptions) {
   const [buildGoalNodeIds, setBuildGoalNodeIds] = useState<string[]>([]);
   const [optimizerSettings, setOptimizerSettings] = useState(defaultPassiveOptimizationSettings);
+  const scoringAttributeBaseline = useMemo(() => optimizerSettings.mode === "weighted" && optimizerSettings.preferences.some(p => p.id === "attributes" && p.weight > 0)
+    ? normalizeAttributeBaseline(attributeBaseline) : undefined, [attributeBaseline, optimizerSettings]);
+  const scoringBaselineKey = attributeBaselineKey(scoringAttributeBaseline);
   const [buildGoalStatus, setBuildGoalStatus] = useState<BuildGoalsPanelStatus>({ kind: "idle" });
   const [optimizedPreview, setOptimizedPreview] = useState<BuildGoalsOptimizeResult | undefined>();
   const [optimizedRouteIndex, setOptimizedRouteIndex] = useState(0);
   const [appliedOptimizedRouteChoice, setAppliedOptimizedRouteChoice] = useState<OptimizedRouteChoice | undefined>();
+  const [allocationScore, setAllocationScore] = useState<AllocatedTreeScore>();
   const optimizerRun = useRef<BuildGoalsOptimizationRun | undefined>(undefined);
   const allocationBeforeOptimization = useRef<AllocationPlan | undefined>(undefined);
   const optimizationRequest = useRef<BuildGoalsOptimizeRequest | undefined>(undefined);
   const treeFingerprint = useMemo(() => optimizerTreeFingerprint(visibleGraph), [visibleGraph]);
+  const currentScoreVersion = useMemo<RouteScoreVersion>(() => ({
+    treeVersion: visibleGraph.gameVersion, treeFingerprint, scoringVersion: currentPassiveScoringVersion,
+  }), [visibleGraph.gameVersion, treeFingerprint]);
+  const allocationScoreInputs = useMemo<AllocatedTreeScoreInputs>(() => ({
+    graph: visibleGraph, nodeIds: allocationPlan.committedNodePath, edgeKeys: allocationPlan.committedEdgeKeys,
+    rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds,
+    reservedNodeIds: [...weaponSetAllocationNodeIds[1], ...weaponSetAllocationNodeIds[2]],
+    settings: optimizerSettings, attributeBaseline, scoreVersion: currentScoreVersion,
+  }), [visibleGraph, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys, rootNodeId, selectedAscendancyId,
+    allocatedAscendancyNodeIds, weaponSetAllocationNodeIds, optimizerSettings, attributeBaseline, currentScoreVersion]);
+  const displayedAllocationScore = useMemo(() => currentAllocatedTreeScore(allocationScore, allocationScoreInputs), [allocationScore, allocationScoreInputs]);
   const validationKey = JSON.stringify([treeFingerprint, rootNodeId, selectedAscendancyId, [...(allocatedAscendancyNodeIds ?? [])].sort(), mainPointLimit,
-    weaponSetAllocationNodeIds[1], weaponSetAllocationNodeIds[2], weaponSetAttachmentNodeIds]);
-  const currentValidationState = useRef({ visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds });
-  currentValidationState.current = { visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds };
+    weaponSetAllocationNodeIds[1], weaponSetAllocationNodeIds[2], weaponSetAttachmentNodeIds, scoringBaselineKey]);
+  const currentValidationState = useRef({ visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline });
+  currentValidationState.current = { visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline };
   const validationCache = useRef<{ request: BuildGoalsOptimizeRequest; key: string; validation: BuildGoalsValidation } | undefined>(undefined);
 
   const buildGoalNodeIdSet = useMemo(
@@ -81,6 +100,23 @@ export function useBuildGoalsState({
   );
   const routeCandidateCount = routeCandidateSummaries.length;
   const canApplyOptimizedRoute = Boolean(optimizedPreview && optimizedPreview.pointCost > 0);
+  const canDiscardPreview = allocationPlanHasPreview(allocationPlan) || Boolean(optimizedPreview) || buildGoalStatus.kind === "running";
+  const canRefreshAllocationScore = optimizerSettings.mode === "weighted" && optimizerSettings.preferences.length > 0
+    && allocationPlan.committedNodePath.length > 1 && !allocationPlanHasPreview(allocationPlan)
+    && !optimizedPreview && buildGoalStatus.kind !== "running";
+
+  const refreshAllocationScore = useCallback(() => {
+    if (!canRefreshAllocationScore) return false;
+    const result = scoreAllocatedTree(allocationScoreInputs);
+    if (result.status === "error") {
+      setBuildGoalStatus({ kind: "error", message: result.message });
+      return false;
+    }
+    setAllocationScore(result.score);
+    setAppliedOptimizedRouteChoice(undefined);
+    setBuildGoalStatus({ kind: "idle" });
+    return true;
+  }, [canRefreshAllocationScore, allocationScoreInputs]);
 
   const clearOptimizedRouteState = useCallback((nextStatus: BuildGoalsPanelStatus = { kind: "idle" }) => {
     optimizerRun.current?.cancel();
@@ -94,6 +130,14 @@ export function useBuildGoalsState({
     validationCache.current = undefined;
   }, []);
 
+  const discardPreview = useCallback(() => {
+    if (!canDiscardPreview) return false;
+    clearOptimizedRouteState();
+    // Keep the latest committed graph, not the optimizer's potentially uncommitted base.
+    setAllocationPlan(discardAllocationPlanPreview);
+    return true;
+  }, [canDiscardPreview, clearOptimizedRouteState, setAllocationPlan]);
+
   const restoreOptimizerSettings = useCallback((settings: PassiveOptimizationSettings) => {
     setOptimizerSettings(normalizePassiveOptimizationSettings(settings));
   }, []);
@@ -104,6 +148,13 @@ export function useBuildGoalsState({
     if (originalAllocation) setAllocationPlan(originalAllocation);
     restoreOptimizerSettings(settings);
   }, [clearOptimizedRouteState, restoreOptimizerSettings, setAllocationPlan]);
+
+  useEffect(() => {
+    const request = optimizationRequest.current;
+    if (request?.mode === "weighted" && attributeBaselineKey(request.attributeBaseline) !== scoringBaselineKey) {
+      updateOptimizerSettings(optimizerSettings);
+    }
+  }, [scoringBaselineKey, optimizerSettings, updateOptimizerSettings]);
 
   const addBuildGoal = useCallback((nodeId: string) => {
     clearOptimizedRouteState();
@@ -156,6 +207,7 @@ export function useBuildGoalsState({
     const cached = validationCache.current;
     const validation = cached?.request === request && cached.key === current.validationKey ? cached.validation : createBuildGoalsValidation({
       ...request, graph: current.visibleGraph, rootNodeId: current.rootNodeId ?? request.rootNodeId,
+      attributeBaseline: current.scoringAttributeBaseline,
       visibility: { selectedAscendancyId: current.selectedAscendancyId, allocatedAscendancyNodeIds: current.allocatedAscendancyNodeIds },
       totalPointLimit: current.mainPointLimit,
       weaponSets: fixedWeapons(current.visibleGraph, current.weaponSetAllocationNodeIds, current.weaponSetAttachmentNodeIds, request.baseNodeIds, current.rootNodeId),
@@ -281,6 +333,7 @@ export function useBuildGoalsState({
       weaponSets: fixedWeapons(visibleGraph, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, baseNodeIds, rootNodeId),
       ...(optimizerSettings.mode === "weighted" ? {
         preferences: optimizerSettings.preferences,
+        ...(scoringAttributeBaseline ? { attributeBaseline: scoringAttributeBaseline } : {}),
         ...(optimizerSettings.focusSkillId ? { focusSkillId: optimizerSettings.focusSkillId } : {}),
         ...(optimizerSettings.supportGemIds?.length ? { supportGemIds: optimizerSettings.supportGemIds } : {}),
         ...(optimizerSettings.socketedGrenadeId ? { socketedGrenadeId: optimizerSettings.socketedGrenadeId } : {}),
@@ -327,6 +380,7 @@ export function useBuildGoalsState({
     rejectOptimizedResult,
     weaponSetAllocationNodeIds,
     weaponSetAttachmentNodeIds,
+    scoringAttributeBaseline,
   ]);
 
   const cancelBuildGoalsOptimization = useCallback(() => {
@@ -351,7 +405,7 @@ export function useBuildGoalsState({
     const checked = validateCurrentResult(optimizedPreview);
     if (checked.status === "error") { rejectOptimizedResult(checked); return; }
     const route = optimizedRouteCandidate(optimizedPreview, optimizedRouteIndex);
-    const routeChoice = buildOptimizedRouteChoice(optimizedPreview, optimizedRouteIndex);
+    const routeChoice = buildOptimizedRouteChoice(optimizedPreview, optimizedRouteIndex, currentScoreVersion);
 
     optimizerRun.current?.cancel();
     optimizerRun.current = undefined;
@@ -365,10 +419,11 @@ export function useBuildGoalsState({
     setOptimizedPreview(undefined);
     setOptimizedRouteIndex(0);
     setAppliedOptimizedRouteChoice(routeChoice);
+    setAllocationScore(undefined);
     allocationBeforeOptimization.current = undefined;
     optimizationRequest.current = undefined;
     setBuildGoalStatus({ kind: "already-reached" });
-  }, [optimizedPreview, optimizedRouteIndex, setAllocationPlan, validateCurrentResult, rejectOptimizedResult]);
+  }, [optimizedPreview, optimizedRouteIndex, setAllocationPlan, validateCurrentResult, rejectOptimizedResult, currentScoreVersion]);
 
   useEffect(() => () => {
     optimizerRun.current?.cancel();
@@ -388,9 +443,16 @@ export function useBuildGoalsState({
     routeCandidateSummaries,
     selectedRouteCandidate,
     selectedRouteDetails,
-    appliedOptimizedRouteChoice,
+    currentScoreVersion,
+    allocationScore: displayedAllocationScore,
+    setAllocationScore,
+    canRefreshAllocationScore,
+    refreshAllocationScore,
+    appliedOptimizedRouteChoice: currentOptimizedRouteChoice(appliedOptimizedRouteChoice, currentScoreVersion),
     setAppliedOptimizedRouteChoice,
     canApplyOptimizedRoute,
+    canDiscardPreview,
+    discardPreview,
     clearOptimizedRouteState,
     addBuildGoal,
     addBuildGoals,
@@ -425,6 +487,7 @@ function optimizedRouteCandidate(result: BuildGoalsOptimizeResult, routeIndex: n
 function buildOptimizedRouteChoice(
   result: BuildGoalsOptimizeResult,
   routeIndex: number,
+  scoreVersion: RouteScoreVersion,
 ): OptimizedRouteChoice | undefined {
   const routeCandidates = routeCandidatesFromResult(result);
   const selectedRoute = routeCandidates[routeIndex];
@@ -446,6 +509,7 @@ function buildOptimizedRouteChoice(
     ...(selectedRoute.weighted ? {
       preferenceScore: selectedRoute.weighted.score,
       baselinePointCost: selectedRoute.weighted.baselinePointCost,
+      scoreVersion,
     } : {}),
   };
 }

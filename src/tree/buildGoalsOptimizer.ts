@@ -1,6 +1,7 @@
 import { isAllocatableTreeEdge, treeEdgeKey } from "./pathAllocation";
 import type { NodeId, TreeGraph } from "./types";
 import type { PassivePreference, WeightedRouteScore } from "./passivePreferences";
+import type { AttributeBaseline } from "./attributeTargets";
 import { runValidatedBuildGoalsOptimization, type BuildGoalsValidationIssue } from "./buildGoalsValidation";
 import { availableMainPointLimit, hasMainPointCap, type FixedWeaponSets } from "./allocationConstraints";
 import { countMainPassivePoints } from "./passivePointBudget";
@@ -14,6 +15,7 @@ export type BuildGoalsOptimizeRequest = {
   goalNodeIds: NodeId[];
   mode: BuildGoalsOptimizeMode;
   preferences?: PassivePreference[];
+  attributeBaseline?: AttributeBaseline;
   focusSkillId?: string;
   supportGemIds?: string[];
   socketedGrenadeId?: string;

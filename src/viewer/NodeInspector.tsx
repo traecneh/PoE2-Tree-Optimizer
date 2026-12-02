@@ -1,6 +1,8 @@
 import type { AllocationPath } from "../tree/pathAllocation";
 import type { TreeEdge, TreeNode } from "../tree/types";
 import { ControlTooltip, InfoTooltip } from "./ControlTooltip";
+import type { TravelAttributeSettings } from "../tree/travelAttributes";
+import { TravelAttributeControls } from "./TravelAttributeControls";
 
 export function NodeInspector({
   node,
@@ -13,6 +15,9 @@ export function NodeInspector({
   isBuildGoal = false,
   onAllocatePath,
   onAddBuildGoal,
+  travelAttributes,
+  travelInspectionRequest,
+  onTravelAttributesChange,
 }: {
   node?: TreeNode;
   edges: TreeEdge[];
@@ -24,11 +29,17 @@ export function NodeInspector({
   isBuildGoal?: boolean;
   onAllocatePath?: () => void;
   onAddBuildGoal?: () => void;
+  travelAttributes?: TravelAttributeSettings;
+  travelInspectionRequest?: number;
+  onTravelAttributesChange?: (settings: TravelAttributeSettings | undefined) => void;
 }) {
+  const attributes = onTravelAttributesChange
+    ? <TravelAttributeControls node={node} settings={travelAttributes} inspectionRequest={travelInspectionRequest} onChange={onTravelAttributesChange} /> : null;
   if (!node) {
     return (
       <aside className="inspector">
         <h2>Select a node</h2>
+        {attributes}
         <p>No node selected.</p>
       </aside>
     );
@@ -52,6 +63,7 @@ export function NodeInspector({
           <h4>Flags</h4><pre>{JSON.stringify(node.flags, null, 2)}</pre>
         </InfoTooltip>
       </div>
+      {attributes}
       {canAddBuildGoal ? (
         <ControlTooltip
           id="inspector-add-build-goal-tooltip"

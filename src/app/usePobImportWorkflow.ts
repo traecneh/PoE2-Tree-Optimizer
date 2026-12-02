@@ -2,6 +2,7 @@ import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { resolveClassStartOptionFromPobMetadata, type ClassStartOption } from "../tree/classStartAliases";
 import { importBuildGoalsFromPobCode } from "../tree/pobBuildImport";
 import type { TreeGraph } from "../tree/types";
+import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
 import { mergeNodeIds } from "./allocationPlan";
 import { deriveWeaponAttachments } from "../tree/allocationConstraints";
@@ -22,6 +23,7 @@ type UsePobImportWorkflowOptions = {
   setAscendancyAllocationNodeIds: Dispatch<SetStateAction<string[]>>;
   setWeaponSetAllocationNodeIds: Dispatch<SetStateAction<WeaponSetAllocationNodeIds>>;
   setWeaponSetAttachmentNodeIds?: Dispatch<SetStateAction<string[]>>;
+  setTravelAttributes?: Dispatch<SetStateAction<TravelAttributeSettings | undefined>>;
   setPobImportStatus: Dispatch<SetStateAction<PobBuildImportStatus>>;
   applyClassStartOption: (option: ClassStartOption) => void;
   clearOptimizedRouteState: () => void;
@@ -37,6 +39,7 @@ export function usePobImportWorkflow({
   setAscendancyAllocationNodeIds,
   setWeaponSetAllocationNodeIds,
   setWeaponSetAttachmentNodeIds,
+  setTravelAttributes,
   setPobImportStatus,
   applyClassStartOption,
   clearOptimizedRouteState,
@@ -67,6 +70,12 @@ export function usePobImportWorkflow({
       clearOptimizedRouteState();
       if (pathStartResolution.kind === "matched") {
         applyClassStartOption(pathStartResolution.option);
+      }
+      if (result.travelAttributes?.nodeOverrides) {
+        setTravelAttributes?.((current) => normalizeTravelAttributes({
+          ...current,
+          nodeOverrides: { ...current?.nodeOverrides, ...result.travelAttributes?.nodeOverrides },
+        }, graph));
       }
       setAscendancyAllocationNodeIds(importedAscendancyNodeIds);
       setWeaponSetAllocationNodeIds(importedWeaponSetAllocationNodeIds);
@@ -109,6 +118,7 @@ export function usePobImportWorkflow({
     setPobImportStatus,
     setWeaponSetAllocationNodeIds,
     setWeaponSetAttachmentNodeIds,
+    setTravelAttributes,
   ]);
 
   return { importPobBuildGoals };

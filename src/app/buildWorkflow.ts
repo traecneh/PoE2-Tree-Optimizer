@@ -1,8 +1,11 @@
 import type { ClassStartOption } from "../tree/classStartAliases";
 import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
+import { normalizeAllocatedTreeScore, type AllocatedTreeScore } from "../tree/allocatedTreeScore";
 import { normalizePassiveOptimizationSettings, type PassiveOptimizationSettings } from "../tree/passivePreferences";
 import type { SavedBuildState } from "../tree/savedBuilds";
 import type { TreeNode } from "../tree/types";
+import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
+import { normalizeAttributeBaseline, normalizeAttributeTargets, type AttributeBaseline, type AttributeTargets } from "../tree/attributeTargets";
 import { cloneAllocationPlan, type AllocationPlan } from "./allocationPlan";
 import {
   cloneWeaponSetAllocations,
@@ -23,6 +26,10 @@ export type CreateSavedBuildStateOptions = {
   weaponSetAttachmentNodeIds?: string[];
   optimizedRouteChoice?: OptimizedRouteChoice;
   optimizerSettings?: PassiveOptimizationSettings;
+  travelAttributes?: TravelAttributeSettings;
+  attributeTargets?: AttributeTargets;
+  attributeBaseline?: AttributeBaseline;
+  allocationScore?: AllocatedTreeScore;
 };
 
 export function createSavedBuildState({
@@ -37,7 +44,15 @@ export function createSavedBuildState({
   weaponSetAttachmentNodeIds,
   optimizedRouteChoice,
   optimizerSettings,
+  travelAttributes,
+  attributeTargets,
+  attributeBaseline,
+  allocationScore,
 }: CreateSavedBuildStateOptions): SavedBuildState {
+  const normalizedTravelAttributes = normalizeTravelAttributes(travelAttributes);
+  const normalizedAttributeTargets = normalizeAttributeTargets(attributeTargets);
+  const normalizedAttributeBaseline = normalizeAttributeBaseline(attributeBaseline);
+  const normalizedScore = normalizeAllocatedTreeScore(allocationScore);
   return {
     selectedClassStartId,
     pathStartNodeId,
@@ -50,6 +65,10 @@ export function createSavedBuildState({
     ...(weaponSetAttachmentNodeIds?.length ? { weaponSetAttachmentNodeIds: [...weaponSetAttachmentNodeIds] } : {}),
     optimizedRouteChoice,
     optimizerSettings: normalizePassiveOptimizationSettings(optimizerSettings),
+    ...(normalizedTravelAttributes ? { travelAttributes: normalizedTravelAttributes } : {}),
+    ...(normalizedAttributeTargets ? { attributeTargets: normalizedAttributeTargets } : {}),
+    ...(normalizedAttributeBaseline ? { attributeBaseline: normalizedAttributeBaseline } : {}),
+    ...(normalizedScore ? { allocationScore: normalizedScore } : {}),
   };
 }
 

@@ -171,6 +171,44 @@ describe("useSavedBuildState", () => {
     expect(storeSavedBuilds).toHaveBeenCalledWith([]);
   });
 
+  it("adds a temporary refresh hint only for the selected loaded build and restarts it on repeated loads", () => {
+    vi.useFakeTimers();
+    const storeSavedBuilds = vi.fn();
+    const builds = ["Stored build", "Other build"].map((name, i) => ({ id: `saved-${i + 1}`, name,
+      createdAt: "2026-11-17T00:00:00Z", updatedAt: "2026-11-17T00:00:00Z", state: savedBuildState() }));
+    const { result, unmount } = renderHook(() => useSavedBuildState({
+      loadSavedBuilds: () => builds, storeSavedBuilds, getCurrentState: () => savedBuildState(), toastDurationMs: 3000,
+    }));
+    try {
+      act(() => result.current.loadSavedBuild("saved-1"));
+      act(() => result.current.reportSavedScoreNeedsRefresh("saved-2"));
+      expect(result.current.savedBuildStatus).toBe("Loaded Stored build");
+      act(() => result.current.reportSavedScoreNeedsRefresh("saved-1"));
+      const firstKey = result.current.savedBuildStatusFeedbackKey;
+      expect(result.current.savedBuildStatus).toBe("Loaded Stored build - Score needs refresh");
+      act(() => vi.advanceTimersByTime(2999));
+      expect(result.current.savedBuildStatus).toBe("Loaded Stored build - Score needs refresh");
+      act(() => result.current.loadSavedBuild("saved-1"));
+      act(() => result.current.reportSavedScoreNeedsRefresh("saved-1"));
+      expect(result.current.savedBuildStatusFeedbackKey).toBeGreaterThan(firstKey);
+      act(() => vi.advanceTimersByTime(2999));
+      expect(result.current.savedBuildStatus).toBe("Loaded Stored build - Score needs refresh");
+      act(() => vi.advanceTimersByTime(1));
+      expect(result.current.savedBuildStatus).toBe("");
+      act(() => result.current.loadSavedBuild("saved-2"));
+      act(() => result.current.reportSavedScoreNeedsRefresh("saved-1"));
+      expect(result.current.savedBuildStatus).toBe("Loaded Other build");
+      act(() => result.current.newUnsavedBuild());
+      act(() => result.current.reportSavedScoreNeedsRefresh("saved-2"));
+      expect(result.current.savedBuildStatus).toBe("New unsaved build");
+      expect(result.current.savedBuilds).toBe(builds);
+      expect(storeSavedBuilds).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it("clears repeated status toasts after the configured delay", () => {
     vi.useFakeTimers();
     const { result, unmount } = renderHook(() => useSavedBuildState({

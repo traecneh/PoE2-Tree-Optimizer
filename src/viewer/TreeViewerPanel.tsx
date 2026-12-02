@@ -35,6 +35,7 @@ type TreeViewerPanelProps = {
   hoverAllocationPathEdgeKeys: ReadonlySet<string>;
   treeInteractionNotice?: TreeInteractionNotice;
   onSelectNode: (nodeId: string) => void;
+  onInspectTravelNode?: (nodeId: string) => void;
   onAddBuildGoal: (nodeId: string) => void;
   onHoverNode: (nodeId: string | undefined) => void;
 };
@@ -76,6 +77,7 @@ export function TreeViewerPanel({
   hoverAllocationPathEdgeKeys,
   treeInteractionNotice,
   onSelectNode,
+  onInspectTravelNode,
   onAddBuildGoal,
   onHoverNode,
 }: TreeViewerPanelProps) {
@@ -125,6 +127,7 @@ export function TreeViewerPanel({
         hoverAllocationPathNodeIds={hoverAllocationPathNodeIds}
         hoverAllocationPathEdgeKeys={hoverAllocationPathEdgeKeys}
         onSelectNode={onSelectNode}
+        onInspectTravelNode={onInspectTravelNode}
         onAddBuildGoal={onAddBuildGoal}
         onHoverNode={onHoverNode}
         debug={debugOverlayOff}

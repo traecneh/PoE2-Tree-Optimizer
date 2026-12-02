@@ -44,6 +44,11 @@ export function buildPobImportReportDetails(
 ): PobBuildImportReportDetails {
   return {
     activeSpecTitle: result.activeSpecTitle,
+    travelAttributeCounts: result.travelAttributes?.nodeOverrides ? {
+      strength: Object.values(result.travelAttributes.nodeOverrides).filter((value) => value === "strength").length,
+      dexterity: Object.values(result.travelAttributes.nodeOverrides).filter((value) => value === "dexterity").length,
+      intelligence: Object.values(result.travelAttributes.nodeOverrides).filter((value) => value === "intelligence").length,
+    } : undefined,
     importedGoalNodes: state.importedGoalNodeIds.map((nodeId) => pobImportNodeReference(state.graph, nodeId)),
     alreadySelectedGoalNodes: state.alreadySelectedGoalNodeIds.map((nodeId) => pobImportNodeReference(state.graph, nodeId)),
     selectedAscendancyNodes: state.selectedAscendancyNodeIds.map((nodeId) => pobImportNodeReference(state.graph, nodeId)),

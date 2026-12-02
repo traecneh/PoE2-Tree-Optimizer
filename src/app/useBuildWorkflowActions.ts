@@ -4,12 +4,15 @@ import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
 import type { PassiveOptimizationSettings } from "../tree/passivePreferences";
 import type { SavedBuild } from "../tree/savedBuilds";
 import type { TreeGraph } from "../tree/types";
+import type { TravelAttributeSettings } from "../tree/travelAttributes";
+import type { AttributeBaseline, AttributeTargets } from "../tree/attributeTargets";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
 import type { AllocationPlan } from "./allocationPlan";
 import { useBuildGoalActions } from "./useBuildGoalActions";
 import { useClassStartAllocationActions } from "./useClassStartAllocationActions";
 import { usePobImportWorkflow } from "./usePobImportWorkflow";
 import { useSavedBuildWorkflow } from "./useSavedBuildWorkflow";
+import type { AllocatedTreeScore } from "../tree/allocatedTreeScore";
 import { emptyWeaponSetAllocations, type AllocationMode, type WeaponSetAllocationNodeIds } from "./weaponSetAllocation";
 
 type UseBuildWorkflowActionsOptions = {
@@ -35,6 +38,10 @@ type UseBuildWorkflowActionsOptions = {
   setBuildGoalNodeIds: Dispatch<SetStateAction<string[]>>;
   setAppliedOptimizedRouteChoice: Dispatch<SetStateAction<OptimizedRouteChoice | undefined>>;
   restoreOptimizerSettings?: (settings: PassiveOptimizationSettings) => void;
+  setTravelAttributes?: Dispatch<SetStateAction<TravelAttributeSettings | undefined>>;
+  setAttributeTargets?: Dispatch<SetStateAction<AttributeTargets | undefined>>;
+  setAttributeBaseline?: Dispatch<SetStateAction<AttributeBaseline | undefined>>;
+  setAllocationScore?: Dispatch<SetStateAction<AllocatedTreeScore | undefined>>;
   addBuildGoalNodeId: (nodeId: string) => void;
   addBuildGoalNodeIds: (nodeIds: string[]) => void;
   removeBuildGoalNodeId: (nodeId: string) => void;
@@ -78,6 +85,10 @@ export function useBuildWorkflowActions({
   setBuildGoalNodeIds,
   setAppliedOptimizedRouteChoice,
   restoreOptimizerSettings,
+  setTravelAttributes,
+  setAttributeTargets,
+  setAttributeBaseline,
+  setAllocationScore,
   addBuildGoalNodeId,
   addBuildGoalNodeIds,
   removeBuildGoalNodeId,
@@ -118,6 +129,7 @@ export function useBuildWorkflowActions({
   });
 
   const {
+    savedRouteRestoration,
     clearWorkingBuildState,
     loadSavedBuild,
     newUnsavedBuild,
@@ -140,6 +152,10 @@ export function useBuildWorkflowActions({
     setAscendancyAllocationNodeIds,
     setAppliedOptimizedRouteChoice,
     restoreOptimizerSettings,
+    setTravelAttributes,
+    setAttributeTargets,
+    setAttributeBaseline,
+    setAllocationScore,
     resetAscendancyAllocation,
     clearOptimizedRouteState,
     clearPobImport,
@@ -180,12 +196,14 @@ export function useBuildWorkflowActions({
     setAscendancyAllocationNodeIds,
     setWeaponSetAllocationNodeIds,
     setWeaponSetAttachmentNodeIds,
+    setTravelAttributes,
     setPobImportStatus,
     applyClassStartOption,
     clearOptimizedRouteState,
   });
 
   return {
+    savedRouteRestoration,
     canResetAllocation,
     resetAllocation,
     updateSearchQuery,

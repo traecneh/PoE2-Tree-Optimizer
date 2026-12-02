@@ -1,4 +1,5 @@
 import { passivePreferenceCatalog, passivePreferenceValues } from "../../src/tree/passivePreferences";
+import { parseAttributeStat } from "../../src/tree/attributePassives";
 import { skillPreferencePresets } from "../../src/tree/skillPreferencePresets";
 import { reviewedSkillSupports } from "../../src/tree/skillSupportPreferences";
 import { mortarCannonGrenades } from "../../src/tree/mortarCannonPreferences";
@@ -39,8 +40,12 @@ export function buildCoverageReport(graph: TreeGraph, catalog: Catalog, fingerpr
   const lines = [...new Set(main.flatMap((n) => n.stats))].sort();
   // Parse each distinct wording once per focus, rather than once per occurrence,
   // category and metric. Socket flags must not make unrelated lines look parsed.
-  const values = new Map(contexts.map((c) => [c.id, new Map(lines.map((line) => [line,
-    passivePreferenceValues({ id: "coverage", stats: [line], flags: {}, position: { x: 0, y: 0 } }, c)]))]));
+  const values = new Map(contexts.map((c) => [c.id, new Map(lines.map((line) => {
+    const attribute = parseAttributeStat(line);
+    // Recognized by the route scorer, not a flat per-node attribute amount.
+    return [line, { ...passivePreferenceValues({ id: "coverage", stats: [line], flags: {}, position: { x: 0, y: 0 } }, c),
+      ...(attribute && attribute.kind !== "flat" ? { attributes: 0 } : {}) }] as const;
+  }))]));
   const matched = (line: string, id: string) => Object.keys(values.get(id)!.get(line)!).length > 0;
   const union = new Set(lines.filter((line) => contexts.some((c) => matched(line, c.id))));
   const nodes = sourceNodes.map((n) => {
@@ -94,6 +99,7 @@ export function buildCoverageReport(graph: TreeGraph, catalog: Catalog, fingerpr
     schemaVersion: 1 as const, fingerprints, source: { graphVersion: graph.gameVersion, graphNodes: sourceNodes.length, graphEdges: graph.edges.length, catalog: catalog.source },
     qualifications: ["Catalog entries are not a verified list of live obtainable gems; tier-zero entries require triage.",
       "Reviewed means recognized within the existing heuristic scope, not complete gem mechanics, Full DPS or actual defensive benefit.",
+      "Percentage Attributes are route-level, tree-only interactions, not flat node values or gear-inclusive character totals.",
       "Passive coverage is the union of manual, reviewed base-skill and explicit socketed-recipient contexts; a specific build can match less. Support combinations are not exhaustively modeled.",
       "Partial means mixed recognized/unrecognized node lines, or a support with context/constraints but no priority or scope-filter refinement. Not-applicable regions are excluded from main-tree weighting."],
     summary: { skills: totals(skills), supports: totals(supports), preferences: passivePreferenceCatalog.length,

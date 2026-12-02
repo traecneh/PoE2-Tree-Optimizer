@@ -20,6 +20,16 @@ function graph(): TreeGraph {
     ].map((n) => [n.id, n])), edges: [], groups: {}, classStarts: { witch: "start" }, bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 } };
 }
 describe("optimizer coverage", () => {
+  it("tracks route-level percentage attributes without approving conditional or minion-owned wording", () => {
+    const g = graph();
+    g.nodes.percent = node("percent", ["7% increased Attributes", "20% less Strength"]);
+    g.nodes.conditional = node("conditional", ["7% increased Attributes while stationary", "Minions have 10% increased Attributes"]);
+    const report = buildCoverageReport(g, catalog, fingerprints);
+    expect(report.nodes.find(n => n.id === "percent")?.status).toBe("reviewed");
+    expect(report.nodes.find(n => n.id === "conditional")?.status).toBe("unsupported");
+    expect(report.effects.find(e => e.id === "attributes")?.nodes).toBe(1);
+    expect(report.qualifications.join(" ")).toContain("not flat node values");
+  });
   it("counts shared support families once rather than treating a combined label as another family", () => {
     const selected: Catalog = { ...catalog, entries: catalog.entries.filter(g => ["SupportNovaProjectilesPlayer", "SupportNovaProjectilesTwoPlayer", "SupportMultishotPlayer", "SupportMultishotPlayerTwo"].includes(g.effectId)) };
     const report = buildCoverageReport(graph(), selected, fingerprints);

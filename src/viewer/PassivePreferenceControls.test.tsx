@@ -5,6 +5,13 @@ import { passivePreferenceCatalog, type PassiveOptimizationSettings } from "../t
 import { PassivePreferenceControls } from "./PassivePreferenceControls";
 
 describe("PassivePreferenceControls point budget", () => {
+  it("explains route-level attribute scoring and allocated-only Hulking Form in tooltips", () => {
+    render(<PassivePreferenceControls settings={{ ...weightedSettings(), preferences: [{ id: "attributes", weight: 3 }] }} onChange={vi.fn()} disabled={false} />);
+    expect(document.getElementById("optimizer-mode-tooltip")?.textContent).toContain("Choosing Titan alone does not activate it");
+    expect(document.getElementById("preference-attributes-tooltip")?.textContent).toContain("whole candidate");
+    expect(document.getElementById("preference-attributes-tooltip")?.textContent).toContain("optional flat Base/gear inputs");
+    expect(document.getElementById("preference-attributes-tooltip")?.textContent).toContain("not an assumed Strength/Dexterity/Intelligence choice");
+  });
   it("labels the weighted objective Build Focus without changing its saved mode or existing settings", () => {
     const current: PassiveOptimizationSettings = { ...weightedSettings(), mode: "shortest", focusSkillId: "spark" };
     const onChange = vi.fn();

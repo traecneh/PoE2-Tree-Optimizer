@@ -116,6 +116,11 @@ export function useSavedBuildState({
     return build;
   }, [clearSavedBuildStatus, savedBuilds, showSavedBuildStatus]);
 
+  const reportSavedScoreNeedsRefresh = useCallback((buildId: string) => {
+    if (!selectedSavedBuild || selectedSavedBuild.id !== buildId) return;
+    showSavedBuildStatus(`Loaded ${selectedSavedBuild.name} - Score needs refresh`);
+  }, [selectedSavedBuild, showSavedBuildStatus]);
+
   const renameSelectedBuild = useCallback((requestedName: string) => {
     const name = requestedName.trim();
     if (!selectedSavedBuild || !name) return;
@@ -198,6 +203,7 @@ export function useSavedBuildState({
     saveCurrentBuild,
     renameSelectedBuild,
     loadSavedBuild,
+    reportSavedScoreNeedsRefresh,
     newUnsavedBuild,
     deleteSelectedBuild,
     exportSavedBuildsJson,

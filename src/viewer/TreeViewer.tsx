@@ -3,6 +3,7 @@ import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, RefObject, Re
 import { Maximize, Minus, Plus } from "lucide-react";
 import { passiveIconPublicPath } from "../tree/passiveIconAssets";
 import { treeEdgeKey } from "../tree/pathAllocation";
+import { isTravelAttributeNode } from "../tree/travelAttributes";
 import type { TreeEdge, TreeGraph, TreeNode } from "../tree/types";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import { buildTreeEdgePath } from "./treeEdgePath";
@@ -40,6 +41,7 @@ type TreeViewerProps = {
   hoverAllocationPathNodeIds?: ReadonlySet<string>;
   hoverAllocationPathEdgeKeys?: ReadonlySet<string>;
   onSelectNode: (nodeId: string) => void;
+  onInspectTravelNode?: (nodeId: string) => void;
   onAddBuildGoal?: (nodeId: string) => void;
   onHoverNode?: (nodeId: string | undefined) => void;
   debug: DebugOverlayState;
@@ -132,6 +134,7 @@ export function TreeViewer({
   hoverAllocationPathNodeIds,
   hoverAllocationPathEdgeKeys,
   onSelectNode,
+  onInspectTravelNode,
   onAddBuildGoal,
   onHoverNode,
   debug,
@@ -150,6 +153,8 @@ export function TreeViewer({
   const tooltipTitleRef = useRef<HTMLDivElement | null>(null);
   const tooltipStatsRef = useRef<HTMLDivElement | null>(null);
   const onSelectNodeRef = useRef(onSelectNode);
+  const onInspectTravelNodeRef = useRef(onInspectTravelNode);
+  onInspectTravelNodeRef.current = onInspectTravelNode;
   const onAddBuildGoalRef = useRef(onAddBuildGoal);
   const onHoverNodeRef = useRef(onHoverNode);
   const layoutProjection = useMemo(
@@ -288,6 +293,7 @@ export function TreeViewer({
   }
 
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
+    if (event.button === 2) return;
     const id = ascendancyIdFromTarget(event.target);
     pendingAscendancyPress.current = id && id !== activeAscendancyId ? {
       id, touch: event.pointerType === "touch",
@@ -509,6 +515,13 @@ export function TreeViewer({
         role="img"
         aria-label="PoE2 passive skill tree"
         onPointerDown={handlePointerDown}
+        onContextMenu={event => {
+          const id = (event.target as Element).closest("[data-node-id]")?.getAttribute("data-node-id");
+          if (!id || !onInspectTravelNodeRef.current || !isTravelAttributeNode(interactionContext.current.graph.nodes[id])) return;
+          event.preventDefault();
+          hideTooltip();
+          onInspectTravelNodeRef.current(id);
+        }}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
@@ -516,6 +529,14 @@ export function TreeViewer({
         onPointerOut={event => { if (event.pointerType !== "touch") inspection.setPointer(ascendancyIdFromTarget(event.relatedTarget)); }}
         onPointerLeave={() => inspection.setPointer(undefined)}
         onKeyDown={event => {
+          if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") {
+            const id = (event.target as Element).closest("[data-node-id]")?.getAttribute("data-node-id");
+            if (id && onInspectTravelNodeRef.current && isTravelAttributeNode(interactionContext.current.graph.nodes[id])) {
+              event.preventDefault();
+              hideTooltip();
+              onInspectTravelNodeRef.current(id);
+            }
+          }
           if ((event.key === "Enter" || event.key === " ") && (event.target as Element).classList.contains("ascendancy-inspection-hit")) event.preventDefault();
         }}
       >

@@ -4,6 +4,46 @@ import { sampleGraph } from "../tree/sampleGraph";
 import { BuildGoalsPanel } from "./BuildGoalsPanel";
 
 describe("BuildGoalsPanel", () => {
+  it("offers an icon-only Discard preview action next to Apply, including during optimization", () => {
+    const onDiscardPreview = vi.fn();
+    const props = { goals: [], status: { kind: "idle" as const }, pobImportCode: "", pobImportStatus: { kind: "idle" as const }, canApplyOptimizedRoute: false,
+      onPobImportCodeChange: vi.fn(), onImportPobBuildGoals: vi.fn(), onRemoveGoal: vi.fn(), onClearGoals: vi.fn(),
+      onOptimize: vi.fn(), onCancel: vi.fn(), onApplyOptimizedRoute: vi.fn(), onDiscardPreview };
+    const { rerender } = render(<BuildGoalsPanel {...props} canDiscardPreview={false} />);
+    expect(screen.getByRole("button", { name: "Discard preview" })).toHaveProperty("disabled", true);
+    rerender(<BuildGoalsPanel {...props} canDiscardPreview status={{ kind: "running" }} />);
+    const discard = screen.getByRole("button", { name: "Discard preview" });
+    expect(discard.textContent).toBe("");
+    expectTooltipText(discard, "Keep committed nodes");
+    expectTooltipText(discard, "stop its optimizer");
+    expect(discard.closest(".preview-route-actions")).toBe(screen.getByRole("button", { name: "Apply optimized route" }).closest(".preview-route-actions"));
+    fireEvent.click(discard);
+    expect(onDiscardPreview).toHaveBeenCalledOnce();
+  });
+
+  it("provides a compact tree-score refresh action with scope details in its tooltip", () => {
+    const onRefreshAllocationScore = vi.fn();
+    const props = { goals: [], status: { kind: "idle" as const }, pobImportCode: "", pobImportStatus: { kind: "idle" as const }, canApplyOptimizedRoute: false,
+      onPobImportCodeChange: vi.fn(), onImportPobBuildGoals: vi.fn(), onRemoveGoal: vi.fn(), onClearGoals: vi.fn(),
+      onOptimize: vi.fn(), onCancel: vi.fn(), onApplyOptimizedRoute: vi.fn(), onRefreshAllocationScore, canRefreshAllocationScore: true,
+      optimizerSettings: { mode: "weighted" as const, extraPointBudget: 0, preferences: [{ id: "attributes" as const, weight: 3 }] } };
+    const { rerender } = render(<BuildGoalsPanel {...props} />);
+    const refresh = screen.getByRole("button", { name: "Refresh tree score" });
+    expectTooltipText(refresh, "without rerouting or changing allocations");
+    expectTooltipText(refresh, "Save to keep the score");
+    expectTooltipText(refresh, "Not Full DPS");
+    fireEvent.click(refresh);
+    expect(onRefreshAllocationScore).toHaveBeenCalledOnce();
+    for (const activeAllocationMode of ["weapon1", "weapon2"] as const) {
+      rerender(<BuildGoalsPanel {...props} activeAllocationMode={activeAllocationMode} />);
+      expect(screen.getByRole("button", { name: "Refresh tree score" })).toHaveProperty("disabled", true);
+    }
+    rerender(<BuildGoalsPanel {...props} canRefreshAllocationScore={false} />);
+    expect(screen.getByRole("button", { name: "Refresh tree score" })).toHaveProperty("disabled", true);
+    rerender(<BuildGoalsPanel {...props} optimizerSettings={{ ...props.optimizerSettings, mode: "shortest" }} />);
+    expect(screen.queryByRole("button", { name: "Refresh tree score" })).toBeNull();
+  });
+
   it.each(["spell-totem","ancestral-warrior-totem","mirage-archer","cast-on-critical","blasphemy","feral-invocation"])("requires %s's source for weighted mode only", focusSkillId => {
     const props = { goals: [{ node: Object.values(sampleGraph.nodes).find(n => !n.flags.classStart)!, reached: false }],
       status: { kind: "idle" as const }, pobImportCode: "", pobImportStatus: { kind: "idle" as const }, canApplyOptimizedRoute: false,

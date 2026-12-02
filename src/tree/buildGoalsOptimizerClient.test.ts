@@ -3,6 +3,7 @@ import { runBuildGoalsOptimization } from "./buildGoalsOptimizerClient";
 import { optimizerTreeFingerprint } from "./buildGoalsValidation";
 import { validationRequest, validationResult } from "./buildGoalsValidation.fixtures";
 import type { BuildGoalsOptimizerWorkerResponse, BuildGoalsOptimizerWorkerRequest } from "./buildGoalsOptimizer.worker";
+import { optimizeWeightedBuildGoals } from "./weightedBuildGoalsOptimizer";
 
 class FakeWorker {
   static latest: FakeWorker;
@@ -20,6 +21,16 @@ class FakeWorker {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("validated optimizer worker boundary", () => {
+  it("preserves the attribute baseline across the worker boundary and rejects a mismatched score snapshot", async () => {
+    vi.stubGlobal("Worker", FakeWorker);
+    const request = { ...validationRequest(), mode: "weighted" as const, preferences: [{ id: "attributes" as const, weight: 3 }], extraPointBudget: 0, attributeBaseline: { strength: 100 } };
+    const run = runBuildGoalsOptimization(request);
+    const worker = FakeWorker.latest;
+    expect(worker.request?.request.attributeBaseline).toEqual({ strength: 100 });
+    const result = optimizeWeightedBuildGoals({ ...request, attributeBaseline: { strength: 200 } }, undefined, { maxIterations: 3 });
+    worker.send("complete", { ...result, treeFingerprint: optimizerTreeFingerprint(request.graph) });
+    expect((await run.promise).validationIssues).toContainEqual(expect.objectContaining({ code: "stale-attributes" }));
+  });
   it("rejects invalid requests before constructing a worker", async () => {
     const Worker = vi.fn(); vi.stubGlobal("Worker", Worker);
     const run = runBuildGoalsOptimization({ ...validationRequest(), goalNodeIds: ["missing"] });

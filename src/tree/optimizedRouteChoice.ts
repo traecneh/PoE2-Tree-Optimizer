@@ -1,3 +1,12 @@
+// Bump when passive matching, weights, skill/support rules or route scoring change.
+export const currentPassiveScoringVersion = 1;
+
+export type RouteScoreVersion = {
+  treeVersion: string;
+  treeFingerprint: string;
+  scoringVersion: number;
+};
+
 export type OptimizedRouteChoice = {
   routeIndex: number;
   routeNumber: number;
@@ -8,7 +17,22 @@ export type OptimizedRouteChoice = {
   pointCostRouteCount: number;
   preferenceScore?: number;
   baselinePointCost?: number;
+  scoreVersion?: RouteScoreVersion;
 };
+
+export function currentOptimizedRouteChoice(
+  choice: OptimizedRouteChoice | undefined,
+  currentVersion: RouteScoreVersion | undefined,
+): OptimizedRouteChoice | undefined {
+  if (!choice || choice.preferenceScore === undefined) return choice;
+  const savedVersion = choice.scoreVersion;
+  return routeScoreVersionsMatch(savedVersion, currentVersion) ? choice : undefined;
+}
+
+export function routeScoreVersionsMatch(saved: RouteScoreVersion | undefined, current: RouteScoreVersion | undefined): boolean {
+  return !!saved && !!current && saved.treeVersion === current.treeVersion
+    && saved.treeFingerprint === current.treeFingerprint && saved.scoringVersion === current.scoringVersion;
+}
 
 export function normalizeOptimizedRouteChoice(value: unknown): OptimizedRouteChoice | undefined {
   if (!isRecord(value)) return undefined;
@@ -38,11 +62,21 @@ export function normalizeOptimizedRouteChoice(value: unknown): OptimizedRouteCho
     return undefined;
   }
 
+  const scoreVersion = normalizeRouteScoreVersion(value.scoreVersion);
   return {
     ...choice,
     ...(typeof value.preferenceScore === "number" && Number.isFinite(value.preferenceScore) && isNonNegativeInteger(value.baselinePointCost)
-      ? { preferenceScore: value.preferenceScore, baselinePointCost: value.baselinePointCost } : {}),
+      ? { preferenceScore: value.preferenceScore, baselinePointCost: value.baselinePointCost,
+        ...(scoreVersion ? { scoreVersion } : {}) } : {}),
   } as OptimizedRouteChoice;
+}
+
+export function normalizeRouteScoreVersion(value: unknown): RouteScoreVersion | undefined {
+  if (!isRecord(value)
+    || typeof value.treeVersion !== "string" || !value.treeVersion.trim()
+    || typeof value.treeFingerprint !== "string" || !value.treeFingerprint.trim()
+    || !isPositiveInteger(value.scoringVersion) || !Number.isSafeInteger(value.scoringVersion)) return undefined;
+  return { treeVersion: value.treeVersion, treeFingerprint: value.treeFingerprint, scoringVersion: value.scoringVersion };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

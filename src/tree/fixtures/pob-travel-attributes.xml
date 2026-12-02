@@ -1,0 +1,20 @@
+<!-- Minimal regression fixture following PoB PassiveSpec Save/Load's Overrides schema. -->
+<PathOfBuilding2>
+  <Build className="Warrior" ascendClassName="Warbringer"/>
+  <Tree activeSpec="2">
+    <Spec title="Inactive" nodes="100,101">
+      <Overrides><AttributeOverride strNodes="59777" dexNodes="30141" intNodes="17468"/></Overrides>
+    </Spec>
+    <Spec title="Mixed attributes" nodes="100,101,30141,17468,59777,14654,58295">
+      <WeaponSet1 nodes="14654"/>
+      <WeaponSet2 nodes="58295"/>
+      <Sockets/>
+      <Overrides>
+        <AttributeOverride dexNodes="17468,14654" strNodes="30141,27296" intNodes="59777,58295"/>
+      </Overrides>
+    </Spec>
+    <Spec title="Later inactive" nodes="100,101">
+      <Overrides><AttributeOverride strNodes="17468" dexNodes="59777" intNodes="30141"/></Overrides>
+    </Spec>
+  </Tree>
+</PathOfBuilding2>

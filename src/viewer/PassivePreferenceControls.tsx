@@ -17,6 +17,7 @@ export function PassivePreferenceControls({ settings, onChange, disabled, mainPo
         <strong>Route objective</strong>
         <p>Shortest keeps the existing fewest-points search.</p>
         <p>Build Focus favors selected skill, support and effect priorities within your point budget. Every build goal remains required.</p>
+        <p>Allocated Hulking Form scales reviewed small-passive effects, including penalties and rounding. Attribute travel nodes, notables, keystones and ascendancy passives are excluded. Choosing Titan alone does not activate it.</p>
         <p>Preference scores are relative priorities, not Full DPS or total defence. Conditional effects, gear interactions and unselected effects are not valued. Review the route before applying.</p>
       </>}>
         <fieldset className="optimizer-mode" disabled={disabled} aria-describedby="optimizer-mode-tooltip">

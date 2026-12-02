@@ -56,6 +56,8 @@ export function AppHeader(props: AppHeaderProps) {
             <li>Ctrl + left click a node to add or remove it from Build goals.</li>
             <li>Click nodes on the tree to preview allocation paths, then apply the path from the node inspector.</li>
             <li>Use Passive search to find passives, add one result, or add all matching nodes with the same effect.</li>
+            <li>Travel default in the node inspector chooses Strength, Dexterity or Intelligence for travel nodes. Right-click a travel node (or focus it and press Shift+F10) to change Node attribute without altering its allocation. Use default clears that override.</li>
+            <li>Attribute targets check Strength, Dexterity and Intelligence in the current route or preview. Base/gear optionally adds flat non-tree attributes before tree modifiers. Warnings do not change routing or prevent Apply.</li>
             <li>Open Import PoB in Build goals to pull build goals from a Path of Building code.</li>
             <li>Optimize route previews a route through all Build goals. Shortest minimizes points; Build Focus favors chosen effects within an extra-point budget. Apply commits the selected route.</li>
             <li>Mode: Main edits the normal passive tree and is used by Build goals and Optimize route.</li>

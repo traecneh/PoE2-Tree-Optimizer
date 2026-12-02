@@ -22,6 +22,8 @@ import {
 } from "./app/weaponSetAllocation";
 import { filterVisibleTreeGraph } from "./tree/treeVisibility";
 import { maxPassiveAllocationPointCount } from "./tree/passivePointBudget";
+import { applyTravelAttributes, isTravelAttributeNode, normalizeTravelAttributes, type TravelAttributeSettings } from "./tree/travelAttributes";
+import { attributeBaselineKey, evaluateAttributeTargets, normalizeAttributeBaseline, type AttributeBaseline, type AttributeTargets } from "./tree/attributeTargets";
 import { BuildSummaryPanel } from "./viewer/BuildSummaryPanel";
 import { AppHeader } from "./viewer/AppHeader";
 import { SidePanel } from "./viewer/SidePanel";
@@ -31,6 +33,9 @@ const nodeVisualScaleOptions = [1, 1.5, 2, 3] as const;
 const defaultNodeVisualScale = 3;
 
 export default function App() {
+  const [travelAttributes, setTravelAttributes] = useState<TravelAttributeSettings | undefined>();
+  const [attributeTargets, setAttributeTargets] = useState<AttributeTargets | undefined>();
+  const [attributeBaseline, setAttributeBaseline] = useState<AttributeBaseline | undefined>();
   const { allocationPlan, setAllocationPlan, resetAllocationPlan } = useAllocationPlanState();
   const [activeAllocationMode, setActiveAllocationMode] = useState<AllocationMode>("main");
   const [weaponSetAllocationNodeIds, setWeaponSetAllocationNodeIds] = useState<WeaponSetAllocationNodeIds>(
@@ -60,6 +65,7 @@ export default function App() {
     pathStartNodeId,
     setPathStartNodeId,
   } = useGraphPathStartState();
+  const hasTravelAttributes = useMemo(() => Object.values(graph.nodes).some(isTravelAttributeNode), [graph]);
   const treeDataVersionLabel = graphLoadStatus === "loaded"
     ? `PoE2 ${graph.gameVersion}`
     : graphLoadStatus === "loading" ? "Loading..." : "Sample tree";
@@ -83,18 +89,21 @@ export default function App() {
     saveCurrentBuild,
     renameSelectedBuild,
     loadSavedBuild: selectSavedBuild,
+    reportSavedScoreNeedsRefresh,
     newUnsavedBuild: markNewUnsavedBuild,
     deleteSelectedBuild: deleteSelectedSavedBuild,
     exportSavedBuildsJson,
     importSavedBuildsJson,
+    clearSavedBuildStatus,
   } = useSavedBuildState({ getCurrentState: currentSavedBuildState });
-  const visibleGraph = useMemo(
+  const sourceVisibleGraph = useMemo(
     () => filterVisibleTreeGraph(graph, {
       selectedAscendancyId: selectedAscendancy?.id,
       allocatedAscendancyNodeIds: activeAscendancyAllocationNodeIds,
     }),
     [activeAscendancyAllocationNodeIds, graph, selectedAscendancy?.id],
   );
+  const visibleGraph = useMemo(() => applyTravelAttributes(sourceVisibleGraph, travelAttributes), [sourceVisibleGraph, travelAttributes]);
   const {
     buildGoalNodeIds,
     optimizerSettings,
@@ -107,8 +116,15 @@ export default function App() {
     routeCandidateSummaries,
     selectedRouteDetails,
     appliedOptimizedRouteChoice,
+    currentScoreVersion,
+    allocationScore,
+    setAllocationScore,
+    canRefreshAllocationScore,
+    refreshAllocationScore,
     setAppliedOptimizedRouteChoice,
     canApplyOptimizedRoute,
+    canDiscardPreview,
+    discardPreview,
     clearOptimizedRouteState,
     addBuildGoal: addBuildGoalNodeId,
     addBuildGoals: addBuildGoalNodeIds,
@@ -119,6 +135,7 @@ export default function App() {
     selectOptimizedRoute,
     applyOptimizedRoute,
   } = useBuildGoalsState({
+    attributeBaseline,
     rootNodeId: pathStartNodeId,
     selectedAscendancyId: selectedAscendancy?.id,
     allocatedAscendancyNodeIds: activeAscendancyAllocationNodeIds,
@@ -151,6 +168,12 @@ export default function App() {
     activeAllocationMode,
     weaponSetAllocationNodeIds,
   });
+  const attributeTargetChecks = useMemo(() => evaluateAttributeTargets(visibleGraph, allocationDistanceNodeIds, attributeTargets, {
+    baseline: attributeBaseline,
+    selectedAscendancyId: selectedAscendancy?.id,
+    allocatedAscendancyNodeIds: activeAscendancyAllocationNodeIds,
+    weaponSets: weaponSetAllocationNodeIds,
+  }), [visibleGraph, allocationDistanceNodeIds, attributeTargets, attributeBaseline, selectedAscendancy?.id, activeAscendancyAllocationNodeIds, weaponSetAllocationNodeIds]);
   const weaponSet1NodeIdSet = useMemo(
     () => new Set(weaponSetAllocationNodeIds[1]),
     [weaponSetAllocationNodeIds],
@@ -170,6 +193,9 @@ export default function App() {
   const {
     selectedNodeId,
     selectedNode,
+    inspectionOnly,
+    travelInspectionRequest,
+    inspectTravelNode,
     currentPathEndpointNodeId,
     hoverPathPreviewEnabled,
     allocationPath,
@@ -211,6 +237,7 @@ export default function App() {
     displayAllocatedNodeIds,
   });
   const {
+    savedRouteRestoration,
     canResetAllocation,
     resetAllocation,
     updateSearchQuery,
@@ -265,6 +292,10 @@ export default function App() {
     setSearchQuery,
     setSearchFocusedNodeId,
     clearTreeInteractionState,
+    setTravelAttributes,
+    setAttributeTargets,
+    setAttributeBaseline,
+    setAllocationScore,
   });
 
   function currentSavedBuildState() {
@@ -275,12 +306,31 @@ export default function App() {
       nodeVisualScale,
       buildGoalNodeIds,
       optimizerSettings,
+      travelAttributes,
+      attributeTargets,
+      attributeBaseline,
       ascendancyAllocationNodeIds: activeAscendancyAllocationNodeIds,
       activeAllocationMode,
       weaponSetAllocationNodeIds,
       weaponSetAttachmentNodeIds,
       optimizedRouteChoice: appliedOptimizedRouteChoice,
+      allocationScore,
     });
+  }
+
+  function updateTravelAttributes(next: TravelAttributeSettings | undefined) {
+    // Reuse the existing cancellation/preview rollback before changing build context.
+    updateOptimizerSettings(optimizerSettings);
+    setTravelAttributes(normalizeTravelAttributes(next, graph));
+  }
+
+  function updateAttributeBaseline(next: AttributeBaseline | undefined) {
+    const normalized = normalizeAttributeBaseline(next);
+    if (attributeBaselineKey(normalized) === attributeBaselineKey(attributeBaseline)) return;
+    if (optimizerSettings.mode === "weighted" && optimizerSettings.preferences.some(p => p.id === "attributes" && p.weight > 0)) {
+      updateOptimizerSettings(optimizerSettings);
+    }
+    setAttributeBaseline(normalized);
   }
 
   function exportSavedBuildsFile() {
@@ -298,9 +348,15 @@ export default function App() {
   }
 
   useTreeStateCleanupEffects({
-    visibleGraph,
+    visibleGraph: sourceVisibleGraph,
     pathStartNodeId,
+    allocationPlan,
     setAllocationPlan,
+    savedRouteRestoration,
+    setAppliedOptimizedRouteChoice,
+    currentScoreVersion,
+    allocationScore,
+    onSavedScoreNeedsRefresh: reportSavedScoreNeedsRefresh,
     clearOptimizedRouteState,
     setBuildGoalNodeIds,
     searchFocusedNodeId,
@@ -376,10 +432,20 @@ export default function App() {
           hoverAllocationPathEdgeKeys={hoverAllocationPathEdgeKeys}
           treeInteractionNotice={treeInteractionNotice}
           onSelectNode={selectTreeNode}
+          onInspectTravelNode={inspectTravelNode}
           onAddBuildGoal={toggleMapBuildGoal}
           onHoverNode={updateHoverPreviewTarget}
         />
         <SidePanel
+          attributeBaseline={attributeBaseline}
+          onAttributeBaselineChange={updateAttributeBaseline}
+          attributeTargets={attributeTargets}
+          attributeTargetChecks={attributeTargetChecks}
+          attributeTargetPreview={allocationPlan.previewNodePath.length > 0}
+          onAttributeTargetsChange={setAttributeTargets}
+          travelAttributes={travelAttributes}
+          travelInspectionRequest={inspectionOnly ? travelInspectionRequest : undefined}
+          onTravelAttributesChange={hasTravelAttributes ? updateTravelAttributes : undefined}
           mainPointLimit={optimizerMainPointLimit}
           optimizerSettings={optimizerSettings}
           onOptimizerSettingsChange={updateOptimizerSettings}
@@ -399,9 +465,14 @@ export default function App() {
           pobImportCode={pobImportCode}
           pobImportStatus={pobImportStatus}
           canApplyOptimizedRoute={canApplyOptimizedRoute}
+          canDiscardPreview={canDiscardPreview}
+          onDiscardPreview={() => { if (discardPreview()) clearTreeInteractionState(); }}
           routeCandidateSummaries={routeCandidateSummaries}
           selectedRouteDetails={selectedRouteDetails}
           appliedOptimizedRouteChoice={appliedOptimizedRouteChoice}
+          allocationScore={allocationScore}
+          canRefreshAllocationScore={canRefreshAllocationScore}
+          onRefreshAllocationScore={() => { if (refreshAllocationScore()) clearSavedBuildStatus(); }}
           selectedRouteIndex={optimizedRouteIndex}
           activeAllocationMode={activeAllocationMode}
           onPobImportCodeChange={setPobImportCode}
@@ -414,10 +485,10 @@ export default function App() {
           onSelectOptimizedRoute={selectOptimizedRoute}
           selectedNode={selectedNode}
           visibleEdges={visibleGraph.edges}
-          allocationPath={allocationPath}
+          allocationPath={inspectionOnly ? undefined : allocationPath}
           allocationPathNodeNames={allocationPathNodeNames}
-          pathStartName={currentPathEndpointNodeId ? visibleGraph.nodes[currentPathEndpointNodeId]?.name : undefined}
-          canAllocatePath={allocationPlan.previewNodePath.length > 0 && (allocationPath?.pointCost ?? 0) > 0}
+          pathStartName={!inspectionOnly && currentPathEndpointNodeId ? visibleGraph.nodes[currentPathEndpointNodeId]?.name : undefined}
+          canAllocatePath={!inspectionOnly && allocationPlan.previewNodePath.length > 0 && (allocationPath?.pointCost ?? 0) > 0}
           onAllocatePath={allocatePreviewPath}
           canAddSelectedBuildGoal={selectedNode ? isBuildGoalableNode(selectedNode) : false}
           isSelectedNodeBuildGoal={selectedNodeId ? buildGoalNodeIdSet.has(selectedNodeId) : false}

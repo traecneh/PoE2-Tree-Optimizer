@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { RefreshCw, Undo2 } from "lucide-react";
+import type { AllocatedTreeScore } from "../tree/allocatedTreeScore";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import type { BuildSummary } from "../tree/buildSummary";
 import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
@@ -6,6 +8,8 @@ import type { TreeNode } from "../tree/types";
 import { ControlTooltip, InfoTooltip } from "./ControlTooltip";
 import type { PassiveOptimizationSettings, WeightedRouteScore } from "../tree/passivePreferences";
 import { PassivePreferenceControls } from "./PassivePreferenceControls";
+import type { AttributeBaseline, AttributeTargetCheck, AttributeTargets } from "../tree/attributeTargets";
+import { AttributeTargetControls } from "./AttributeTargetControls";
 import { normalizeSocketedGrenadeId } from "../tree/mortarCannonPreferences";
 import { isSocketedProxyFocus, normalizeSocketedProxySkillId } from "../tree/proxySkillPreferencePresets";
 
@@ -77,6 +81,7 @@ export type PobBuildImportPathStartStatus =
 
 export type PobBuildImportReportDetails = {
   activeSpecTitle?: string;
+  travelAttributeCounts?: { strength: number; dexterity: number; intelligence: number };
   importedGoalNodes: PobBuildImportNodeReference[];
   alreadySelectedGoalNodes: PobBuildImportNodeReference[];
   selectedAscendancyNodes: PobBuildImportNodeReference[];
@@ -103,6 +108,12 @@ export type PobBuildImportIgnoredNodeReference = PobBuildImportNodeReference & {
 };
 
 type BuildGoalsPanelProps = {
+  attributeBaseline?: AttributeBaseline;
+  onAttributeBaselineChange?: (baseline: AttributeBaseline | undefined) => void;
+  attributeTargets?: AttributeTargets;
+  attributeTargetChecks?: AttributeTargetCheck[];
+  attributeTargetPreview?: boolean;
+  onAttributeTargetsChange?: (targets: AttributeTargets | undefined) => void;
   mainPointLimit?: number;
   optimizerSettings?: PassiveOptimizationSettings;
   onOptimizerSettingsChange?: (settings: PassiveOptimizationSettings) => void;
@@ -111,9 +122,14 @@ type BuildGoalsPanelProps = {
   pobImportCode: string;
   pobImportStatus: PobBuildImportStatus;
   canApplyOptimizedRoute: boolean;
+  canDiscardPreview?: boolean;
+  onDiscardPreview?: () => void;
   routeCandidateSummaries?: BuildGoalsRouteCandidateSummary[];
   routeDetails?: BuildGoalsRouteCandidateDetails;
   appliedRouteChoice?: OptimizedRouteChoice;
+  allocationScore?: AllocatedTreeScore;
+  canRefreshAllocationScore?: boolean;
+  onRefreshAllocationScore?: () => void;
   selectedRouteIndex?: number;
   activeAllocationMode?: AllocationMode;
   onPobImportCodeChange: (code: string) => void;
@@ -131,6 +147,12 @@ type BuildGoalsPanelProps = {
 const optimizerNoImprovementSeconds = 60;
 
 export function BuildGoalsPanel({
+  attributeBaseline,
+  onAttributeBaselineChange,
+  attributeTargets,
+  attributeTargetChecks = [],
+  attributeTargetPreview = false,
+  onAttributeTargetsChange,
   mainPointLimit,
   optimizerSettings,
   onOptimizerSettingsChange,
@@ -139,9 +161,14 @@ export function BuildGoalsPanel({
   pobImportCode,
   pobImportStatus,
   canApplyOptimizedRoute,
+  canDiscardPreview = false,
+  onDiscardPreview,
   routeCandidateSummaries = [],
   routeDetails,
   appliedRouteChoice,
+  allocationScore,
+  canRefreshAllocationScore = false,
+  onRefreshAllocationScore,
   selectedRouteIndex = 0,
   activeAllocationMode = "main",
   onPobImportCodeChange,
@@ -191,7 +218,7 @@ export function BuildGoalsPanel({
         <label className="pob-import-label" htmlFor="pob-build-code-input">PoB build code</label>
         <ControlTooltip
           id="pob-build-code-tooltip"
-          text="Paste a Path of Building code to import eligible goals and path start."
+          text="Paste a Path of Building code to import eligible goals and path start. Explicit travel-attribute choices from the active spec are applied as node overrides, including weapon-set nodes. Unspecified choices and your travel default stay unchanged."
           block
         >
           <textarea
@@ -252,6 +279,7 @@ export function BuildGoalsPanel({
       {optimizerSettings && onOptimizerSettingsChange ? (
         <PassivePreferenceControls settings={optimizerSettings} onChange={onOptimizerSettingsChange} disabled={running} mainPointLimit={mainPointLimit} />
       ) : null}
+      {onAttributeTargetsChange ? <AttributeTargetControls targets={attributeTargets} baseline={attributeBaseline} checks={attributeTargetChecks} preview={attributeTargetPreview} onChange={onAttributeTargetsChange} onBaselineChange={onAttributeBaselineChange} /> : null}
       <div className="build-goals-actions">
         <ControlTooltip
           id="optimize-route-tooltip"
@@ -287,23 +315,44 @@ export function BuildGoalsPanel({
             Cancel
           </button>
         </ControlTooltip>
-        <ControlTooltip
-          id="apply-optimized-route-tooltip"
-          text={applyRouteTooltip}
-          block
-          className="optimized-route-action-tooltip"
-        >
-          <button
-            className="tool-button optimized-route-action"
-            type="button"
-            aria-describedby="apply-optimized-route-tooltip"
-            onClick={onApplyOptimizedRoute}
-            disabled={!canApplyOptimizedRoute}
+        <div className="preview-route-actions">
+          <ControlTooltip
+            id="apply-optimized-route-tooltip"
+            text={applyRouteTooltip}
+            block
+            className="optimized-route-action-tooltip"
           >
-            {applyRouteLabel}
-          </button>
-        </ControlTooltip>
+            <button
+              className="tool-button optimized-route-action"
+              type="button"
+              aria-describedby="apply-optimized-route-tooltip"
+              onClick={onApplyOptimizedRoute}
+              disabled={!canApplyOptimizedRoute}
+            >
+              {applyRouteLabel}
+            </button>
+          </ControlTooltip>
+          {onDiscardPreview ? <ControlTooltip id="discard-preview-tooltip"
+            text="Discard the uncommitted Main-tree preview and stop its optimizer. Keep committed nodes, links, weapon sets, ascendancy points and build goals.">
+            <button type="button" className="tool-button discard-preview-action" aria-label="Discard preview"
+              aria-describedby="discard-preview-tooltip" disabled={!canDiscardPreview} onClick={onDiscardPreview}>
+              <Undo2 size={16} aria-hidden="true" />
+            </button>
+          </ControlTooltip> : null}
+        </div>
       </div>
+      {optimizerSettings?.mode === "weighted" && onRefreshAllocationScore ? (
+        <div className="allocated-tree-score">
+          <span aria-live="polite">{allocationScore ? `Tree score: ${formatScore(allocationScore.score)}` : "Tree score"}</span>
+          <ControlTooltip id="refresh-tree-score-tooltip" text={activeAllocationMode !== "main"
+            ? "Switch to Main to refresh the committed tree score. Weapon-set allocations are not scored."
+            : "Score the committed Main tree with current Build Focus settings, without rerouting or changing allocations. Apply or discard previews and finish optimization first. Excludes weapon-set and direct ascendancy bonuses; supported ascendancy modifiers still apply. Save to keep the score. Not Full DPS."}>
+            <button type="button" className="tool-button allocated-tree-score-refresh" aria-label="Refresh tree score"
+              aria-describedby="refresh-tree-score-tooltip" disabled={!canRefreshAllocationScore || running || activeAllocationMode !== "main"}
+              onClick={onRefreshAllocationScore}><RefreshCw size={14} aria-hidden="true" /></button>
+          </ControlTooltip>
+        </div>
+      ) : null}
       {hasRouteCandidates ? (
         <div className="optimized-route-options" aria-label="Optimized route candidates">
           <div className="optimized-route-nav">
@@ -444,6 +493,7 @@ function PobImportReport({ details }: { details: PobBuildImportReportDetails | u
       {details.activeSpecTitle ? (
         <p className="pob-import-report-spec">{`PoB tree spec: ${details.activeSpecTitle}`}</p>
       ) : null}
+      {details.travelAttributeCounts ? <p>{`Travel attributes imported: ${details.travelAttributeCounts.strength} Strength, ${details.travelAttributeCounts.dexterity} Dexterity, ${details.travelAttributeCounts.intelligence} Intelligence.`}</p> : null}
       <PobImportNodeGroup title="New build goals" nodes={details.importedGoalNodes} />
       <PobImportNodeGroup title="Already selected goals" nodes={details.alreadySelectedGoalNodes} />
       <PobImportNodeGroup title="Selected ascendancy passives" nodes={details.selectedAscendancyNodes} />
@@ -464,6 +514,7 @@ function PobImportReport({ details }: { details: PobBuildImportReportDetails | u
 function hasPobImportReportDetails(details: PobBuildImportReportDetails): boolean {
   return Boolean(
     details.activeSpecTitle
+    || details.travelAttributeCounts
     || details.importedGoalNodes.length > 0
     || details.alreadySelectedGoalNodes.length > 0
     || details.selectedAscendancyNodes.length > 0

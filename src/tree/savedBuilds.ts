@@ -1,5 +1,8 @@
 import { normalizeOptimizedRouteChoice, type OptimizedRouteChoice } from "./optimizedRouteChoice";
 import { normalizePassiveOptimizationSettings, type PassiveOptimizationSettings } from "./passivePreferences";
+import { normalizeTravelAttributes, type TravelAttributeSettings } from "./travelAttributes";
+import { normalizeAttributeBaseline, normalizeAttributeTargets, type AttributeBaseline, type AttributeTargets } from "./attributeTargets";
+import { normalizeAllocatedTreeScore, type AllocatedTreeScore } from "./allocatedTreeScore";
 
 export const savedBuildsStorageKey = "poe2-skill-tree-optimizer.saved-builds.v1";
 const defaultNodeVisualScale = 3;
@@ -27,6 +30,10 @@ export type SavedBuildState = {
   weaponSetAttachmentNodeIds?: string[];
   optimizedRouteChoice?: OptimizedRouteChoice;
   optimizerSettings?: PassiveOptimizationSettings;
+  travelAttributes?: TravelAttributeSettings;
+  attributeTargets?: AttributeTargets;
+  attributeBaseline?: AttributeBaseline;
+  allocationScore?: AllocatedTreeScore;
 };
 
 export type SavedBuildAllocationMode = "main" | "weapon1" | "weapon2";
@@ -105,6 +112,10 @@ function normalizeSavedBuild(value: unknown): SavedBuild[] {
   const activeAllocationMode = normalizeAllocationMode(state.activeAllocationMode);
   const weaponSetAllocationNodeIds = normalizeWeaponSetAllocationNodeIds(state.weaponSetAllocationNodeIds);
   const optimizedRouteChoice = normalizeOptimizedRouteChoice(state.optimizedRouteChoice);
+  const travelAttributes = normalizeTravelAttributes(state.travelAttributes);
+  const attributeTargets = normalizeAttributeTargets(state.attributeTargets);
+  const attributeBaseline = normalizeAttributeBaseline(state.attributeBaseline);
+  const allocationScore = normalizeAllocatedTreeScore(state.allocationScore);
 
   if (!id || !name) return [];
 
@@ -125,6 +136,10 @@ function normalizeSavedBuild(value: unknown): SavedBuild[] {
       ...(isStringArray(state.weaponSetAttachmentNodeIds) && state.weaponSetAttachmentNodeIds.length ? { weaponSetAttachmentNodeIds: [...new Set(state.weaponSetAttachmentNodeIds)] } : {}),
       optimizedRouteChoice,
       optimizerSettings: normalizePassiveOptimizationSettings(state.optimizerSettings),
+      ...(travelAttributes ? { travelAttributes } : {}),
+      ...(attributeTargets ? { attributeTargets } : {}),
+      ...(attributeBaseline ? { attributeBaseline } : {}),
+      ...(allocationScore ? { allocationScore } : {}),
     },
   }];
 }

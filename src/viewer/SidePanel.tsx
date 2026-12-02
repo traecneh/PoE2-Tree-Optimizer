@@ -1,8 +1,11 @@
 import type { AllocationPath } from "../tree/pathAllocation";
 import type { OptimizedRouteChoice } from "../tree/optimizedRouteChoice";
+import type { AllocatedTreeScore } from "../tree/allocatedTreeScore";
 import type { TreeEdge, TreeNode } from "../tree/types";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import type { PassiveOptimizationSettings } from "../tree/passivePreferences";
+import type { TravelAttributeSettings } from "../tree/travelAttributes";
+import type { AttributeBaseline, AttributeTargetCheck, AttributeTargets } from "../tree/attributeTargets";
 import {
   BuildGoalsPanel,
   type BuildGoalsPanelGoal,
@@ -15,6 +18,15 @@ import { NodeInspector } from "./NodeInspector";
 import { PassiveSearchPanel, type PassiveSearchPanelResult } from "./PassiveSearchPanel";
 
 type SidePanelProps = {
+  attributeBaseline?: AttributeBaseline;
+  onAttributeBaselineChange?: (baseline: AttributeBaseline | undefined) => void;
+  attributeTargets?: AttributeTargets;
+  attributeTargetChecks?: AttributeTargetCheck[];
+  attributeTargetPreview?: boolean;
+  onAttributeTargetsChange?: (targets: AttributeTargets | undefined) => void;
+  travelAttributes?: TravelAttributeSettings;
+  travelInspectionRequest?: number;
+  onTravelAttributesChange?: (settings: TravelAttributeSettings | undefined) => void;
   mainPointLimit?: number;
   optimizerSettings?: PassiveOptimizationSettings;
   onOptimizerSettingsChange?: (settings: PassiveOptimizationSettings) => void;
@@ -34,9 +46,14 @@ type SidePanelProps = {
   pobImportCode: string;
   pobImportStatus: PobBuildImportStatus;
   canApplyOptimizedRoute: boolean;
+  canDiscardPreview?: boolean;
+  onDiscardPreview?: () => void;
   routeCandidateSummaries: BuildGoalsRouteCandidateSummary[];
   selectedRouteDetails: BuildGoalsRouteCandidateDetails | undefined;
   appliedOptimizedRouteChoice?: OptimizedRouteChoice;
+  allocationScore?: AllocatedTreeScore;
+  canRefreshAllocationScore?: boolean;
+  onRefreshAllocationScore?: () => void;
   selectedRouteIndex: number;
   activeAllocationMode: AllocationMode;
   onPobImportCodeChange: (code: string) => void;
@@ -59,6 +76,15 @@ type SidePanelProps = {
 };
 
 export function SidePanel({
+  attributeBaseline,
+  onAttributeBaselineChange,
+  attributeTargets,
+  attributeTargetChecks,
+  attributeTargetPreview,
+  onAttributeTargetsChange,
+  travelAttributes,
+  travelInspectionRequest,
+  onTravelAttributesChange,
   mainPointLimit,
   optimizerSettings,
   onOptimizerSettingsChange,
@@ -78,9 +104,14 @@ export function SidePanel({
   pobImportCode,
   pobImportStatus,
   canApplyOptimizedRoute,
+  canDiscardPreview,
+  onDiscardPreview,
   routeCandidateSummaries,
   selectedRouteDetails,
   appliedOptimizedRouteChoice,
+  allocationScore,
+  canRefreshAllocationScore,
+  onRefreshAllocationScore,
   selectedRouteIndex,
   activeAllocationMode,
   onPobImportCodeChange,
@@ -117,6 +148,12 @@ export function SidePanel({
         onAddMatchingBuildGoals={onAddMatchingBuildGoals}
       />
       <BuildGoalsPanel
+        attributeBaseline={attributeBaseline}
+        onAttributeBaselineChange={onAttributeBaselineChange}
+        attributeTargets={attributeTargets}
+        attributeTargetChecks={attributeTargetChecks}
+        attributeTargetPreview={attributeTargetPreview}
+        onAttributeTargetsChange={onAttributeTargetsChange}
         mainPointLimit={mainPointLimit}
         optimizerSettings={optimizerSettings}
         onOptimizerSettingsChange={onOptimizerSettingsChange}
@@ -125,9 +162,14 @@ export function SidePanel({
         pobImportCode={pobImportCode}
         pobImportStatus={pobImportStatus}
         canApplyOptimizedRoute={canApplyOptimizedRoute}
+        canDiscardPreview={canDiscardPreview}
+        onDiscardPreview={onDiscardPreview}
         routeCandidateSummaries={routeCandidateSummaries}
         routeDetails={selectedRouteDetails}
         appliedRouteChoice={appliedOptimizedRouteChoice}
+        allocationScore={allocationScore}
+        canRefreshAllocationScore={canRefreshAllocationScore}
+        onRefreshAllocationScore={onRefreshAllocationScore}
         selectedRouteIndex={selectedRouteIndex}
         activeAllocationMode={activeAllocationMode}
         onPobImportCodeChange={onPobImportCodeChange}
@@ -142,6 +184,9 @@ export function SidePanel({
         onSelectRouteCandidate={onSelectOptimizedRoute}
       />
       <NodeInspector
+        travelAttributes={travelAttributes}
+        travelInspectionRequest={travelInspectionRequest}
+        onTravelAttributesChange={onTravelAttributesChange}
         node={selectedNode}
         edges={visibleEdges}
         allocationPath={allocationPath}

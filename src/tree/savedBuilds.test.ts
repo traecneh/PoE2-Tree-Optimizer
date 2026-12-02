@@ -16,6 +16,62 @@ import {
 afterEach(() => localStorage.removeItem(savedBuildsStorageKey));
 
 describe("saved build optimizer settings persistence", () => {
+  it("preserves whole-tree scores and their context through storage without adding them to legacy builds", () => {
+    const build = fixtureSavedBuild(defaultPassiveOptimizationSettings());
+    expect(normalizeSavedBuilds([build])[0].state.allocationScore).toBeUndefined();
+    build.state.allocationScore = { score: -7.2, pointCost: 2, contextKey: "historical-context",
+      scoreVersion: { treeVersion: "old-patch", treeFingerprint: "tree-v1-historical", scoringVersion: 123 } };
+    storeSavedBuilds([build], localStorage);
+    const loaded = loadSavedBuilds(localStorage)[0];
+    expect(loaded.state.allocationScore).toEqual(build.state.allocationScore);
+    expect(loaded.state.allocationScore).not.toBe(build.state.allocationScore);
+    expect(loaded.state.allocationScore?.scoreVersion).not.toBe(build.state.allocationScore.scoreVersion);
+  });
+
+  it("round-trips scored versions through storage without upgrading historical scores", () => {
+    const build = fixtureSavedBuild(defaultPassiveOptimizationSettings());
+    build.state.optimizedRouteChoice = { routeIndex: 0, routeNumber: 1, routeCount: 1, pointCost: 2, pointDeltaFromBest: 0,
+      pointCostRouteNumber: 1, pointCostRouteCount: 1, preferenceScore: 4.2, baselinePointCost: 2,
+      scoreVersion: { treeVersion: "0.5.5f", treeFingerprint: "tree-v1-historical", scoringVersion: 123 } };
+    storeSavedBuilds([build], localStorage);
+    const loaded = loadSavedBuilds(localStorage)[0];
+    expect(loaded.state.optimizedRouteChoice).toEqual(build.state.optimizedRouteChoice);
+    expect(loaded.state.optimizedRouteChoice?.scoreVersion).not.toBe(build.state.optimizedRouteChoice.scoreVersion);
+    delete build.state.optimizedRouteChoice.scoreVersion;
+    storeSavedBuilds([build], localStorage);
+    expect(loadSavedBuilds(localStorage)[0].state.optimizedRouteChoice).toEqual(build.state.optimizedRouteChoice);
+  });
+
+  it("round-trips optional attribute targets and leaves older builds disabled", () => {
+    const build = fixtureSavedBuild(defaultPassiveOptimizationSettings());
+    expect(normalizeSavedBuilds([build])[0].state.attributeTargets).toBeUndefined();
+    expect(normalizeSavedBuilds([build])[0].state.attributeBaseline).toBeUndefined();
+    build.state.attributeTargets = { strength: 50, intelligence: 75 };
+    build.state.attributeBaseline = { strength: 100, intelligence: 25 };
+    storeSavedBuilds([build], localStorage);
+    const loaded = loadSavedBuilds(localStorage)[0];
+    expect(loaded.state.attributeTargets).toEqual({ strength: 50, intelligence: 75 });
+    expect(loaded.state.attributeTargets).not.toBe(build.state.attributeTargets);
+    expect(loaded.state.attributeBaseline).toEqual({ strength: 100, intelligence: 25 });
+    expect(loaded.state.attributeBaseline).not.toBe(build.state.attributeBaseline);
+    const backup = JSON.parse(JSON.stringify([loaded]));
+    backup[0].state.attributeTargets.dexterity = -10;
+    backup[0].state.attributeBaseline.dexterity = "50";
+    expect(normalizeSavedBuilds(backup)[0].state.attributeTargets).toEqual({ strength: 50, intelligence: 75 });
+    expect(normalizeSavedBuilds(backup)[0].state.attributeBaseline).toEqual({ strength: 100, intelligence: 25 });
+  });
+  it("round-trips optional travel assignments without assigning anything to older builds", () => {
+    const build = fixtureSavedBuild(defaultPassiveOptimizationSettings());
+    expect(normalizeSavedBuilds([build])[0].state.travelAttributes).toBeUndefined();
+    const travelAttributes = { defaultAttribute: "strength" as const, nodeOverrides: { first: "intelligence" as const, second: "unassigned" as const } };
+    build.state.travelAttributes = travelAttributes;
+    storeSavedBuilds([build], localStorage);
+    const loaded = loadSavedBuilds(localStorage)[0];
+    expect(loaded.state.travelAttributes).toEqual(travelAttributes);
+    expect(loaded.state.travelAttributes).not.toBe(travelAttributes);
+    expect(loaded.state.optimizerSettings).toEqual(defaultPassiveOptimizationSettings());
+    expect(normalizeSavedBuilds(JSON.parse(JSON.stringify([loaded])))[0].state.travelAttributes).toEqual(travelAttributes);
+  });
   it.each(["infernal-cry", "seismic-cry", "ancestral-cry", "fortifying-cry", "ferocious-roar"])("round-trips %s's reviewed utility supports without applying priorities", (focusSkillId) => {
     const supports = ["magnified-area-i", "magnified-area-ii", ...(["infernal-cry", "ancestral-cry", "fortifying-cry"].includes(focusSkillId) ? ["prolonged-duration-i", "prolonged-duration-ii"] : []),
       "efficiency-i", "efficiency-ii", ...(focusSkillId === "ferocious-roar" ? [] : ["mobility"]),

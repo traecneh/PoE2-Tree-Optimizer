@@ -34,6 +34,7 @@ describe("useSavedBuildWorkflow", () => {
     },
   ])("loads a saved build and restores normalized optimizer settings: %j", ({ optimizerSettings }) => {
     const graph = fixtureGraph();
+    graph.nodes.assignment = { id: "assignment", stats: ["+5 to any Attribute"], flags: { attribute: true }, position: { x: 0, y: 0 } };
     const options = classStartOptions();
     const savedBuild: SavedBuild = {
       id: "saved-1",
@@ -43,6 +44,11 @@ describe("useSavedBuildWorkflow", () => {
       state: savedBuildState(),
     };
     savedBuild.state.weaponSetAttachmentNodeIds = ["protected-attachment"];
+    savedBuild.state.travelAttributes = { defaultAttribute: "strength", nodeOverrides: { assignment: "dexterity", missing: "intelligence", "103": "strength" } };
+    savedBuild.state.attributeTargets = { strength: 100, dexterity: -1, intelligence: 50 };
+    savedBuild.state.attributeBaseline = optimizerSettings ? { strength: 50, dexterity: -1 } : undefined;
+    savedBuild.state.allocationScore = { score: 10.62, pointCost: 2, contextKey: "saved-context",
+      scoreVersion: { treeVersion: graph.gameVersion, treeFingerprint: "saved-fingerprint", scoringVersion: 1 } };
     if (optimizerSettings) savedBuild.state.optimizerSettings = optimizerSettings;
     const selectSavedBuild = vi.fn(() => savedBuild);
     const restoreOptimizerSettings = vi.fn();
@@ -50,6 +56,10 @@ describe("useSavedBuildWorkflow", () => {
     const clearPobImport = vi.fn();
     const clearTreeInteractionState = vi.fn();
     const setWeaponSetAttachmentNodeIds = vi.fn();
+    const setTravelAttributes = vi.fn();
+    const setAttributeTargets = vi.fn();
+    const setAttributeBaseline = vi.fn();
+    const setAllocationScore = vi.fn();
 
     const { result } = renderHook(() => {
       const [selectedClassStartId, setSelectedClassStartId] = useState<string | undefined>("witch");
@@ -91,6 +101,10 @@ describe("useSavedBuildWorkflow", () => {
         setAscendancyAllocationNodeIds,
         setAppliedOptimizedRouteChoice,
         restoreOptimizerSettings,
+        setTravelAttributes,
+        setAttributeTargets,
+        setAttributeBaseline,
+        setAllocationScore,
         resetAscendancyAllocation: () => undefined,
         clearOptimizedRouteState,
         clearPobImport,
@@ -124,6 +138,11 @@ describe("useSavedBuildWorkflow", () => {
 
     expect(selectSavedBuild).toHaveBeenCalledWith("saved-1");
     expect(setWeaponSetAttachmentNodeIds).toHaveBeenCalledWith(["protected-attachment"]);
+    expect(setTravelAttributes).toHaveBeenCalledWith({ defaultAttribute: "strength", nodeOverrides: { assignment: "dexterity" } });
+    expect(setAttributeTargets).toHaveBeenCalledWith({ strength: 100, intelligence: 50 });
+    expect(setAttributeBaseline).toHaveBeenCalledWith(optimizerSettings ? { strength: 50 } : undefined);
+    expect(setAllocationScore).toHaveBeenCalledExactlyOnceWith(savedBuild.state.allocationScore);
+    expect(setAllocationScore.mock.calls[0][0]).not.toBe(savedBuild.state.allocationScore);
     expect(restoreOptimizerSettings).toHaveBeenCalledExactlyOnceWith(
       normalizePassiveOptimizationSettings(optimizerSettings),
     );
@@ -142,7 +161,8 @@ describe("useSavedBuildWorkflow", () => {
     expect(result.current.weaponSetAllocationNodeIds).toEqual({ 1: ["201"], 2: ["202"] });
     expect(result.current.buildGoalNodeIds).toEqual(["103"]);
     expect(result.current.ascendancyNodeIds).toEqual(["301", "302"]);
-    expect(result.current.appliedOptimizedRouteChoice).toEqual({
+    expect(result.current.appliedOptimizedRouteChoice).toBeUndefined();
+    expect(result.current.savedRouteRestoration?.choice).toEqual({
       routeIndex: 2,
       routeNumber: 3,
       routeCount: 4,
@@ -151,6 +171,12 @@ describe("useSavedBuildWorkflow", () => {
       pointCostRouteNumber: 1,
       pointCostRouteCount: 2,
     });
+    expect(result.current.savedRouteRestoration?.pathStartNodeId).toBe("200");
+    expect(result.current.savedRouteRestoration?.buildId).toBe("saved-1");
+    expect(result.current.savedRouteRestoration?.allocationScore).toEqual(savedBuild.state.allocationScore);
+    expect(result.current.savedRouteRestoration?.allocationPlan).toEqual(savedBuild.state.allocationPlan);
+    expect(result.current.savedRouteRestoration?.allocationPlan.committedNodePath).not.toBe(savedBuild.state.allocationPlan.committedNodePath);
+    expect(result.current.savedRouteRestoration?.choice).not.toBe(savedBuild.state.optimizedRouteChoice);
     expect(result.current.allocationPlan).toMatchObject({
       committedNodePath: ["200", "201"],
       committedEdgeKeys: ["200::201"],
@@ -159,6 +185,18 @@ describe("useSavedBuildWorkflow", () => {
       previewRouteNodePath: ["202"],
       noAllocationPathNodeId: undefined,
     });
+
+    const firstRestoration = result.current.savedRouteRestoration;
+    act(() => result.current.loadSavedBuild("saved-1"));
+    expect(result.current.savedRouteRestoration).not.toBe(firstRestoration);
+    act(() => result.current.newUnsavedBuild());
+    expect(result.current.savedRouteRestoration).toBeUndefined();
+    expect(setAllocationScore).toHaveBeenLastCalledWith(undefined);
+    act(() => {
+      result.current.loadSavedBuild("saved-1");
+      result.current.clearWorkingBuildState();
+    });
+    expect(result.current.savedRouteRestoration).toBeUndefined();
   });
 
   it("clears working state for new and deleted builds", () => {
