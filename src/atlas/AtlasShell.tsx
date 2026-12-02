@@ -1,0 +1,65 @@
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Menu } from "lucide-react";
+import gameAtlasMark from "../assets/game-atlas-mark.png";
+import paypalMark from "../assets/game-atlas-paypal-mark.png";
+import poe2Logo from "../assets/path-of-exile-2-logo.png";
+import { atlasPages, gameVersion, overviewHref } from "./atlasContent";
+import { AtlasSearch } from "./AtlasSearch";
+
+type Props = {
+  page: "overview" | "optimizer";
+  onLocatePassive?: (id: string) => void;
+  children: ReactNode;
+};
+
+const navPages = atlasPages.filter(item => item.id === "overview" || item.id === "optimizer");
+
+export function AtlasShell({ page, onLocatePassive, children }: Props) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const toolPage = page === "optimizer";
+  return <div className={`atlas-frame ${toolPage ? "atlas-frame-tool" : ""}`}>
+    <aside className="atlas-sidebar">
+      <a className="atlas-wordmark" href={overviewHref} aria-label="Path of Exile 2 Game Atlas overview">
+        <img src={poe2Logo} alt="" width="230" height="184" />
+      </a>
+      <button className="atlas-menu-toggle" type="button" aria-expanded={menuOpen}
+        aria-controls="atlas-sidebar-menu" onClick={() => setMenuOpen(open => !open)}>
+        <Menu size={17} aria-hidden="true" /> Sections
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div className="atlas-sidebar-menu" id="atlas-sidebar-menu" data-open={menuOpen}>
+        <nav className="atlas-sidebar-nav" aria-label="Atlas sections">
+          {navPages.map(item => <a key={item.id} href={item.href}
+            aria-current={item.id === page ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+            {item.title}
+          </a>)}
+        </nav>
+        <div className="atlas-sidebar-data">
+          <span>Game Version</span>
+          <strong>{gameVersion}</strong>
+        </div>
+      </div>
+    </aside>
+    <div className="atlas-main-column">
+      <header className="atlas-topbar">
+        <nav className="atlas-breadcrumbs" aria-label="Breadcrumb">
+          <a href={overviewHref}>Path of Exile 2</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{toolPage ? "Skill Tree Optimizer" : "Overview"}</span>
+        </nav>
+        <div className="atlas-topbar-actions">
+          <a className="atlas-support-link" href="https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E"
+            target="_blank" rel="noopener noreferrer" aria-label="Support Game Atlas" aria-description="Opens PayPal in a new tab.">
+            <img src={paypalMark} alt="" width="22" height="22" />
+            <span>Support</span>
+          </a>
+          <a className="atlas-network-link" href="https://gameatlas.games/" aria-label="Game Atlas home" title="Game Atlas home">
+            <img src={gameAtlasMark} alt="" width="26" height="36" />
+          </a>
+        </div>
+        <AtlasSearch onLocatePassive={onLocatePassive} />
+      </header>
+      {children}
+    </div>
+  </div>;
+}

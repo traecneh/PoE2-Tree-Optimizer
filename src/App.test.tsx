@@ -425,12 +425,12 @@ describe("App", () => {
     expect(stored.state.attributeBaseline).toEqual(build.state.attributeBaseline);
   });
 
-  it("renders the Boomslang title without graph metadata in the header", () => {
+  it("renders the optimizer title before the graph has loaded", () => {
     stubTreeFetch();
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "PoE2 Tree Optimizer for Boomslang" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Skill Tree Optimizer" })).not.toBeNull();
     expect(screen.getByText("Tree data: Loading...")).not.toBeNull();
     expect(screen.queryByText(/nodes, .*links, version/i)).toBeNull();
   });
@@ -441,6 +441,16 @@ describe("App", () => {
     render(<App />);
 
     expect(await screen.findByText("Tree data: PoE2 0.5.5f")).not.toBeNull();
+  });
+
+  it("inspects a passive opened from Atlas search without changing allocation", async () => {
+    stubTreeFetchWithGraph(sampleGraph);
+
+    render(<App requestedPassive={{ id: "precise_shot" }} />);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Precise Shot" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(screen.getByText("Allocated 0/123")).not.toBeNull();
+    expect(screen.queryByText("Allocate path")).toBeNull();
   });
 
   it("renders header help text with the main site actions", () => {

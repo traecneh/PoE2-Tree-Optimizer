@@ -3,7 +3,7 @@ import {
   buildClassStartOptions,
   withClassStartDisplayNames,
 } from "../tree/classStartAliases";
-import { publicAssetPath } from "../tree/publicAssetPaths";
+import { loadPublicTreeGraph } from "../tree/loadPublicTreeGraph";
 import { sampleGraph } from "../tree/sampleGraph";
 import type { TreeGraph } from "../tree/types";
 
@@ -83,10 +83,4 @@ export function useGraphPathStartState({
     pathStartNodeId,
     setPathStartNodeId,
   };
-}
-
-async function loadPublicTreeGraph(): Promise<TreeGraph> {
-  const response = await fetch(publicAssetPath("tree-graph.json"));
-  if (!response.ok) throw new Error("Could not load passive tree graph.");
-  return response.json();
 }

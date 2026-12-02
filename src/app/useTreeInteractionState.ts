@@ -300,14 +300,18 @@ export function useTreeInteractionState({
     weaponSetAllocationNodeIds,
   ]);
 
-  const inspectTravelNode = useCallback((nodeId: string) => {
-    if (!isTravelAttributeNode(visibleGraph.nodes[nodeId])) return;
+  const inspectPassiveNode = useCallback((nodeId: string) => {
     setSelectedNodeId(nodeId);
     setInspectionOnly(true);
-    setTravelInspectionRequest(current => current + 1);
     setHoverPreviewTargetNodeId(undefined);
     setTreeInteractionNotice(undefined);
-  }, [visibleGraph.nodes]);
+  }, []);
+
+  const inspectTravelNode = useCallback((nodeId: string) => {
+    if (!isTravelAttributeNode(visibleGraph.nodes[nodeId])) return;
+    inspectPassiveNode(nodeId);
+    setTravelInspectionRequest(current => current + 1);
+  }, [inspectPassiveNode, visibleGraph.nodes]);
 
   useEffect(() => {
     if (selectedNodeId && !visibleGraph.nodes[selectedNodeId]) {
@@ -350,6 +354,7 @@ export function useTreeInteractionState({
     selectedNode,
     inspectionOnly,
     travelInspectionRequest,
+    inspectPassiveNode,
     inspectTravelNode,
     currentPathEndpointNodeId,
     hoverPathPreviewEnabled,

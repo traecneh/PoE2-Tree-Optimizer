@@ -21,6 +21,7 @@ type TreeViewerPanelProps = {
   onToggleHoverPathPreview: (enabled: boolean) => void;
   searchMatchNodeIds: ReadonlySet<string>;
   searchFocusedNodeId: string | undefined;
+  passiveToLocate?: { id: string };
   buildGoalNodeIds: ReadonlySet<string>;
   activeAllocationMode: AllocationMode;
   weaponSet1NodeIds: ReadonlySet<string>;
@@ -63,6 +64,7 @@ export function TreeViewerPanel({
   onToggleHoverPathPreview,
   searchMatchNodeIds,
   searchFocusedNodeId,
+  passiveToLocate,
   buildGoalNodeIds,
   activeAllocationMode,
   weaponSet1NodeIds,
@@ -85,6 +87,7 @@ export function TreeViewerPanel({
 
   return (
     <section
+      id="skill-tree"
       className={`tree-viewer-shell${loading ? " tree-viewer-shell-loading" : ""}`}
       role="region"
       aria-label="Passive tree viewer"
@@ -114,6 +117,7 @@ export function TreeViewerPanel({
         nodeVisualScale={nodeVisualScale}
         searchMatchNodeIds={searchMatchNodeIds}
         searchFocusedNodeId={searchFocusedNodeId}
+        passiveToLocate={passiveToLocate}
         buildGoalNodeIds={buildGoalNodeIds}
         activeAllocationMode={activeAllocationMode}
         weaponSet1NodeIds={weaponSet1NodeIds}

@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-The dev server runs Vite and opens the app at the local URL printed in the terminal.
+The Vite URL printed in the terminal opens the Game Atlas overview. Open **Skill Tree Optimizer** in the sidebar or go directly to `/skill-tree/`.
 
 ## Verification
 

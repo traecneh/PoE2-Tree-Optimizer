@@ -1,3 +1,4 @@
+import { CircleHelp } from "lucide-react";
 import { maxAscendancyAllocationCount } from "../app/ascendancyAllocation";
 import { defaultWeaponSetPointLimit, type AllocationMode } from "../app/weaponSetAllocation";
 import type { ClassStartOption } from "../tree/classStartAliases";
@@ -45,11 +46,11 @@ export function AppHeader(props: AppHeaderProps) {
     savedBuildStatus, savedBuildStatusFeedbackKey } = props;
   const showWeaponCounts = weaponSet1PointCount > 0 || weaponSet2PointCount > 0 || activeAllocationMode !== "main";
 
-  return <header className="top-bar">
-    <div className="top-brand">
-      <h1>PoE2 Tree Optimizer for Boomslang</h1>
-      <div className="brand-support">
-        <span className="tree-data-version" aria-label="Tree data version">Tree data: {treeDataVersionLabel}</span>
+  return <header className="optimizer-header">
+    <div className="optimizer-heading">
+      <h1 id="tool-title">Skill Tree Optimizer</h1>
+      <span className="tree-data-version" aria-label="Tree data version">Tree data: {treeDataVersionLabel}</span>
+      <div className="optimizer-help">
         <ControlTooltip id="site-help-tooltip" detailsLabel="How to use the site" triggerClassName="site-help-trigger" className="site-usage-help" text={<>
           <strong>Quick controls</strong>
           <ul>
@@ -68,10 +69,10 @@ export function AppHeader(props: AppHeaderProps) {
             <li>With only a class selected, its ascendancy options are slightly brighter than the other outer trees.</li>
             <li>Use New build, Save build and the build dropdown to manage trees. Save asks for a name the first time. Build actions contains Rename, Delete, Export all builds and Import builds.</li>
           </ul>
-        </>}>How to use the site</ControlTooltip>
+        </>}><CircleHelp size={16} aria-hidden="true" />Help</ControlTooltip>
       </div>
     </div>
-    <div className="top-controls">
+    <div className="optimizer-controls">
       <BuildControls {...props} />
       <div className="header-control-group tree-setup-control" role="group" aria-label="Tree setup">
         <label className="path-start-control">Path start

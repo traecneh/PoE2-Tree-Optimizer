@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   canAddBuildGoal,
   createSavedBuildState,
@@ -32,7 +32,7 @@ import { TreeViewerPanel } from "./viewer/TreeViewerPanel";
 const nodeVisualScaleOptions = [1, 1.5, 2, 3] as const;
 const defaultNodeVisualScale = 3;
 
-export default function App() {
+export default function App({ requestedPassive }: { requestedPassive?: { id: string } } = {}) {
   const [travelAttributes, setTravelAttributes] = useState<TravelAttributeSettings | undefined>();
   const [attributeTargets, setAttributeTargets] = useState<AttributeTargets | undefined>();
   const [attributeBaseline, setAttributeBaseline] = useState<AttributeBaseline | undefined>();
@@ -210,6 +210,7 @@ export default function App() {
     updateHoverPreviewTarget,
     toggleHoverPathPreview,
     selectTreeNode,
+    inspectPassiveNode,
     allocatePreviewPath,
   } = useTreeInteractionState({
     visibleGraph,
@@ -225,6 +226,12 @@ export default function App() {
     ascendancyAllocationNodeIds: activeAscendancyAllocationNodeIds,
     toggleAscendancyAllocationNode,
   });
+  const passiveToLocate = graphLoadStatus === "loaded" && requestedPassive && Object.hasOwn(visibleGraph.nodes, requestedPassive.id)
+    ? requestedPassive : undefined;
+  useEffect(() => {
+    if (passiveToLocate) inspectPassiveNode(passiveToLocate.id);
+  }, [inspectPassiveNode, passiveToLocate]);
+
   const {
     buildGoalPanelGoals,
     searchResultsWithAllocationDistance,
@@ -364,7 +371,7 @@ export default function App() {
   });
 
   return (
-    <main className="app-shell">
+    <div className="app-shell">
       <AppHeader
         treeDataVersionLabel={treeDataVersionLabel}
         savedBuilds={savedBuilds}
@@ -401,7 +408,7 @@ export default function App() {
           <span>Using the sample fixture tree. Run npm run prepare-data before building or serving the full tool.</span>
         </div>
       ) : null}
-      <section className="workspace">
+      <main className="workspace" aria-labelledby="tool-title">
         <BuildSummaryPanel summary={buildSummaryData} />
         <TreeViewerPanel
           graph={visibleGraph}
@@ -418,6 +425,7 @@ export default function App() {
           onToggleHoverPathPreview={toggleHoverPathPreview}
           searchMatchNodeIds={searchMatchNodeIds}
           searchFocusedNodeId={searchFocusedNodeId}
+          passiveToLocate={passiveToLocate}
           buildGoalNodeIds={buildGoalNodeIdSet}
           activeAllocationMode={activeAllocationMode}
           weaponSet1NodeIds={weaponSet1NodeIdSet}
@@ -493,8 +501,8 @@ export default function App() {
           canAddSelectedBuildGoal={selectedNode ? isBuildGoalableNode(selectedNode) : false}
           isSelectedNodeBuildGoal={selectedNodeId ? buildGoalNodeIdSet.has(selectedNodeId) : false}
         />
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }
 

@@ -8,7 +8,7 @@ describe("AppHeader", () => {
   it("renders the build, tree setup, and allocation control groups", () => {
     render(<AppHeader {...defaultProps()} />);
 
-    expect(screen.getByRole("heading", { name: "PoE2 Tree Optimizer for Boomslang" })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Skill Tree Optimizer" })).not.toBeNull();
     expect(screen.getByText("Tree data: PoE2 0.5.0")).not.toBeNull();
     const siteHelpText = document.getElementById("site-help-tooltip")?.textContent;
     expect(siteHelpText).toContain("Ctrl + left click");

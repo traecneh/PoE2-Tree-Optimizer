@@ -28,6 +28,7 @@ type TreeViewerProps = {
   nodeVisualScale?: number;
   searchMatchNodeIds?: ReadonlySet<string>;
   searchFocusedNodeId?: string;
+  passiveToLocate?: { id: string };
   buildGoalNodeIds?: ReadonlySet<string>;
   activeAllocationMode?: AllocationMode;
   weaponSet1NodeIds?: ReadonlySet<string>;
@@ -121,6 +122,7 @@ export function TreeViewer({
   nodeVisualScale = defaultNodeVisualScale,
   searchMatchNodeIds,
   searchFocusedNodeId,
+  passiveToLocate,
   buildGoalNodeIds,
   activeAllocationMode = "main",
   weaponSet1NodeIds,
@@ -247,10 +249,24 @@ export function TreeViewer({
     [renderedNodeById, searchMatchNodeIds],
   );
   const searchFocusedNode = searchFocusedNodeId ? renderedNodeById.get(searchFocusedNodeId) : undefined;
+  const locatedPosition = passiveToLocate ? renderedNodeById.get(passiveToLocate.id)?.node.position : undefined;
+  const locatedX = locatedPosition?.x;
+  const locatedY = locatedPosition?.y;
 
   useEffect(() => {
     applyViewportTransform(viewportRef.current, viewportTransform.current);
   }, [graph]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || locatedX === undefined || locatedY === undefined) return;
+    const rect = svg.getBoundingClientRect();
+    const center = clientPointToSvg(svg, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const scale = Math.max(3, viewportTransform.current.scale);
+    const nextTransform = { x: center.x - locatedX * scale, y: center.y - locatedY * scale, scale };
+    viewportTransform.current = nextTransform;
+    applyViewportTransform(viewportRef.current, nextTransform);
+  }, [locatedX, locatedY, passiveToLocate]);
 
   useEffect(() => () => {
     if (viewportMovingTimer.current !== undefined) {
