@@ -90,6 +90,7 @@
 
 .atlas-sidebar-game-links {
   display: flex;
+  flex-direction: column;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
@@ -531,6 +532,7 @@
   }
 
   .atlas-sidebar-menu[data-open="true"] { display: grid; gap: 5px; }
+  .atlas-sidebar-game-links { flex-direction: row; }
   .atlas-sidebar-nav, .atlas-sidebar-data { box-shadow: 0 10px 20px #0008; }
 }
 
