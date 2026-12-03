@@ -21,14 +21,16 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
   const toolPage = page === "optimizer";
   return <div className={`atlas-frame ${toolPage ? "atlas-frame-tool" : ""}`}>
     <aside className="atlas-sidebar">
-      <a className="atlas-wordmark" href={overviewHref} aria-label="Path of Exile 2 Game Atlas overview">
-        <img src={poe2Logo} alt="" width="230" height="184" />
-      </a>
-      <button className="atlas-menu-toggle" type="button" aria-expanded={menuOpen}
-        aria-controls="atlas-sidebar-menu" onClick={() => setMenuOpen(open => !open)}>
-        <Menu size={17} aria-hidden="true" /> Sections
-        <ChevronDown className="atlas-menu-chevron" size={15} aria-hidden="true" />
-      </button>
+      <div className="atlas-sidebar-header">
+        <a className="atlas-wordmark" href={overviewHref} aria-label="Path of Exile 2 Game Atlas overview">
+          <img src={poe2Logo} alt="" width="230" height="184" />
+        </a>
+        <button className="atlas-menu-toggle" type="button" aria-expanded={menuOpen}
+          aria-controls="atlas-sidebar-menu" onClick={() => setMenuOpen(open => !open)}>
+          <Menu size={17} aria-hidden="true" /> Sections
+          <ChevronDown className="atlas-menu-chevron" size={15} aria-hidden="true" />
+        </button>
+      </div>
       <div className="atlas-sidebar-menu" id="atlas-sidebar-menu" data-open={menuOpen}>
         <nav className="atlas-sidebar-nav" aria-label="Atlas sections">
           <div className="atlas-sidebar-site-links">
