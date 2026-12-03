@@ -313,6 +313,12 @@
 
 .atlas-intro-copy a { white-space: nowrap; }
 
+.atlas-overview-resources {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .atlas-official-resources {
   min-width: 0;
   padding: 14px 12px 12px;

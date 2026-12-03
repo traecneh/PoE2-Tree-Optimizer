@@ -36,6 +36,13 @@ export const officialResources = [
   { id: "developer", title: "Grinding Gear Games", description: "The studio behind Path of Exile 2.", href: "https://www.grindinggear.com/" },
 ] as const;
 
+export const communityDiscord = {
+  id: "discord",
+  title: "Community Discord",
+  description: "Player-run server for Path of Exile 1 and 2, with build help and group finding.",
+  href: "https://discord.com/invite/pathofexile",
+} as const;
+
 type IndexedTreeSnapshot = {
   version: string;
   extractedAt: string;

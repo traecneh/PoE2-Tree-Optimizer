@@ -1,9 +1,10 @@
 import { AppWindow } from "lucide-react";
+import discordLogo from "../assets/discord.svg";
 import poe2Logo from "../assets/path-of-exile-2-logo.png";
 import grindingGearLogo from "../assets/grinding-gear-games.png";
 import forumIcon from "../assets/path-of-exile-forum.png";
 import steamLogo from "../assets/steam.svg";
-import { atlasTreeSnapshots, officialResources, optimizerHref, treeSummary } from "./atlasContent";
+import { atlasTreeSnapshots, communityDiscord, officialResources, optimizerHref, treeSummary } from "./atlasContent";
 
 const numberFormat = new Intl.NumberFormat("en");
 const calendarDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
@@ -13,6 +14,7 @@ const resourceIcons = {
   steam: steamLogo,
   patches: forumIcon,
   developer: grindingGearLogo,
+  discord: discordLogo,
 };
 const newTabLink = {
   target: "_blank",
@@ -32,6 +34,18 @@ const coverage = [
   ["Node groups", treeSummary.groups],
 ] as const;
 
+type Resource = (typeof officialResources)[number] | typeof communityDiscord;
+
+function ResourceCard({ resource }: { resource: Resource }) {
+  return <a href={resource.href} className="atlas-resource" {...newTabLink}>
+    <span className={`atlas-resource-icon${resource.id === "developer" ? " atlas-resource-icon--light" : ""}`}>
+      <img src={resourceIcons[resource.id]} alt="" width={44} height={26} />
+    </span>
+    <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
+    <AppWindow className="atlas-resource-tab-icon" size={15} aria-hidden="true" />
+  </a>;
+}
+
 export function Overview() {
   return <main className="atlas-overview">
     <section className="atlas-overview-panel atlas-intro" aria-labelledby="overview-title">
@@ -40,18 +54,15 @@ export function Overview() {
         <p>Game Atlas is a Path of Exile 2 passive tree reference and build planner. Use the <a href={optimizerHref}>Skill Tree Optimizer</a> to explore passives and ascendancies, plan from a class start, and compare routes through the nodes your build needs. The official resources cover game announcements, patch notes, and platform details.</p>
       </div>
 
-      <section className="atlas-official-resources" id="official-resources" aria-labelledby="official-resources-title">
-        <h2 id="official-resources-title">Official Resources</h2>
-        <div className="atlas-resources">
-          {officialResources.map(resource => <a key={resource.id} href={resource.href} className="atlas-resource" {...newTabLink}>
-            <span className={`atlas-resource-icon${resource.id === "developer" ? " atlas-resource-icon--light" : ""}`}>
-              <img src={resourceIcons[resource.id]} alt="" width={44} height={26} />
-            </span>
-            <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
-            <AppWindow className="atlas-resource-tab-icon" size={15} aria-hidden="true" />
-          </a>)}
-        </div>
-      </section>
+      <div className="atlas-overview-resources">
+        <section className="atlas-official-resources" id="official-resources" aria-labelledby="official-resources-title">
+          <h2 id="official-resources-title">Official Resources</h2>
+          <div className="atlas-resources">
+            {officialResources.map(resource => <ResourceCard key={resource.id} resource={resource} />)}
+          </div>
+        </section>
+        <ResourceCard resource={communityDiscord} />
+      </div>
     </section>
 
     <section className="atlas-overview-panel atlas-versions" id="versions" aria-labelledby="versions-title">
