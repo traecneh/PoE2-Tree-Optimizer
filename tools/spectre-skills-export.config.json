@@ -1,0 +1,18 @@
+{
+  "steam": "",
+  "translations": ["English"],
+  "tables": [
+    { "name": "MonsterVarieties", "columns": ["Id", "ACTFiles", "GrantedEffects", "Mods", "Mods2", "Tags"] },
+    { "name": "ActiveSkills", "columns": ["Id", "DisplayedName", "ActiveSkillTypes"] },
+    { "name": "ActiveSkillType", "columns": ["Id"] },
+    { "name": "GrantedEffects", "columns": ["Id", "ActiveSkill", "CastTime", "IsSupport", "StatSet", "AdditionalStatSets", "Animation"] },
+    { "name": "GrantedEffectsPerLevel", "columns": ["GrantedEffect", "Level", "StoredUses", "Cooldown", "AttackTime"] },
+    { "name": "GrantedEffectStatSets", "columns": ["ConstantStats", "ConstantStatsValues", "ImplicitStats", "BaseEffectiveness", "IncrementalEffectiveness", "DamageIncrementalEffectiveness"] },
+    { "name": "GrantedEffectStatSetsPerLevel", "columns": ["StatSet", "GemLevel", "BaseMultiplier", "AdditionalStats", "AdditionalStatsValues", "FloatStats", "FloatStatsValues", "StatInterpolations"] },
+    { "name": "DefaultMonsterStats", "columns": ["DisplayLevel", "MinionDamage", "AilmentThreshold"] },
+    { "name": "GameConstants", "columns": ["Id", "Value", "Divisor"] },
+    { "name": "Stats", "columns": ["Id"] },
+    { "name": "Tags", "columns": ["Id"] },
+    { "name": "Mods", "columns": ["Id", "Stat1", "Stat1Value", "Stat2", "Stat2Value", "Stat3", "Stat3Value", "Stat4", "Stat4Value", "Stat5", "Stat5Value", "Stat6", "Stat6Value", "Stat7", "Stat7Value", "Stat8", "Stat8Value"] }
+  ]
+}

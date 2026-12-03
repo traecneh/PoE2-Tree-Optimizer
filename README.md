@@ -20,10 +20,12 @@ npm run dev
 The Vite URL printed in the terminal opens the Game Atlas overview. Open **Skill Tree Optimizer** in the sidebar or go directly to `/skill-tree/`.
 
 Open **Spectres** at `/monsters/` to compare encounters and Spirit
-thresholds. [The catalog](data/spectres.json) joins PoE2DB's per-form Spectre
-flags and Spirit costs to the installed Steam monster IDs. The summoned
-form supplies the stats and cost when a spectre override exists. Wild forms
-that share a summoned form appear in a single row.
+thresholds. [The catalog](data/spectres.json) checks Bind Spectre eligibility
+on the wild monster, then uses the summoned form for stats and Spirit cost
+when an override exists. Wild forms that share a summoned form appear in a
+single row. A Spectre flag on a summon model alone does not establish that
+Bind Spectre can capture it. The `captureExclusions` audit records rejected
+boss Companion models, other summoned actors, and disputed forms by Steam ID.
 
 The catalog records its Steam build, source IDs, and binding conflicts. Named
 areas are matched to the installed world-area and pack tables. Community-reported
@@ -31,6 +33,59 @@ special encounters link to their sources when the name, stats, and cost
 identify one summon form. A location with insufficient evidence is marked
 unverified. The monster catalog is reviewed independently of passive-tree
 snapshot updates.
+
+Skill details come from the summoned form’s granted effects in the matching
+Steam build. They include named skills and reviewed labels for some effects with
+blank tooltips. The skill type filter uses this same coverage. The level control
+estimates one base hit from explicit spell ranges and reviewed attack effects.
+Spell scaling uses the effectiveness constants from `GameConstants` and the
+skill stat set. Attack estimates use `DefaultMonsterStats.MinionDamage`, the
+summon multiplier, the skill coefficient, and the reviewed attack spread.
+Regenerate the skill snapshot with the English
+tables from [the export config](tools/spectre-skills-export.config.json). Set
+`steam` in the extractor’s working copy of the config to your install directory,
+run `pathofexile-dat@16.0.1`, and pass the output directory and matching catalog
+version and Steam build to `node scripts/build-spectre-skills.mjs <tables/English> <version> <steam-build>`.
+
+Sort by **Highest viability**, **Highest Clear**, or **Highest Bossing** to
+compare the full catalog. Scores use raw client data at level 65 and a lineup
+of as many copies of the same variant as the Free Spirit budget allows. The
+default is 300.
+
+The model compares single actions and rotations with one cooldown action,
+deducting that action's time from the repeatable attack or cast. Damage is
+normalized to the attack or spell reference. The action rate uses the
+longest of the action time, a half-second floor, and the cooldown capped by
+the scenario window to allow an opening use. Reviewed action links use the
+parent's timing and its damage effect once. Reviewed melee animations use
+their distinct contact windows and the damage multiplier of each stat set.
+When a kit lacks a measurable action, the model estimates attack output
+from base stats.
+
+Clear estimates coverage of eight enemies over five seconds, with one
+enemy per four square metres, overlapping coverage, and a delay for
+skills with a fuse. A detonation that removes the attacker counts once
+for Clear. Spark uses the extracted Spark Nova spread as a coverage
+estimate. Bossing uses an eight-second window against one target and
+credits extra projectile hits when the count, repeat interval, and
+duration support them. Extra elite follow-ups with unverified timing
+remain visible in the skill details.
+
+Base movement also scales delivered hit rate, damage, and Shock attempts
+through an estimated attack uptime. Clear assumes more travel than Bossing.
+Ranged attacks and damaging gap closers have a lighter positioning cost
+than close-range attacks. The movement curve favors fast forms and steeply
+reduces uptime at very low speeds. Targets that start in range contribute
+a small uptime floor. The Viability breakdown shows the estimate for both
+scenarios.
+
+Shock uses the extracted skill modifiers and the regular level-65 enemy
+threshold. Extra lightning hits raise the estimated uptime of one shared
+Shock. Clear and Bossing each use up to 70 points for modeled damage delivery
+with diminishing returns. Viability gives 35 points to each scenario. All
+three scores share 15 points for mobility, 10 for survivability, and 5 for
+utility. Exact AI rotations, arena geometry, support gems, and enemy-specific
+defenses are outside this estimate.
 
 ## Verification
 

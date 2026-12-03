@@ -3,9 +3,493 @@
   "steamBuild": 26744644,
   "coverage": {
     "monsterPages": 602,
-    "sourceForms": 1282,
+    "sourceForms": 1217,
     "bindingConflicts": [
       "Porcupine Goliath (Spiker)"
+    ],
+    "captureExclusions": [
+      {
+        "name": "Akthi, the Final Sting",
+        "summonId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuoMinion",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuo",
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuoMAP_",
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuoSTANDALONE"
+        ]
+      },
+      {
+        "name": "Ashar, the Sand Mother",
+        "summonId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariMinion1_",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/Shakari_"
+        ]
+      },
+      {
+        "name": "Bahlak, the Sky Seer",
+        "summonId": "Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBossMinion",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBossMAP_",
+          "Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBoss__",
+          "Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBoss__Standalone"
+        ]
+      },
+      {
+        "name": "Caedron, the Hyena Lord",
+        "summonId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/HyenaMonster/RathbreakerBossMap",
+          "Metadata/Monsters/HyenaMonster/RathbreakerBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "Chetza, the Feathered Plague",
+        "summonId": "Metadata/Monsters/Bird2/MutantBird2Minion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Bird2/MutantBird2",
+          "Metadata/Monsters/Bird2/MutantBird2Map",
+          "Metadata/Monsters/Bird2/MutantBird2Standalone"
+        ]
+      },
+      {
+        "name": "Gorian, the Moving Earth",
+        "summonId": "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMAP2__",
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMAP_",
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMAP_clone_",
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "Great White One",
+        "summonId": "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/GreatWhiteOne/GreatWhiteOne"
+        ]
+      },
+      {
+        "name": "Gressor-Kul, the Apex",
+        "summonId": "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossMap",
+          "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossStandalone"
+        ]
+      },
+      {
+        "name": "Karash, The Dune Dweller",
+        "summonId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariMap_",
+          "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariSTANDALONE"
+        ]
+      },
+      {
+        "name": "Mighty Silverfist",
+        "summonId": "Metadata/Monsters/Quadrilla/QuadrillaBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Quadrilla/QuadrillaBoss"
+        ]
+      },
+      {
+        "name": "Morvak, the Infernal",
+        "summonId": "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMAP__",
+          "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "Quadrilla Sergeant",
+        "summonId": "Metadata/Monsters/LeagueIncursionNew/MiniBosses/SoulCoreQuadrillaBoss/SoulCoreQuadrillaMinion",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/LeagueIncursionNew/MiniBosses/SoulCoreQuadrillaBoss/SoulCoreQuadrilla",
+          "Metadata/Monsters/LeagueIncursionNew/MiniBosses/SoulCoreQuadrillaBoss/SoulCoreQuadrillaSTANDALONE"
+        ]
+      },
+      {
+        "name": "Rathbreaker",
+        "summonId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/HyenaMonster/RathbreakerBoss"
+        ]
+      },
+      {
+        "name": "Scourge of the Skies",
+        "summonId": "Metadata/Monsters/Bird2/MutantBird2Minion1",
+        "reason": "unverified-boss-alias",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Bird2/MutantBird2NOUltimatum"
+        ]
+      },
+      {
+        "name": "The Abominable Yeti",
+        "summonId": "Metadata/Monsters/Quadrilla/IcyQuadrillaBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Quadrilla/IcyQuadrillaBoss"
+        ]
+      },
+      {
+        "name": "The Black Crow",
+        "summonId": "Metadata/Monsters/CrowBell/CrowBellBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/CrowBell/CrowBellBossEnragedMap_",
+          "Metadata/Monsters/CrowBell/CrowBellBossMap_",
+          "Metadata/Monsters/CrowBell/CrowBellBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "The Crowbell",
+        "summonId": "Metadata/Monsters/CrowBell/CrowBellBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/CrowBell/CrowBellBoss_"
+        ]
+      },
+      {
+        "name": "The Devourer",
+        "summonId": "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBoss"
+        ]
+      },
+      {
+        "name": "The Frostborn Fiend",
+        "summonId": "Metadata/Monsters/Quadrilla/IcyQuadrillaBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Quadrilla/IcyQuadrillaBossMap",
+          "Metadata/Monsters/Quadrilla/IcyQuadrillaBossStandalone"
+        ]
+      },
+      {
+        "name": "The Ravenous Fang",
+        "summonId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion1_",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/ArenaBeastBoss",
+          "Metadata/Monsters/Goblins/Beast/ArenaBeastBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "The Ravenous Fang",
+        "summonId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMAP_"
+        ]
+      },
+      {
+        "name": "The Sandstrider",
+        "summonId": "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMAP_",
+          "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneStandalone_"
+        ]
+      },
+      {
+        "name": "Thraeven, Wing of Winter",
+        "summonId": "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBoss",
+          "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossStandalone"
+        ]
+      },
+      {
+        "name": "Thraeven, Wing of Winter",
+        "summonId": "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMap"
+        ]
+      },
+      {
+        "name": "Unchained Beast",
+        "summonId": "Metadata/Monsters/LeagueIncursionNew/MiniBosses/IncursionChainedBeastBoss/ChainedBeastBossMinion_",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/LeagueIncursionNew/MiniBosses/IncursionChainedBeastBoss/ChainedBeastBoss",
+          "Metadata/Monsters/LeagueIncursionNew/MiniBosses/IncursionChainedBeastBoss/ChainedBeastBossSTANDALONE"
+        ]
+      },
+      {
+        "name": "Uxmal, the Beastlord",
+        "summonId": "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Ultimatum/ChimeraUltimatumBoss__"
+        ]
+      },
+      {
+        "name": "Vornas, the Fell Flame",
+        "summonId": "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBoss"
+        ]
+      },
+      {
+        "name": "Xilozoma, the Maw-Beast",
+        "summonId": "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossSTANDALONE",
+          "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossSTANDALONEExpedition"
+        ]
+      },
+      {
+        "name": "Xyclucian, the Chimera",
+        "summonId": "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossMinion1",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBoss"
+        ]
+      },
+      {
+        "name": "Zekoa, the Headcrusher",
+        "summonId": "Metadata/Monsters/Quadrilla/QuadrillaBossMinion2",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Quadrilla/QuadrillaBossMAP",
+          "Metadata/Monsters/Quadrilla/QuadrillaBossSTANDALONE",
+          "Metadata/Monsters/Quadrilla/QuadrillaBossSTANDALONEExpedition"
+        ]
+      },
+      {
+        "name": "The Blind Brute",
+        "summonId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion3",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMAP_"
+        ]
+      },
+      {
+        "name": "The Blind Mauler",
+        "summonId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion4",
+        "reason": "boss-companion-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMAP_"
+        ]
+      },
+      {
+        "name": "The Devourer",
+        "summonId": "Metadata/Monsters/MudBurrower/MudBurrowerTailBoss_",
+        "reason": "boss-appendage",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/MudBurrower/MudBurrowerHeadBoss"
+        ]
+      },
+      {
+        "name": "Nettle Ant",
+        "summonId": "Metadata/Monsters/NettleAnt/NettleAntSummoned",
+        "reason": "unavailable-capture-model",
+        "sourceMonsterIds": [
+          "Metadata/Monsters/NettleAnt/NettleAntInterlude"
+        ]
+      },
+      {
+        "name": "Ancestral Jade Hulk",
+        "summonId": "Metadata/Monsters/LeagueAncestral/AncestralJadeHulkTotemSpirit",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ancestral Jadecaster",
+        "summonId": "Metadata/Monsters/LeagueAncestral/AncestralSpiritCasterTotemSpirit",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ancestral Spirit Turtle",
+        "summonId": "Metadata/Monsters/LeagueAncestral/AncestralTurtleTotemSpirit",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ancestral Warhorn",
+        "summonId": "Metadata/Monsters/LeagueAncestral/AncestralKaruiHornTotemSpirit",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Animated Weapon",
+        "summonId": "Metadata/Monsters/AnimatedItem/AnimatedWeaponPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Azmerian Wolf",
+        "summonId": "Metadata/Monsters/UniqueItemMonsters/AzmerianPackleader/PackleaderWolfMinion",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Blackblood Remnant",
+        "summonId": "Metadata/Monsters/LeagueAbyss/Blackblood/Cretin/BlackbloodRemnant",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Cackling Companion",
+        "summonId": "Metadata/Monsters/HyenaMonster/HyenaCompanionPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Corpse Beetle",
+        "summonId": "Metadata/Monsters/Monsters/CorpseBeetlePlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Infernal Hound",
+        "summonId": "Metadata/Monsters/Hellhound/HellhoundPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Kelari, the Tainted Sands",
+        "summonId": "Metadata/Monsters/MarakethSamdDjinn/SandDjinn",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Navira, the Last Mirage",
+        "summonId": "Metadata/Monsters/MarakethWaterDjinn/WaterDjinn",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/BoneOfferingSpike",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/BoneOfferingSpikeSanguine",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/PainOfferingSpike",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/PainOfferingSpikeSanguine",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/PowerOfferingSpike",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Offering Spike",
+        "summonId": "Metadata/Monsters/OfferingSpike/PowerOfferingSpikeSanguine",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ravenous Swarm",
+        "summonId": "Metadata/Monsters/Daemon/RavenousSwarmPlayer/RavenousSwarmPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/DeliriumRhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/HonourGuardRhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/KaruiRhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/MediRhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/RhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rhoa Companion",
+        "summonId": "Metadata/Monsters/RhoaPlayerSummoned/RitualRhoaPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ruzhan, the Blazing Sword",
+        "summonId": "Metadata/Monsters/MarakethTimeDjinn/FireDjinn",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Skittering Stone",
+        "summonId": "Metadata/Monsters/Bugbot/BugbotRockyNoEmergePlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Stag Spirit",
+        "summonId": "Metadata/Monsters/TormentedSpirits/Stag/SpiritStagPlayer",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Subsummation",
+        "summonId": "Metadata/Monsters/LeagueDelirium/PlayerSummoned/DeliriumElitePlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Verisium Comet-Spawn",
+        "summonId": "Metadata/Monsters/LeagueExpeditionNew/PlayerSummoned/OctopusParasitePlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Wild Bear Spirit",
+        "summonId": "Metadata/Monsters/CompanionBear/CompanionBearPlayerSummoned",
+        "reason": "summoned-only",
+        "sourceMonsterIds": []
+      }
     ]
   },
   "entries": [
@@ -351,25 +835,6 @@
       "variant": "Medium Etched Beetle Armoured Tusk Wide Sanctum Trial"
     },
     {
-      "id": "metadata/monsters/marakethsanctumtrial/boss/shakari/shakariduominion",
-      "name": "Akthi, the Final Sting",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 200,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 56,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuoMinion",
-      "sourceUrl": "https://poe2db.tw/us/Akthi%2C_the_Final_Sting#AkthitheFinalStingShakariDuoMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/bloodchieftain/monkeychiefjungle",
       "name": "Alpha Primate",
       "role": "Melee",
@@ -676,42 +1141,6 @@
       "variant": "Karui Warrior Horn Halls"
     },
     {
-      "id": "metadata/monsters/leagueancestral/ancestraljadehulktotemspirit",
-      "name": "Ancestral Jade Hulk",
-      "role": "Melee",
-      "skills": "Basic Attack, Dash, Table Charge",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 180,
-      "attackTimeMs": 1000,
-      "movementSpeed": 27,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueAncestral/AncestralJadeHulkTotemSpirit",
-      "sourceUrl": "https://poe2db.tw/us/Ancestral_Jade_Hulk",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leagueancestral/ancestralspiritcastertotemspirit",
-      "name": "Ancestral Jadecaster",
-      "role": "Hybrid",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 53,
-      "damage": 100,
-      "attackTimeMs": 1000,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueAncestral/AncestralSpiritCasterTotemSpirit",
-      "sourceUrl": "https://poe2db.tw/us/Ancestral_Jadecaster",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/karuisoulcaster/karuispiritsummon",
       "name": "Ancestral Mask",
       "role": "Unclassified",
@@ -727,42 +1156,6 @@
       ],
       "monsterId": "Metadata/Monsters/KaruiSoulCaster/KaruiSpiritSummon",
       "sourceUrl": "https://poe2db.tw/us/Ancestral_Mask",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leagueancestral/ancestralturtletotemspirit",
-      "name": "Ancestral Spirit Turtle",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 130,
-      "damage": 120,
-      "attackTimeMs": 1000,
-      "movementSpeed": 9,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueAncestral/AncestralTurtleTotemSpirit",
-      "sourceUrl": "https://poe2db.tw/us/Ancestral_Spirit_Turtle",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leagueancestral/ancestralkaruihorntotemspirit",
-      "name": "Ancestral Warhorn",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 75,
-      "damage": 120,
-      "attackTimeMs": 1000,
-      "movementSpeed": 13,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueAncestral/AncestralKaruiHornTotemSpirit",
-      "sourceUrl": "https://poe2db.tw/us/Ancestral_Warhorn",
       "generated": true
     },
     {
@@ -1040,24 +1433,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/animateditem/animatedweaponplayersummoned",
-      "name": "Animated Weapon",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Dash",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1000,
-      "movementSpeed": 42,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/AnimatedItem/AnimatedWeaponPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Animated_Weapon",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/armadillodemon/armadillodemon",
       "name": "Antlion Charger",
       "role": "Melee",
@@ -1152,25 +1527,6 @@
       ],
       "monsterId": "Metadata/Monsters/FaridunLizards/FaridunLizard_Armoured_",
       "sourceUrl": "https://poe2db.tw/us/Armoured_Rhex",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/marakethsanctumtrial/boss/shakari/shakariminion1_",
-      "name": "Ashar, the Sand Mother",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 56,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariMinion1_",
-      "sourceUrl": "https://poe2db.tw/us/Ashar%2C_the_Sand_Mother#AshartheSandMotherShakariMinion1_",
       "generated": true
     },
     {
@@ -1547,42 +1903,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/uniqueitemmonsters/azmerianpackleader/packleaderwolfminion",
-      "name": "Azmerian Wolf",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Eternal Hunt",
-      "encounters": [],
-      "spirit": 105,
-      "life": 270,
-      "damage": 243,
-      "attackTimeMs": 1000,
-      "movementSpeed": 36,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/UniqueItemMonsters/AzmerianPackleader/PackleaderWolfMinion",
-      "sourceUrl": "https://poe2db.tw/us/Azmerian_Wolf#AzmerianWolfPackleaderWolfMinion",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/chaosgodowlboss/chaosgodowlbossminion",
-      "name": "Bahlak, the Sky Seer",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Ball Lightning",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 333,
-      "attackTimeMs": 1500,
-      "movementSpeed": 28,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBossMinion",
-      "sourceUrl": "https://poe2db.tw/us/Bahlak%2C_the_Sky_Seer#BahlaktheSkySeerChaosGodOwlBossMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/banesapling/banesapling",
       "name": "Bane Sapling",
       "role": "Ranged",
@@ -1889,24 +2209,6 @@
       ],
       "monsterId": "Metadata/Monsters/LeagueAncestral/StandaloneNgamahu/BlackbarkDemolisherStandalone",
       "sourceUrl": "https://poe2db.tw/us/Blackbark_Demolisher",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leagueabyss/blackblood/cretin/blackbloodremnant",
-      "name": "Blackblood Remnant",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 67,
-      "attackTimeMs": 1000,
-      "movementSpeed": 8,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueAbyss/Blackblood/Cretin/BlackbloodRemnant",
-      "sourceUrl": "https://poe2db.tw/us/Blackblood_Remnant",
       "generated": true
     },
     {
@@ -4359,42 +4661,6 @@
       "variant": "Burned Lumberjack Unarmed"
     },
     {
-      "id": "metadata/monsters/hyenamonster/hyenacompanionplayersummoned",
-      "name": "Cackling Companion",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 110,
-      "damage": 77,
-      "attackTimeMs": 1000,
-      "movementSpeed": 50,
-      "movementTags": [
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/HyenaMonster/HyenaCompanionPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Cackling_Companion",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/hyenamonster/rathbreakerbossminion2",
-      "name": "Caedron, the Hyena Lord",
-      "role": "Melee",
-      "skills": "Basic Attack, Table Charge",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 263,
-      "attackTimeMs": 1650,
-      "movementSpeed": 45,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Caedron%2C_the_Hyena_Lord#CaedrontheHyenaLordRathbreakerBossMinion2",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/bitterguy/bitterguychild1surge_",
       "name": "Calum, Weeping Child",
       "role": "Unclassified",
@@ -4869,6 +5135,31 @@
       "variant": "Vaal Flayed Knifestick Cold Ultimatium"
     },
     {
+      "id": "metadata/monsters/vaalmonsters/zealots/vaalflayedspearlightningultimatium_",
+      "name": "Chaos Zealot",
+      "variant": "Spark",
+      "role": "Hybrid",
+      "skills": "Spark, Spark Nova, Lightning Blast, Basic Attack",
+      "encounters": [
+        {
+          "name": "Trial of Chaos",
+          "stage": "encounter",
+          "sourceUrl": "https://poe2spectrewiki.com/chaos-zealot-spark/"
+        }
+      ],
+      "spirit": 55,
+      "life": 115,
+      "damage": 115,
+      "attackTimeMs": 1245,
+      "movementSpeed": 52,
+      "movementTags": [
+        "fast_movement",
+        "very_fast_movement"
+      ],
+      "monsterId": "Metadata/Monsters/VaalMonsters/Zealots/VaalFlayedSpearLightningUltimatium_",
+      "sourceUrl": "https://poe2spectrewiki.com/chaos-zealot-spark/"
+    },
+    {
       "id": "metadata/monsters/vaalmonsters/zealots/vaalzealotdaggerschaos",
       "name": "Chaotic Zealot",
       "role": "Melee",
@@ -5208,24 +5499,6 @@
       "variant": "Chaw Mongrel Leash Boss"
     },
     {
-      "id": "metadata/monsters/bird2/mutantbird2minion2",
-      "name": "Chetza, the Feathered Plague",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 2010,
-      "movementSpeed": 20,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Bird2/MutantBird2Minion2",
-      "sourceUrl": "https://poe2db.tw/us/Chetza%2C_the_Feathered_Plague#ChetzatheFeatheredPlagueMutantBird2Minion2",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/parasites/fishparasite",
       "name": "Chyme Skitterer",
       "role": "Hybrid",
@@ -5465,24 +5738,6 @@
       ],
       "monsterId": "Metadata/Monsters/Skeletons/DrownedSkeleton/DrownedSkeleton_",
       "sourceUrl": "https://poe2db.tw/us/Coral-crowned_Skeleton",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/monsters/corpsebeetleplayersummoned",
-      "name": "Corpse Beetle",
-      "role": "Unclassified",
-      "skills": "Sandblast",
-      "encounters": [],
-      "spirit": 50,
-      "life": 40,
-      "damage": 100,
-      "attackTimeMs": 1000,
-      "movementSpeed": 90,
-      "movementTags": [
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Monsters/CorpseBeetlePlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Corpse_Beetle",
       "generated": true
     },
     {
@@ -13211,66 +13466,6 @@
       "variant": "Vaal Humanoid Goliath Fist Incursion"
     },
     {
-      "id": "metadata/monsters/mudburrower/mudburrowerheadbossminion2",
-      "name": "Gorian, the Moving Earth",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 2010,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Gorian%2C_the_Moving_Earth#GoriantheMovingEarthMudBurrowerHeadBossMinion2",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/greatwhiteone/greatwhiteoneminion1",
-      "name": "Great White One",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Whakapanu Island",
-          "act": 4,
-          "areaLevel": 46
-        }
-      ],
-      "spirit": 99,
-      "life": 288,
-      "damage": 300,
-      "attackTimeMs": 1500,
-      "movementSpeed": 41,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Great_White_One#GreatWhiteOneGreatWhiteOneMinion1",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/ultimatum/chimeraultimatumbossminion2",
-      "name": "Gressor-Kul, the Apex",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 20,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Gressor-Kul%2C_the_Apex#Gressor-KultheApexChimeraUltimatumBossMinion2",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/karuituatara/karuituatara_",
       "name": "Guardian Lizard",
       "role": "Melee",
@@ -14002,24 +14197,6 @@
       "sourceUrl": "https://poe2db.tw/us/Ill-fated_Explorer#Ill-fatedExplorerIllFatedExplorer4",
       "generated": true,
       "variant": "Ill Fated Explorer4"
-    },
-    {
-      "id": "metadata/monsters/hellhound/hellhoundplayersummoned",
-      "name": "Infernal Hound",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 88,
-      "damage": 125,
-      "attackTimeMs": 750,
-      "movementSpeed": 37,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Hellhound/HellhoundPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Infernal_Hound",
-      "generated": true
     },
     {
       "id": "metadata/monsters/parasitemonsters/angerfishparasite",
@@ -14872,43 +15049,6 @@
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/Living/Minions/VaalJaguarMinion",
       "sourceUrl": "https://poe2db.tw/us/Jaguar_Familiar",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/marakethsanctumtrial/boss/shakari/shakariminion2",
-      "name": "Karash, The Dune Dweller",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 56,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Karash%2C_The_Dune_Dweller#KarashTheDuneDwellerShakariMinion2",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/marakethsamddjinn/sanddjinn",
-      "name": "Kelari, the Tainted Sands",
-      "role": "Unclassified",
-      "skills": "Kelari's Brutality, Kelari's Deception, Kelari's Judgment",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 35,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethSamdDjinn/SandDjinn",
-      "sourceUrl": "https://poe2db.tw/us/Kelari%2C_the_Tainted_Sands#KelaritheTaintedSandsSandDjinn",
       "generated": true
     },
     {
@@ -16342,31 +16482,6 @@
       "sourceUrl": "https://poe2db.tw/us/Maw_Demon"
     },
     {
-      "id": "metadata/monsters/quadrilla/quadrillabossminion1",
-      "name": "Mighty Silverfist",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Jungle Ruins",
-          "act": 3,
-          "areaLevel": 34
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 463,
-      "attackTimeMs": 1995,
-      "movementSpeed": 55,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Quadrilla/QuadrillaBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Mighty_Silverfist#MightySilverfistQuadrillaBossMinion1",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/harpymonster/magmaharpy/magmaharpy",
       "name": "Molten Imp",
       "role": "Hybrid",
@@ -16422,24 +16537,6 @@
       ],
       "monsterId": "Metadata/Monsters/MorayClanMonster/MorayClan",
       "sourceUrl": "https://poe2db.tw/us/Moray_Clan",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/goblins/beast/firebeastboss/firebeastbossminion2",
-      "name": "Morvak, the Infernal",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 313,
-      "damage": 500,
-      "attackTimeMs": 1500,
-      "movementSpeed": 42,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Morvak%2C_the_Infernal#MorvaktheInfernalFireBeastBossMinion2",
       "generated": true
     },
     {
@@ -16837,24 +16934,6 @@
       "variant": "Demon Rat WILDWOOD"
     },
     {
-      "id": "metadata/monsters/marakethwaterdjinn/waterdjinn",
-      "name": "Navira, the Last Mirage",
-      "role": "Unclassified",
-      "skills": "Navira's Embrace, Navira's Fracturing, Navira's Well, Navira's Oasis, Navira's Calming",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 35,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethWaterDjinn/WaterDjinn",
-      "sourceUrl": "https://poe2db.tw/us/Navira%2C_the_Last_Mirage#NaviratheLastMirageWaterDjinn",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/nettleant/nettleant__",
       "name": "Nettle Ant",
       "role": "Unclassified",
@@ -16872,25 +16951,6 @@
       "sourceUrl": "https://poe2db.tw/us/Nettle_Ant#NettleAntNettleAnt__",
       "generated": true,
       "variant": "Nettle Ant"
-    },
-    {
-      "id": "metadata/monsters/nettleant/nettleantsummoned",
-      "name": "Nettle Ant",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 38,
-      "life": 70,
-      "damage": 70,
-      "attackTimeMs": 690,
-      "movementSpeed": 39,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/NettleAnt/NettleAntSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Nettle_Ant#NettleAntNettleAntSummoned",
-      "generated": true,
-      "variant": "Nettle Ant Summoned"
     },
     {
       "id": "metadata/monsters/plaguenymph/twilightorderplaguenymph",
@@ -16928,108 +16988,6 @@
       ],
       "sourceUrl": "https://poe2db.tw/us/Nymph_Wasp#NymphWaspTwilightOrderPlagueNymph",
       "generated": true
-    },
-    {
-      "id": "metadata/monsters/offeringspike/boneofferingspike",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "Bone Explosion",
-      "encounters": [],
-      "spirit": 50,
-      "life": 35,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/BoneOfferingSpike",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikeBoneOfferingSpike",
-      "generated": true,
-      "variant": "Bone Offering Spike"
-    },
-    {
-      "id": "metadata/monsters/offeringspike/boneofferingspikesanguine",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "Bone Explosion",
-      "encounters": [],
-      "spirit": 50,
-      "life": 35,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/BoneOfferingSpikeSanguine",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikeBoneOfferingSpikeSanguine",
-      "generated": true,
-      "variant": "Bone Offering Spike Sanguine"
-    },
-    {
-      "id": "metadata/monsters/offeringspike/painofferingspike",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 18,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/PainOfferingSpike",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikePainOfferingSpike",
-      "generated": true,
-      "variant": "Pain Offering Spike"
-    },
-    {
-      "id": "metadata/monsters/offeringspike/painofferingspikesanguine",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 18,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/PainOfferingSpikeSanguine",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikePainOfferingSpikeSanguine",
-      "generated": true,
-      "variant": "Pain Offering Spike Sanguine"
-    },
-    {
-      "id": "metadata/monsters/offeringspike/powerofferingspike",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 18,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/PowerOfferingSpike",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikePowerOfferingSpike",
-      "generated": true,
-      "variant": "Power Offering Spike"
-    },
-    {
-      "id": "metadata/monsters/offeringspike/powerofferingspikesanguine",
-      "name": "Offering Spike",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 18,
-      "damage": 100,
-      "attackTimeMs": 0,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/OfferingSpike/PowerOfferingSpikeSanguine",
-      "sourceUrl": "https://poe2db.tw/us/Offering_Spike#OfferingSpikePowerOfferingSpikeSanguine",
-      "generated": true,
-      "variant": "Power Offering Spike Sanguine"
     },
     {
       "id": "metadata/monsters/leagueexpeditionnew/swordskeleton/expeditionmegaskeleton",
@@ -18044,7 +18002,7 @@
       "id": "metadata/monsters/vaalmonsters/zealots/vaalzealotspearlightning",
       "name": "Powered Zealot",
       "role": "Hybrid",
-      "skills": "Basic Attack",
+      "skills": "Spark, Spark Nova, Lightning Blast, Basic Attack",
       "encounters": [
         {
           "name": "Etched Ravine",
@@ -18064,7 +18022,7 @@
       "monsterId": "Metadata/Monsters/VaalMonsters/Zealots/VaalZealotSpearLightning",
       "sourceUrl": "https://poe2db.tw/us/Powered_Zealot#PoweredZealotVaalZealotSpearLightning",
       "generated": true,
-      "variant": "Vaal Zealot Spear Lightning"
+      "variant": "Spark"
     },
     {
       "id": "metadata/monsters/vaalmonsters/zealots/vaalzealotspearlightningbloodied",
@@ -18809,25 +18767,6 @@
       "variant": "Quadrilla Runemarked"
     },
     {
-      "id": "metadata/monsters/leagueincursionnew/minibosses/soulcorequadrillaboss/soulcorequadrillaminion",
-      "name": "Quadrilla Sergeant",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 84,
-      "life": 250,
-      "damage": 462,
-      "attackTimeMs": 1995,
-      "movementSpeed": 55,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueIncursionNew/MiniBosses/SoulCoreQuadrillaBoss/SoulCoreQuadrillaMinion",
-      "sourceUrl": "https://poe2db.tw/us/Quadrilla_Sergeant#QuadrillaSergeantSoulCoreQuadrillaMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/saltgolem/saltgolemnoemerge_",
       "name": "Quake Golem",
       "role": "Melee",
@@ -19278,30 +19217,6 @@
       "variant": "Porcupine Ant Small"
     },
     {
-      "id": "metadata/monsters/hyenamonster/rathbreakerbossminion1",
-      "name": "Rathbreaker",
-      "role": "Melee",
-      "skills": "Basic Attack, Table Charge",
-      "encounters": [
-        {
-          "name": "Vastiri Outskirts",
-          "act": 2,
-          "areaLevel": 16
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 263,
-      "attackTimeMs": 1650,
-      "movementSpeed": 45,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Rathbreaker#RathbreakerRathbreakerBossMinion1",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/cageskeleton/cageskeleton_",
       "name": "Rattling Gibbet",
       "role": "Melee",
@@ -19501,24 +19416,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/daemon/ravenousswarmplayer/ravenousswarmplayersummoned",
-      "name": "Ravenous Swarm",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 70,
-      "damage": 84,
-      "attackTimeMs": 1000,
-      "movementSpeed": 24,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Daemon/RavenousSwarmPlayer/RavenousSwarmPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Ravenous_Swarm#RavenousSwarmRavenousSwarmPlayerSummoned",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/leagueincursionnew/constructsancient/vaalconstructpyramidancientincursion",
       "name": "Reconstructor",
       "role": "Caster",
@@ -19637,120 +19534,6 @@
       "monsterId": "Metadata/Monsters/FaridunLizards/FaridunLizard_",
       "sourceUrl": "https://poe2db.tw/us/Rhex#RhexFaridunLizard_",
       "generated": true
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/deliriumrhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/DeliriumRhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionDeliriumRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Delirium Rhoa Player Summoned"
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/honourguardrhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/HonourGuardRhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionHonourGuardRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Honour Guard Rhoa Player Summoned"
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/karuirhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/KaruiRhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionKaruiRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Karui Rhoa Player Summoned"
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/medirhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/MediRhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionMediRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Medi Rhoa Player Summoned"
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/rhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/RhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Rhoa Player Summoned"
-    },
-    {
-      "id": "metadata/monsters/rhoaplayersummoned/ritualrhoaplayersummoned",
-      "name": "Rhoa Companion",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 200,
-      "damage": 200,
-      "attackTimeMs": 1230,
-      "movementSpeed": 37,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/RhoaPlayerSummoned/RitualRhoaPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Rhoa_Companion#RhoaCompanionRitualRhoaPlayerSummoned",
-      "generated": true,
-      "variant": "Ritual Rhoa Player Summoned"
     },
     {
       "id": "ribrattle-freythorn",
@@ -21536,24 +21319,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/marakethtimedjinn/firedjinn",
-      "name": "Ruzhan, the Blazing Sword",
-      "role": "Unclassified",
-      "skills": "Ruzhan's Brand, Ruzhan's Trap, Ruzhan's Reckoning, Ruzhan's Fury, Ruzhan's Zealotry",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 140,
-      "attackTimeMs": 0,
-      "movementSpeed": 35,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethTimeDjinn/FireDjinn",
-      "sourceUrl": "https://poe2db.tw/us/Ruzhan%2C_the_Blazing_Sword#RuzhantheBlazingSwordFireDjinn",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/demonspiders/spidersabre",
       "name": "Sabre Spider",
       "role": "Melee",
@@ -21936,33 +21701,6 @@
       "sourceUrl": "https://poe2db.tw/us/Scorpion_Monkey#ScorpionMonkeySpiderMonkeyTropical",
       "generated": true,
       "variant": "Spider Monkey Tropical"
-    },
-    {
-      "id": "metadata/monsters/bird2/mutantbird2minion1",
-      "name": "Scourge of the Skies",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Shrike Island",
-          "act": 4,
-          "areaLevel": 46
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 2010,
-      "movementSpeed": 20,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Bird2/MutantBird2Minion1",
-      "alternateMonsterIds": [
-        "Metadata/Monsters/Bird/MutantBird"
-      ],
-      "sourceUrl": "https://poe2db.tw/us/Scourge_of_the_Skies#ScourgeoftheSkiesMutantBird2Minion1",
-      "generated": true
     },
     {
       "id": "metadata/monsters/chaosgodjaguar/chaosgodjaguar_",
@@ -22973,24 +22711,6 @@
       "variant": "Jellyfish Nettler Small"
     },
     {
-      "id": "metadata/monsters/bugbot/bugbotrockynoemergeplayersummoned",
-      "name": "Skittering Stone",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 50,
-      "life": 150,
-      "damage": 100,
-      "attackTimeMs": 670,
-      "movementSpeed": 41,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Bugbot/BugbotRockyNoEmergePlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Skittering_Stone#SkitteringStoneBugbotRockyNoEmergePlayerSummoned",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/ghouls/ghoul",
       "name": "Skulking Ghoul",
       "role": "Melee",
@@ -23663,25 +23383,6 @@
       "variant": "Spirit Stag"
     },
     {
-      "id": "metadata/monsters/tormentedspirits/stag/spiritstagplayer",
-      "name": "Stag Spirit",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 50,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1000,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/TormentedSpirits/Stag/SpiritStagPlayer",
-      "sourceUrl": "https://poe2db.tw/us/Stag_Spirit#StagSpiritSpiritStagPlayer",
-      "generated": true,
-      "variant": "Spirit Stag Player"
-    },
-    {
       "id": "metadata/monsters/leagueexpeditionnew/expedition2/fodder/plaguemorph1expedition",
       "name": "Starlit Bladeflesh",
       "role": "Melee",
@@ -24143,24 +23844,6 @@
       "sourceUrl": "https://poe2db.tw/us/Strider_of_the_Pit#StriderofthePitCorpseStriderAbyssStrongbox",
       "generated": true,
       "variant": "Corpse Strider Abyss Strongbox"
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/playersummoned/deliriumeliteplayersummoned",
-      "name": "Subsummation",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 67,
-      "life": 150,
-      "damage": 525,
-      "attackTimeMs": 1000,
-      "movementSpeed": 52,
-      "movementTags": [
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/PlayerSummoned/DeliriumElitePlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Subsummation",
-      "generated": true
     },
     {
       "id": "metadata/monsters/hyenamonster/runemarked/hyenacentaurrunemarked",
@@ -24937,164 +24620,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/quadrilla/icyquadrillabossminion1",
-      "name": "The Abominable Yeti",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Howling Caves",
-          "stage": "interlude",
-          "areaLevel": 55
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 463,
-      "attackTimeMs": 1995,
-      "movementSpeed": 55,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Quadrilla/IcyQuadrillaBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/The_Abominable_Yeti#TheAbominableYetiIcyQuadrillaBossMinion1",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/crowbell/crowbellbossminion2",
-      "name": "The Black Crow",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Leap Slam, Shield Charge, Table Charge",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 375,
-      "attackTimeMs": 2445,
-      "movementSpeed": 38,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/CrowBell/CrowBellBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/The_Black_Crow#TheBlackCrowCrowBellBossMinion2",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/goblins/beast/arenabeastbossminion3",
-      "name": "The Blind Brute",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 300,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion3",
-      "sourceUrl": "https://poe2db.tw/us/The_Blind_Brute",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/goblins/beast/arenabeastbossminion4",
-      "name": "The Blind Mauler",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 300,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion4",
-      "sourceUrl": "https://poe2db.tw/us/The_Blind_Mauler",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/crowbell/crowbellbossminion1",
-      "name": "The Crowbell",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Leap Slam, Shield Charge, Table Charge",
-      "encounters": [
-        {
-          "name": "Hunting Grounds",
-          "act": 1,
-          "areaLevel": 10
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 375,
-      "attackTimeMs": 2445,
-      "movementSpeed": 38,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/CrowBell/CrowBellBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/The_Crowbell#TheCrowbellCrowBellBossMinion1",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/mudburrower/mudburrowerheadbossminion1",
-      "name": "The Devourer",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 2010,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/The_Devourer#TheDevourerMudBurrowerHeadBossMinion1",
-      "generated": true,
-      "variant": "Mud Burrower Head Boss Minion1"
-    },
-    {
-      "id": "metadata/monsters/mudburrower/mudburrowertailboss_",
-      "name": "The Devourer",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 84,
-      "life": 75,
-      "damage": 170,
-      "attackTimeMs": 2010,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/MudBurrower/MudBurrowerTailBoss_",
-      "sourceUrl": "https://poe2db.tw/us/The_Devourer#TheDevourerMudBurrowerTailBoss_",
-      "generated": true,
-      "variant": "Mud Burrower Tail Boss"
-    },
-    {
-      "id": "metadata/monsters/quadrilla/icyquadrillabossminion2",
-      "name": "The Frostborn Fiend",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 463,
-      "attackTimeMs": 1995,
-      "movementSpeed": 55,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Quadrilla/IcyQuadrillaBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/The_Frostborn_Fiend#TheFrostbornFiendIcyQuadrillaBossMinion2",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/corpsewheel/plaguecorpsewheel",
       "name": "The Punished",
       "role": "Unclassified",
@@ -25117,100 +24642,6 @@
       "monsterId": "Metadata/Monsters/CorpseWheel/PlagueCorpseWheel",
       "sourceUrl": "https://poe2db.tw/us/The_Punished",
       "generated": true
-    },
-    {
-      "id": "metadata/monsters/goblins/beast/arenabeastbossminion1_",
-      "name": "The Ravenous Fang",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 300,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion1_",
-      "sourceUrl": "https://poe2db.tw/us/The_Ravenous_Fang#TheRavenousFangArenaBeastBossMinion1_",
-      "generated": true,
-      "variant": "Arena Beast Boss Minion1"
-    },
-    {
-      "id": "metadata/monsters/goblins/beast/arenabeastbossminion2",
-      "name": "The Ravenous Fang",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 300,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 30,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/ArenaBeastBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/The_Ravenous_Fang#TheRavenousFangArenaBeastBossMinion2",
-      "generated": true,
-      "variant": "Arena Beast Boss Minion2"
-    },
-    {
-      "id": "metadata/monsters/greatwhiteone/greatwhiteoneminion2",
-      "name": "The Sandstrider",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 288,
-      "damage": 300,
-      "attackTimeMs": 1500,
-      "movementSpeed": 41,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMinion2",
-      "sourceUrl": "https://poe2db.tw/us/The_Sandstrider#TheSandstriderGreatWhiteOneMinion2",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/chaosgodowlboss/icyowlbossminion1",
-      "name": "Thraeven, Wing of Winter",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 333,
-      "attackTimeMs": 1500,
-      "movementSpeed": 28,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Thraeven%2C_Wing_of_Winter#ThraevenWingofWinterIcyOwlBossMinion1",
-      "generated": true,
-      "variant": "Icy Owl Boss Minion1"
-    },
-    {
-      "id": "metadata/monsters/chaosgodowlboss/icyowlbossminion2",
-      "name": "Thraeven, Wing of Winter",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 333,
-      "attackTimeMs": 1500,
-      "movementSpeed": 28,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Thraeven%2C_Wing_of_Winter#ThraevenWingofWinterIcyOwlBossMinion2",
-      "generated": true,
-      "variant": "Icy Owl Boss Minion2"
     },
     {
       "id": "metadata/monsters/cavedweller/cavedweller",
@@ -25900,24 +25331,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/leagueincursionnew/minibosses/incursionchainedbeastboss/chainedbeastbossminion_",
-      "name": "Unchained Beast",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 84,
-      "life": 250,
-      "damage": 276,
-      "attackTimeMs": 1500,
-      "movementSpeed": 33,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueIncursionNew/MiniBosses/IncursionChainedBeastBoss/ChainedBeastBossMinion_",
-      "sourceUrl": "https://poe2db.tw/us/Unchained_Beast#UnchainedBeastChainedBeastBossMinion_",
-      "generated": true
-    },
-    {
       "id": "undead-vaal-bladedancer",
       "name": "Undead Vaal Bladedancer",
       "role": "Melee",
@@ -26477,24 +25890,6 @@
         "Metadata/Monsters/VaseMonster/VaseMonsterSpectre"
       ],
       "sourceUrl": "https://poe2db.tw/us/Urnwalker#UrnwalkerVaseMonsterSpectre",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/ultimatum/chimeraultimatumbossminion1",
-      "name": "Uxmal, the Beastlord",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 20,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Ultimatum/ChimeraUltimatumBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Uxmal%2C_the_Beastlord#UxmaltheBeastlordChimeraUltimatumBossMinion1",
       "generated": true
     },
     {
@@ -28090,24 +27485,6 @@
       "variant": "Quill Crab Big Poison Elite"
     },
     {
-      "id": "metadata/monsters/leagueexpeditionnew/playersummoned/octopusparasiteplayersummoned",
-      "name": "Verisium Comet-Spawn",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 57,
-      "life": 120,
-      "damage": 120,
-      "attackTimeMs": 1000,
-      "movementSpeed": 37,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueExpeditionNew/PlayerSummoned/OctopusParasitePlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Verisium_Comet-Spawn",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/minebat/minebatdesertcavenoemerge",
       "name": "Vesper Bat",
       "role": "Hybrid",
@@ -28739,30 +28116,6 @@
       "variant": "Werewolf Moon Clan1"
     },
     {
-      "id": "metadata/monsters/goblins/beast/firebeastboss/firebeastbossminion1",
-      "name": "Vornas, the Fell Flame",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "The Galai Gates",
-          "stage": "interlude",
-          "areaLevel": 56
-        }
-      ],
-      "spirit": 99,
-      "life": 313,
-      "damage": 500,
-      "attackTimeMs": 1500,
-      "movementSpeed": 42,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Vornas%2C_the_Fell_Flame#VornastheFellFlameFireBeastBossMinion1",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/titanwalker/titanwalker",
       "name": "Walking Goliath",
       "role": "Melee",
@@ -29035,24 +28388,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/companionbear/companionbearplayersummoned",
-      "name": "Wild Bear Spirit",
-      "role": "Unclassified",
-      "skills": "Maul, Slam, Roar",
-      "encounters": [],
-      "spirit": 67,
-      "life": 150,
-      "damage": 450,
-      "attackTimeMs": 800,
-      "movementSpeed": 37,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/CompanionBear/CompanionBearPlayerSummoned",
-      "sourceUrl": "https://poe2db.tw/us/Wild_Bear_Spirit",
-      "generated": true
-    },
-    {
       "id": "winged-fiend",
       "name": "Winged Fiend",
       "role": "Ranged",
@@ -29203,48 +28538,6 @@
       "sourceUrl": "https://poe2db.tw/us/Wretched_Rattler#WretchedRattlerRetchSkeletonOneHandSwordShield",
       "generated": true,
       "variant": "Retch Skeleton One Hand Sword Shield"
-    },
-    {
-      "id": "metadata/monsters/chimerawetlandsboss/chimerawetlandsbossminion2",
-      "name": "Xilozoma, the Maw-Beast",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 20,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Xilozoma%2C_the_Maw-Beast#XilozomatheMaw-BeastChimeraWetlandsBossMinion2",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/chimerawetlandsboss/chimerawetlandsbossminion1",
-      "name": "Xyclucian, the Chimera",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Chimeral Wetlands",
-          "act": 3,
-          "areaLevel": 36
-        }
-      ],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 20,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBossMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Xyclucian%2C_the_Chimera#XycluciantheChimeraChimeraWetlandsBossMinion1",
-      "generated": true
     },
     {
       "id": "metadata/monsters/leagueexpeditionnew/expedition2/parasitefaction/mantarayparasiteexpedition",
@@ -29440,25 +28733,6 @@
       ],
       "monsterId": "Metadata/Monsters/TwilightOrder/TwilightOrderExcavators/Sceptre/ExcavatorSceptre",
       "sourceUrl": "https://poe2db.tw/us/Zealous_Shockwarden",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/quadrilla/quadrillabossminion2",
-      "name": "Zekoa, the Headcrusher",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 463,
-      "attackTimeMs": 1995,
-      "movementSpeed": 55,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Quadrilla/QuadrillaBossMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Zekoa%2C_the_Headcrusher#ZekoatheHeadcrusherQuadrillaBossMinion2",
       "generated": true
     }
   ]

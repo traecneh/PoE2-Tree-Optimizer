@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { catalog, filterSpectres, movementLabel, parseSpirit, spiritCapacity, visibleEncounters, type SpectreFilters } from "./spectreCatalog";
+import { ailmentThresholdAt, parseSpectreLevel, shockRules, skillHitRanges } from "./spectreSkills";
+import { defaultSpiritBudget, scoreSpectre, viabilityLevel } from "./spectreViability";
+import { bossingScoreRange } from "./spectreBossingRange";
 
 const defaults: SpectreFilters = {
   query: "",
   availability: "all",
   role: "",
   movement: "",
+  skillType: "",
   affordable: false,
-  budget: 100,
+  budget: defaultSpiritBudget,
   sort: "encounter",
 };
 
@@ -42,6 +46,360 @@ describe("campaign spectre catalog", () => {
     expect(spiritCapacity(134, impaler.spirit).copies).toBe(2);
   });
 
+  it("finds Spark on the exact Zealot summons without treating their melee variants as projectile spellcasters", () => {
+    const spark = filterSpectres(catalog.entries, { ...defaults, query: "zealot spark", skillType: "projectileSpell" });
+    const chaos = spark.find(entry => entry.name === "Chaos Zealot");
+    const powered = spark.find(entry => entry.name === "Powered Zealot" && entry.variant === "Spark");
+    expect(chaos).toMatchObject({
+      spirit: 55, variant: "Spark", encounters: [expect.objectContaining({ name: "Trial of Chaos" })],
+      kit: { additionalProjectilesAllowed: true, skills: expect.arrayContaining([
+        expect.objectContaining({ name: "Spark", castMs: 1200, durationMs: 2000 }),
+        expect.objectContaining({ name: "Spark Nova", extraProjectiles: 4 }),
+      ]) },
+    });
+    expect(powered?.kit?.skills).toEqual(chaos?.kit?.skills);
+    expect(spark.every(entry => !entry.variant?.includes("Knifestick") && !entry.variant?.includes("Daggers"))).toBe(true);
+    expect(filterSpectres(catalog.entries, { ...defaults, query: "zealot spark", skillType: "projectileAttack" })).toEqual([]);
+  });
+
+  it("exposes grenade scaling, situational utility and the distinct melee kit data", () => {
+    const [grenadier] = filterSpectres(catalog.entries, {
+      ...defaults, query: "vaal guard elemental exposure utzaal", skillType: "projectileAttack", budget: 50, affordable: true,
+    });
+    expect(grenadier.kit?.skills[0]).toMatchObject({ name: "Explosive Grenade", attackDamagePercent: 440, cooldownMs: 2000 });
+    expect(grenadier.kit?.skills.find(skill => skill.name === "Oil Grenade")).toMatchObject({ oilExposurePercent: 10 });
+    expect(grenadier.kit?.skills.filter(skill => skill.onDeath)).toHaveLength(2);
+    const [wasp] = filterSpectres(catalog.entries, { ...defaults, query: "gargantuan wasp life leech", skillType: "melee" });
+    expect(wasp.kit?.physicalAttackLifeLeechPercent).toBe(125);
+    const [blood] = filterSpectres(catalog.entries, { ...defaults, query: "blood elemental corrupted blood" });
+    expect(blood.kit?.skills.find(skill => skill.name === "Blood Projectile")).toMatchObject({ corruptedBloodStacks: 1 });
+    expect(catalog.entries.every(entry => entry.kit)).toBe(true);
+  });
+
+  it("resolves the three Zealot spells at the chosen level and preserves the separate blast cooldown", () => {
+    const zealot = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    const skills = zealot.kit!.skills;
+    const spark = skills.find(skill => skill.name === "Spark")!;
+    const nova = skills.find(skill => skill.name === "Spark Nova")!;
+    const blast = skills.find(skill => skill.name === "Lightning Blast")!;
+    const blastAction = skills.find(skill => skill.name === "Lightning Blast (related action)")!;
+
+    // Level 65 spell inputs reproduce the values in the Powered Zealot game-data reference.
+    for (const [skill, low, high] of [[spark, 124.4, 373.1], [nova, 130.9, 392.7], [blast, 174.5, 523.6]] as const) {
+      const [hit] = skillHitRanges(skill, zealot.damage, 65);
+      expect(hit.type).toBe("lightning");
+      expect(hit.min).toBeCloseTo(low, 1);
+      expect(hit.max).toBeCloseTo(high, 1);
+      expect(skillHitRanges(skill, zealot.damage, 80)[0].min).toBeGreaterThan(hit.min);
+    }
+    expect(blast.cooldownMs).toBeUndefined();
+    expect(blastAction.cooldownMs).toBe(10_500);
+    expect(skillHitRanges(blastAction, zealot.damage, 65)).toEqual([]);
+  });
+
+  it("uses summoned attack damage and splits converted damage into elemental components", () => {
+    const grenade = catalog.entries.find(entry => entry.id === "vaal-guard-grenade")!;
+    const skills = grenade.kit!.skills;
+    const damage = skillHitRanges(skills[0], grenade.damage, 65);
+    expect(damage.map(hit => hit.type)).toEqual(["physical", "fire"]);
+    expect(damage[0].min).toBeCloseTo(2334.3, 1);
+    expect(damage[1].max).toBeCloseTo(875.4, 1);
+    expect(skillHitRanges(skills.find(skill => skill.name === "Oil Grenade")!, grenade.damage, 65)).toEqual([]);
+    expect(skillHitRanges(skills[0], grenade.damage, undefined)).toEqual([]);
+    expect(parseSpectreLevel("65")).toBe(65);
+    for (const invalid of ["", "0", "65.5", "101"]) expect(parseSpectreLevel(invalid)).toBeUndefined();
+  });
+
+  it("scores and sorts the full catalog by Viability, Clear and Bossing with Spirit filtering", () => {
+    expect(defaultSpiritBudget).toBe(300);
+    const chaos = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    const powered = catalog.entries.find(entry => entry.name === "Powered Zealot" && entry.variant === "Spark")!;
+    expect(chaos.viability).toEqual(powered.viability);
+    for (const sort of ["viability", "clear", "boss"] as const) {
+      const results = filterSpectres(catalog.entries, { ...defaults, sort });
+      expect(results).toHaveLength(catalog.entries.length);
+      const scores = results.map(entry => sort === "viability" ? entry.viability.score : entry.viability.combat[sort].score);
+      expect(scores.every(score => Number.isInteger(score) && score >= 0 && score <= 100)).toBe(true);
+      expect(scores).toEqual([...scores].sort((a, b) => b - a));
+      const affordable = filterSpectres(catalog.entries, { ...defaults, sort, budget: 50, affordable: true });
+      expect(affordable.length).toBeGreaterThan(10);
+      expect(affordable.every(entry => entry.spirit <= 50)).toBe(true);
+      expect(affordable.some(entry => entry.id === "vaal-guard-grenade")).toBe(true);
+    }
+  });
+
+  it("scales lineup hit volume at Spirit breakpoints and applies one shared Shock", () => {
+    const chaos = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    const kit = chaos.kit!;
+    const sparkOnly = { ...chaos, kit: {
+      ...kit, combatSkills: kit.combatSkills.filter(skill => skill.id === "VaalZealotLightningSpark"),
+    } };
+    const blastOnly = { ...chaos, kit: {
+      ...kit, combatSkills: kit.combatSkills.filter(skill =>
+        skill.id === "GTVaalZealotSpearLightningBlast" || skill.id === "GSVaalZealotLightningBlast"),
+    } };
+    const spark = scoreSpectre(sparkOnly, chaos.spirit).combat.boss;
+    const blast = scoreSpectre(blastOnly, chaos.spirit).combat.boss;
+    const empty = scoreSpectre(chaos, 54);
+    const single = scoreSpectre(chaos, 55);
+    const pair = scoreSpectre(chaos, 110);
+    const lineup = chaos.viability;
+    expect([empty.copies, single.copies, pair.copies, lineup.copies, scoreSpectre(chaos, 329).copies]).toEqual([0, 1, 2, 5, 5]);
+    expect(ailmentThresholdAt(viabilityLevel)).toBe(9649);
+    expect(empty.score).toBe(0);
+    expect(empty.combat.boss.shockBonus).toBe(0);
+    expect(sparkOnly.kit.combatSkills[0]).toMatchObject({ cooldownMs: 200, castMs: 1200 });
+    expect(spark).toMatchObject({ skill: "Spark", interval: 1.2 });
+    expect(spark.contactsPerSecond).toBeCloseTo(spark.attackUptime / spark.interval);
+    expect(blast.actionShare).toBeCloseTo(1.2 / blast.interval);
+    expect(single.combat.boss).toMatchObject({ skill: "Spark", openingSkill: "Lightning Blast", interval: 1.2 });
+    expect(single.combat.boss.contactsPerSecond).toBeCloseTo(
+      spark.contactsPerSecond * (1 - blast.actionShare) + blast.contactsPerSecond,
+    );
+    expect(lineup.combat.boss.contactsPerSecond).toBeCloseTo(5 * single.combat.boss.contactsPerSecond);
+    expect(lineup.combat.boss.shockUptime).toBeGreaterThan(pair.combat.boss.shockUptime);
+    expect(pair.combat.boss.shockUptime).toBeGreaterThan(single.combat.boss.shockUptime);
+    expect(lineup.combat.boss.shockBonus).toBeCloseTo(lineup.combat.boss.shockUptime * shockRules.baseMagnitude);
+    expect(lineup.combat.clear.contactsPerSecond).toBeLessThan(5 * single.combat.clear.contactsPerSecond);
+    expect(lineup.combat.clear.packTargets).toBe(5);
+    expect(lineup.combat.clear.footprintNote).toContain("Spark Nova footprint");
+  });
+
+  it("keeps follow-ups, fuses and native suicide detonations in context", () => {
+    const fiery = catalog.entries.find(entry => entry.name === "Fiery Zealot" && entry.variant === "Vaal Zealot Spear Fire")!;
+    expect(fiery.kit?.combatSkills.find(skill => skill.id === "EDSVaalZealotFireStorm")?.secondaryAction).toBe(true);
+    expect(fiery.kit?.skills).toContainEqual(expect.objectContaining({ name: "Fire Projectile", animationCastMs: 1200 }));
+    expect(fiery.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Fire Storm", parentAction: expect.objectContaining({ animationCastMs: 2000, cooldownMs: 10000 }),
+    }));
+    expect(fiery.viability.combat.boss).toMatchObject({ skill: "Fire Projectile", openingSkill: "Fire Storm", interval: 1.2 });
+    const guard = catalog.entries.find(entry => entry.id === "vaal-guard-grenade")!;
+    expect(guard.viability.copies).toBe(6);
+    const grenadeOnly = { ...guard, kit: { ...guard.kit!, combatSkills: guard.kit!.combatSkills.filter(skill => skill.id === "MMSVaalGuardGrenade") } };
+    const grenade = scoreSpectre(grenadeOnly, guard.spirit).combat;
+    expect(grenade.clear).toMatchObject({ skill: "Explosive Grenade", interval: 2, fuse: 1.5 });
+    expect(grenade.clear.contactsPerSecond).toBeCloseTo(grenade.clear.packTargets * 0.7 / 2 * grenade.clear.attackUptime);
+    expect(grenade.boss.contactsPerSecond).toBeCloseTo(grenade.boss.attackUptime / 2);
+    const mine = catalog.entries.find(entry => entry.name === "Skitter Mine")!;
+    const detonation = scoreSpectre(mine, mine.spirit).combat;
+    expect(mine.kit?.combatSkills).toContainEqual(expect.objectContaining({ id: "SkitterMineDetonate", endsSummon: true }));
+    expect(detonation.clear.contactsPerSecond).toBeCloseTo(detonation.clear.attackUptime / 5);
+    expect(detonation.boss.contactsPerSecond).toBe(0);
+  });
+
+  it("uses the spear rig timing for Blood Mortar and both Lightning Blast actors", () => {
+    const blood = catalog.entries.find(entry => entry.variant === "Vaal Zealot Spear Blood")!;
+    expect(blood.kit?.skills).toContainEqual(expect.objectContaining({ name: "Blood Mortar", animationCastMs: 1200 }));
+    expect(blood.viability.combat.boss).toMatchObject({ skill: "Blood Mortar", interval: 1.2 });
+    for (const name of ["Powered Zealot", "Chaos Zealot"]) {
+      const zealot = catalog.entries.find(entry => entry.name === name && entry.variant === "Spark")!;
+      expect(zealot.kit?.skills).toContainEqual(expect.objectContaining({
+        name: "Lightning Blast", parentAction: expect.objectContaining({ animationCastMs: 1200, cooldownMs: 10500 }),
+      }));
+      expect(zealot.viability.combat.boss).toMatchObject({ skill: "Spark", openingSkill: "Lightning Blast" });
+    }
+  });
+
+  it("uses animation hit windows with the actual damage multipliers", () => {
+    const kinarha = catalog.entries.find(entry => entry.name === "Kinarha")!;
+    const dancer = catalog.entries.find(entry => entry.name === "Faridun Bladedancer" && entry.variant === "Mutewind Woman Dual Sword")!;
+    const wasp = catalog.entries.find(entry => entry.name === "Gargantuan Wasp")!;
+    expect(kinarha.kit?.animationCombo?.hits).toEqual([[1, 1]]);
+    expect(dancer.kit?.animationCombo?.hits).toEqual([[0.4, 0.5, 0.4, 0.5], [0.5, 0.4], [0.4, 0.4, 0.6], [0.5, 0.6, 0.4]]);
+    expect(wasp.kit?.animationCombo?.hits).toEqual([[0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [0.6, 0.6]]);
+    const kinarhaBoss = kinarha.viability.combat.boss;
+    expect(kinarhaBoss.contactsPerSecond).toBeCloseTo(5 * 2 / 1.005 * kinarhaBoss.attackUptime);
+    expect(dancer.viability.combat.boss).toMatchObject({ combo: true, openingSkill: "Whirling Blades" });
+    expect(wasp.viability.combat.boss.combo).toBe(true);
+  });
+
+  it("uses linked damage once on its action timer and reserves time for the opener", () => {
+    const guard = catalog.entries.find(entry => entry.id === "eternal-guard")!;
+    expect(guard.kit?.linkedEffects).toMatchObject({ EASStalkerTeleportStrike: "GAStalkerTeleportStrike" });
+    expect(guard.viability.combat.boss).toMatchObject({ skill: "Basic Attack", openingSkill: "Teleport Strike" });
+    const basicOnly = { ...guard, kit: { ...guard.kit!, combatSkills: guard.kit!.combatSkills.filter(skill => skill.id === "MeleeAtAnimationSpeedComboTEMP") } };
+    const teleportOnly = { ...guard, kit: { ...guard.kit!, combatSkills: guard.kit!.combatSkills.filter(skill => skill.id.includes("TeleportStrike")) } };
+    const basic = scoreSpectre(basicOnly).combat.boss;
+    const teleport = scoreSpectre(teleportOnly).combat.boss;
+    expect(teleport.attackUptime).toBeGreaterThan(basic.attackUptime);
+    expect(guard.viability.combat.boss.contactsPerSecond).toBeCloseTo(basic.contactsPerSecond * (1 - 1 / 3) + teleport.contactsPerSecond);
+    const elite = catalog.entries.find(entry => entry.variant === "Death Knight Necropolis Elite")!;
+    expect(elite.viability.combat.boss).toMatchObject({ skill: "Basic Attack", openingSkill: "Overhead Slam" });
+    expect(elite.kit?.combatSkills.filter(skill => skill.name?.includes("follow-up")).every(skill => skill.secondaryAction)).toBe(true);
+  });
+
+  it.each([
+    ["forgotten-crawler", "TBFallenGodCrawlerBeam", "GSForgottenCrawlerLightning", "Lightning Discharge", 6],
+    ["metadata/monsters/leaguehellscape/palefaction/hellscapepaleelite2__", "TCHellscapePaleElite2Charge",
+      "GSHellscapePaleElite2Charge", "Charge Discharge", 8],
+  ] as const)("uses a single cooldown for both hits from %s's linked action", (id, parent, payload, name, cooldown) => {
+    const spectre = catalog.entries.find(entry => entry.id === id)!;
+    expect(spectre.kit?.linkedEffects?.[parent]).toBe(payload);
+    const linkedOnly = { ...spectre, kit: {
+      ...spectre.kit!,
+      combatSkills: spectre.kit!.combatSkills.filter(skill => skill.id === parent || skill.id === payload),
+    } };
+    const boss = scoreSpectre(linkedOnly, spectre.spirit).combat.boss;
+    expect(boss).toMatchObject({ skill: name, interval: cooldown });
+    expect(boss.contactsPerSecond).toBeCloseTo(2 * boss.attackUptime / cooldown);
+    expect(spectre.viability.combat.boss.openingSkill).toBe(name);
+  });
+
+  it("keeps Bloodrite Guard's Sacrifice Blast visible without assuming an independent cast", () => {
+    const guards = catalog.entries.filter(entry => entry.name === "Bloodrite Guard"
+      && entry.kit?.skills.some(skill => skill.id === "GSBloodMageSacrificeBlast"));
+    expect(guards).toHaveLength(6);
+    for (const guard of guards) {
+      expect(guard.kit?.skills).toContainEqual(expect.objectContaining({ name: "Sacrifice Blast", unverifiedCadence: true }));
+      expect(guard.viability.combat.boss).toMatchObject({ skill: "Basic Attack", openingSkill: undefined });
+    }
+  });
+
+  it("limits one-shot cart damage", () => {
+    const cart = catalog.entries.find(entry => entry.variant === "Drudge Bedrock Blaster Minecart")!;
+    expect(cart.viability.combat.clear).toMatchObject({ skill: "Cart Explosion", endsSummon: true });
+    expect(cart.viability.combat.boss.contactsPerSecond).toBe(0);
+  });
+
+  it("uses Tempest Wraith's verified cold explosion cadence for Bossing", () => {
+    const wraith = catalog.entries.find(entry => entry.name === "Tempest Wraith")!;
+    expect(wraith.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Ice-lightning Nova", repeatRateUnverified: true, minimumActionMs: 2165,
+    }));
+    expect(wraith.kit?.linkedEffects?.GraveyardSpookyGhostExplode).toBeUndefined();
+    expect(wraith.viability.combat.clear).toMatchObject({ skill: "Ice-lightning Nova", interval: 2.165 });
+    expect(wraith.viability.combat.boss).toMatchObject({ skill: "Cold Explosion", interval: 5, openingSkill: undefined });
+  });
+
+  it.each([
+    ["Nymph Wasp", undefined, "Sand Laser", 1000, 2.366],
+    ["Desiccated Lich", "Sand Golemancer", "Sand Projectile", 1000, 1.65],
+    ["Desiccated Lich", "Sand Golemancer Sanctum Trial", "Sand Projectile", 1000, 2.5],
+    ["Desiccated Lich", "Sand Golemancer Sanctum Trial Time", "Sand Projectile", 1000, 1.65],
+    ["Chaotic Zealot", "Vaal Zealot Spear Chaos", "Chaos Mortar", 1200, 1.2],
+    ["Gelid Zealot", "Vaal Zealot Spear Cold", "Cold Projectile", 1200, 1.2],
+    ["Twilight Overseer", undefined, "Rock Projectile", 1000, 2.166],
+    ["Doryani's Elite", "Vaal Humanoid Cannon Fire", "Napalm Mortar", 1000, 1.6],
+    ["Cannon Transcendent", undefined, "Napalm Mortar", 1000, 1.6],
+  ] as const)("uses the actor's projectile animation for %s %s", (name, variant, skill, castMs, interval) => {
+    const spectre = catalog.entries.find(entry => entry.name === name && entry.variant === variant)!;
+    const boss = spectre.viability.combat.boss;
+    expect(spectre.kit?.skills).toContainEqual(expect.objectContaining({
+      name: skill, castMs, animationCastMs: interval * 1000,
+    }));
+    expect(boss).toMatchObject({ skill, interval, openingSkill: undefined });
+    expect(boss.contactsPerSecond).toBeCloseTo(spectre.viability.copies * boss.attackUptime / interval);
+  });
+
+  it.each(["Corrupted Elite Guard", "Corrupted Elite Guard Runemarked"])(
+    "limits Iron Thaumaturgist %s to one Fireball hit per cast against a boss", variant => {
+      const guard = catalog.entries.find(entry => entry.name === "Iron Thaumaturgist" && entry.variant === variant)!;
+      const { boss, clear } = guard.viability.combat;
+      expect(guard.kit?.animationCombo).toEqual({ effectId: "MPSCorruptedCourtGuardFireball", hits: [[1], [1, 1]] });
+      expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 52 });
+      expect(boss.contactsPerSecond).toBeCloseTo(guard.viability.copies * boss.attackUptime / boss.interval);
+      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 50 });
+      expect(bossingScoreRange(guard)).toMatchObject({
+        min: 49, max: 61,
+        scenarios: [
+          { score: 49, assumption: "Fireball · 1.666 s clip · 1 hit" },
+          { score: 55, assumption: "Fireball · 1.166 s clip · 1 hit" },
+          { score: 61, assumption: "Fireball · 1.666 s clip · 2 hits (unverified)", unverified: true },
+        ],
+      });
+      const twoCopies = { ...guard, viability: scoreSpectre(guard, 134) };
+      expect(bossingScoreRange(twoCopies)).toMatchObject({ min: 37, max: 49 });
+      const unaffordable = { ...guard, viability: scoreSpectre(guard, 66) };
+      expect(bossingScoreRange(unaffordable)).toEqual({ min: 0, max: 0, scenarios: [] });
+    },
+  );
+
+  it("explains the Bossing range from Lightning Blast usage while retaining the catalog score", () => {
+    const zealot = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    expect(bossingScoreRange(zealot)).toMatchObject({
+      min: 59, max: 60,
+      scenarios: [
+        { score: 59, assumption: "Skip Lightning Blast" },
+        { score: 60, assumption: "Lightning Blast on cooldown" },
+      ],
+    });
+    expect(zealot.viability.combat.boss.score).toBe(60);
+  });
+
+  it("scores Volatile Boar's charge as a single detonation per copy in Clear", () => {
+    const boar = catalog.entries.find(entry => entry.name === "Volatile Boar")!;
+    expect(boar.kit?.linkedEffects?.TCExplodingPigCharge).toBe("GSExplodingPigExplode");
+    const oneBoar = scoreSpectre(boar, boar.spirit).combat;
+    expect(oneBoar.clear).toMatchObject({ skill: "Charge Explosion", endsSummon: true });
+    expect(oneBoar.clear.contactsPerSecond).toBeCloseTo(oneBoar.clear.attackUptime / 5);
+    expect(boar.viability.combat.boss).toMatchObject({ skill: "Basic Attack", openingSkill: undefined });
+  });
+
+  it("scores one fire impact per Foul Blacksmith mortar throw", () => {
+    const blacksmith = catalog.entries.find(entry => entry.name === "Foul Blacksmith")!;
+    expect(blacksmith.kit?.linkedEffects?.MMSCenobiteMortarExplode).toBe("EDSCenobiteLeashImpact");
+    expect(blacksmith.kit?.combatSkills).toContainEqual(expect.objectContaining({
+      id: "EDSCenobiteLeashImpactWall", secondaryAction: true,
+    }));
+    expect(blacksmith.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Fire Mortar Impact", parentAction: expect.objectContaining({ animationCastMs: 2333, noDirectDamage: true }),
+    }));
+    const boss = blacksmith.viability.combat.boss;
+    expect(boss).toMatchObject({ skill: "Fire Mortar Impact", interval: 2.333, openingSkill: undefined });
+    expect(boss.contactsPerSecond).toBeCloseTo(blacksmith.viability.copies * boss.attackUptime / boss.interval);
+  });
+
+  it("uses unnamed damage skills and distinguishes base estimates from extracted hits", () => {
+    const shaman = catalog.entries.find(entry => entry.name === "Azak Shaman" && entry.variant === "Vaal Savage Shaman")!;
+    expect(shaman.kit?.combatSkills).toContainEqual(expect.objectContaining({ id: "MPSVaalSavageShamanFireball", spellHit: expect.any(Object) }));
+    expect(shaman.kit?.skills.every(skill => skill.id !== "MPSVaalSavageShamanFireball")).toBe(true);
+    expect(shaman.viability.basis).toBe("Extracted skill model");
+    expect(shaman.viability.categories[0].reason).toContain("Unnamed fire projectile spell");
+    const sapling = catalog.entries.find(entry => entry.name === "Bane Sapling")!;
+    expect(sapling.viability.basis).toBe("Base damage estimate");
+    expect(sapling.viability.combat.boss.skill).toBe("Base attack estimate");
+  });
+
+  it("excludes follow-up and non-damaging carrier effects from repeatable-hit scoring", () => {
+    const serpent = catalog.entries.find(entry => entry.name === "Serpent Shaman" && !entry.variant)!;
+    expect(serpent.kit?.combatSkills).toContainEqual(expect.objectContaining({ id: "GSSerpentClanSpellNova", secondaryAction: true }));
+    expect(serpent.kit?.combatSkills).toContainEqual(expect.objectContaining({ id: "DeceleratingProjectileSerpentClan", noDirectDamage: true }));
+    expect(serpent.viability.categories[0].reason).toContain("Basic Attack");
+  });
+
+  it("explains viability as bounded component points and responds to changes in stats", () => {
+    const zealot = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    const score = scoreSpectre(zealot)!;
+    expect(score.categories.reduce((sum, category) => sum + category.max, 0)).toBe(100);
+    expect(score.score).toBe(score.categories.reduce((sum, category) => sum + category.points, 0));
+    expect(score.categories.every(category => category.points >= 0 && category.points <= category.max)).toBe(true);
+    const slower = scoreSpectre({ ...zealot, movementSpeed: 20 })!;
+    expect(slower.score).toBeLessThan(score.score);
+    expect(scoreSpectre({ ...zealot, spirit: 95 })!.score).toBeLessThan(score.score);
+    expect(scoreSpectre({ ...zealot, kit: undefined }).basis).toBe("Base damage estimate");
+  });
+
+  it("reduces actual damage delivery as movement slows, especially while clearing", () => {
+    const elite = catalog.entries.find(entry => entry.variant === "Death Knight Necropolis Elite")!;
+    const lineups = [11, 25, 32, 43, 52].map(movementSpeed => scoreSpectre({ ...elite, movementSpeed }).combat);
+    for (const [index, { clear, boss }] of lineups.entries()) {
+      expect(clear.attackUptime).toBeLessThan(boss.attackUptime);
+      if (!index) continue;
+      for (const scenario of ["clear", "boss"] as const) {
+        expect(lineups[index][scenario].contactsPerSecond).toBeGreaterThan(lineups[index - 1][scenario].contactsPerSecond);
+        expect(lineups[index][scenario].output).toBeGreaterThan(lineups[index - 1][scenario].output);
+      }
+    }
+    expect(lineups[0].clear.attackUptime).toBeLessThan(0.15);
+    expect(lineups[1].clear.attackUptime).toBeLessThan(0.4);
+    expect(lineups[2].clear.attackUptime).toBeCloseTo(0.525);
+    expect(lineups[4].clear.attackUptime).toBeGreaterThan(0.85);
+    const spark = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
+    const slowSpark = scoreSpectre({ ...spark, movementSpeed: elite.movementSpeed }).combat;
+    expect(slowSpark.clear.attackUptime).toBeGreaterThan(elite.viability.combat.clear.attackUptime);
+    expect(slowSpark.boss.shockUptime).toBeLessThan(spark.viability.combat.boss.shockUptime);
+  });
+
   it("tracks each matched wild form once and calculates a cost for every summoned variant", () => {
     const variants = catalog.entries.map(entry => entry.spectreId ?? entry.monsterId);
     const wild = catalog.entries.flatMap(entry => [entry.monsterId, ...(entry.alternateMonsterIds ?? [])]);
@@ -49,6 +407,24 @@ describe("campaign spectre catalog", () => {
     expect(new Set(wild).size).toBe(wild.length);
     expect(wild).toHaveLength(catalog.coverage.sourceForms);
     expect(catalog.entries.every(entry => Number.isSafeInteger(entry.spirit) && entry.spirit > 0)).toBe(true);
+  });
+
+  it("keeps boss companions and summoned-only records out of the Bind Spectre catalog", () => {
+    const listedIds = new Set(catalog.entries.flatMap(entry => [
+      entry.monsterId, entry.spectreId, ...(entry.alternateMonsterIds ?? []),
+    ]));
+    for (const { summonId } of catalog.coverage.captureExclusions) {
+      expect(listedIds.has(summonId)).toBe(false);
+    }
+
+    for (const query of ["Zekoa", "Ashar", "Mighty Silverfist", "Rathbreaker", "Rhoa Companion", "Wild Bear Spirit"]) {
+      expect(filterSpectres(catalog.entries, { ...defaults, query })).toEqual([]);
+    }
+    expect(catalog.coverage.captureExclusions).toContainEqual(expect.objectContaining({
+      name: "Zekoa, the Headcrusher", reason: "boss-companion-model",
+    }));
+    const [vulture] = filterSpectres(catalog.entries, { ...defaults, query: "Vile Vulture Deshar" });
+    expect(vulture?.spectreId).toBe("Metadata/Monsters/VultureZombie/VultureDemonSpectre");
   });
 
   it("filters interludes, maps and unknown locations independently from leveling", () => {

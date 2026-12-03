@@ -98,7 +98,7 @@
 
 .monsters-filters {
   display: grid;
-  grid-template-columns: minmax(155px, 1.4fr) repeat(4, minmax(104px, 1fr));
+  grid-template-columns: minmax(155px, 1.4fr) repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 .monsters-filter-toggle { display: none; }
@@ -151,10 +151,11 @@
 
 .monsters-row-grid {
   display: grid;
-  grid-template-columns: minmax(142px, 1.5fr) minmax(120px, 1.45fr) minmax(43px, .5fr)
-    minmax(46px, .55fr) minmax(56px, .6fr) minmax(91px, .85fr) 18px;
+  grid-template-columns: minmax(128px, 1.5fr) minmax(114px, 1.35fr) minmax(37px, .5fr)
+    minmax(42px, .52fr) minmax(52px, .6fr) minmax(68px, .8fr) minmax(58px, .65fr)
+    minmax(37px, .48fr) minmax(47px, .55fr) 18px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 9px 12px;
 }
 
@@ -201,13 +202,15 @@
   line-height: 1.25;
 }
 
+.monsters-score-note { margin: 2px 0 9px; color: var(--atlas-muted); font-size: .8125rem; }
+
 .monsters-metric {
   position: relative;
   font-size: .9rem;
   font-variant-numeric: tabular-nums;
 }
 .monsters-metric strong { font-weight: 650; }
-.monsters-metric > span {
+.monsters-metric-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -219,6 +222,35 @@
 .monsters-spirit { color: var(--atlas-brass); }
 .monsters-fit { color: var(--atlas-muted); }
 .monsters-fit[data-fits="true"] { color: #aed0b1; }
+.monsters-score-trigger {
+  min-width: 32px;
+  min-height: 26px;
+  padding: 1px 5px;
+  border: 1px solid var(--atlas-control-border);
+  border-radius: 5px;
+  background: var(--atlas-field);
+  color: var(--atlas-brass);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.monsters-score-trigger:hover,
+.monsters-score-trigger[aria-expanded="true"] { background: var(--atlas-control); border-color: var(--atlas-brass); }
+.monsters-score-trigger:focus-visible { outline: 2px solid var(--atlas-brass); outline-offset: 2px; }
+.floating-help.monsters-viability-tip { width: min(220px, calc(100vw - 20px)); padding: 8px 10px; }
+.floating-help.monsters-bossing-tip { width: min(268px, calc(100vw - 20px)); padding: 8px 10px; }
+.monsters-viability-tip .floating-help-heading,
+.monsters-bossing-tip .floating-help-heading { margin-bottom: 4px; }
+.monsters-viability-summary { display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.monsters-viability-summary > span { display: flex; justify-content: space-between; gap: 10px; }
+.monsters-viability-summary strong { color: var(--atlas-brass); white-space: nowrap; }
+.monsters-viability-summary .monsters-viability-baseline {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid var(--atlas-border);
+  color: var(--atlas-muted);
+  font-size: .75rem;
+}
 .monsters-expand { justify-self: end; color: var(--atlas-brass); }
 .monsters-row details[open] .monsters-expand { transform: rotate(180deg); }
 
@@ -254,6 +286,50 @@
 .monsters-reference { align-self: center; }
 .monsters-detail a, .monsters-source a { color: var(--atlas-brass); }
 
+.monsters-viability { flex: 1 0 100%; min-width: 0; }
+.monsters-viability h3 span { margin-inline-start: 4px; color: var(--atlas-brass); }
+.monsters-viability dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.monsters-viability dl > div { padding: 5px 7px; border: 1px solid var(--atlas-border); border-radius: 5px; }
+.monsters-viability dt { color: var(--atlas-ink); }
+.monsters-viability dd { margin: 0; color: var(--atlas-brass); }
+.monsters-viability dd span { display: block; color: var(--atlas-muted); font-size: .75rem; }
+
+.monsters-skills { flex: 1 0 100%; min-width: 0; }
+.monsters-detail .monsters-scaling { margin: 3px 0 8px; }
+.monsters-detail .monsters-skill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+}
+.monsters-skill-card {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--atlas-border);
+  border-radius: 6px;
+  background: var(--atlas-panel);
+}
+.monsters-skill-card strong { color: var(--atlas-ink); }
+.monsters-skill-card p { font-size: .75rem; }
+.monsters-skill-card .monsters-hit-damage {
+  display: grid;
+  gap: 2px;
+  margin-block: 7px;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.monsters-hit-damage strong { color: var(--atlas-brass); }
+.monsters-skill-card dl { display: grid; gap: 3px; margin: 6px 0 0; }
+.monsters-skill-card dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.monsters-skill-card dd { margin: 0; color: var(--atlas-brass); font-variant-numeric: tabular-nums; }
+
 .monsters-source { padding: 4px 9px 9px; color: var(--atlas-muted); font-size: .8125rem; line-height: 1.5; }
 .monsters-source p { margin: 0 0 4px; }
 .monsters-empty { padding: 12px 0; color: var(--atlas-muted); font-size: .875rem; }
@@ -261,17 +337,20 @@
 
 @media (max-width: 820px) {
   .monsters-column-labels { display: none; }
+  .monsters-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .monsters-query { grid-column: 1 / -1; }
 
   .monsters-row-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(85px, 1.15fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(70px, 1.15fr);
     gap: 6px 4px;
   }
 
   .monsters-name { grid-column: 1 / 4; }
   .monsters-encounter { grid-column: 1 / -1; }
   .monsters-expand { grid-area: 1 / 4; }
+  .monsters-lineup-viability { grid-column: span 2; }
   .monsters-metric { align-self: stretch; border-top: 1px solid var(--atlas-border); padding-top: 5px; }
-  .monsters-metric > span {
+  .monsters-metric-label {
     position: static;
     display: block;
     width: auto;
@@ -284,6 +363,10 @@
   }
 }
 
+@media (pointer: coarse) {
+  .monsters-score-trigger { min-width: 40px; min-height: 36px; }
+}
+
 @media (max-width: 650px) {
   .monsters-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
   .monsters-intro > div { display: contents; }
@@ -291,6 +374,7 @@
   .monsters-intro p { grid-area: 2 / 1 / 3 / -1; }
   .monsters-version { grid-area: 1 / 2; }
   .monsters-filters { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .monsters-query { grid-column: auto; }
   .monsters-filter-toggle { display: flex; align-items: center; gap: 4px; font-size: .8125rem; }
   .monsters-controls .monsters-filter-toggle { min-height: 42px; }
   .monsters-filter-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -304,5 +388,7 @@
   .monsters-controls :is(select, input:not([type="checkbox"])) { min-height: 42px; font-size: 1rem; }
   .monsters-presets button { min-height: 42px; }
   .monsters-query > span > svg { top: 13px; }
-  .monsters-budget p { flex-basis: 100%; margin: 0; }
+  .monsters-budget { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monsters-presets { grid-row: 2; grid-column: 1 / -1; }
+  .monsters-budget p { grid-column: 1 / -1; margin: 0; }
 }

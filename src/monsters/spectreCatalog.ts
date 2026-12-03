@@ -1,4 +1,6 @@
 import snapshot from "../../data/spectres.json";
+import { skillDataVersion, skillTypes, spectreKit, type SpectreKit } from "./spectreSkills";
+import { scoreSpectre, type SpectreViability } from "./spectreViability";
 
 export type Encounter = {
   name: string;
@@ -26,19 +28,28 @@ export type Spectre = {
   spectreId?: string;
   alternateMonsterIds?: string[];
   sourceUrl: string;
+  kit?: SpectreKit;
+  viability: SpectreViability;
 };
+
+const matchingSkillSnapshot = snapshot.gameVersion === skillDataVersion.gameVersion
+  && snapshot.steamBuild === skillDataVersion.steamBuild;
 
 export const catalog: {
   gameVersion: string;
   steamBuild: number;
-  coverage: { monsterPages: number; sourceForms: number; bindingConflicts: string[] };
+  coverage: typeof snapshot.coverage;
   entries: Spectre[];
 } = {
   ...snapshot,
-  entries: snapshot.entries.map(entry => ({
-    ...entry,
-    encounters: entry.encounters.map(area => ({ ...area, stage: encounterStage("stage" in area ? area.stage : undefined) })),
-  })),
+  entries: snapshot.entries.map(entry => {
+    const spectre = {
+      ...entry,
+      kit: matchingSkillSnapshot ? spectreKit(entry.spectreId ?? entry.monsterId) : undefined,
+      encounters: entry.encounters.map(area => ({ ...area, stage: encounterStage("stage" in area ? area.stage : undefined) })),
+    };
+    return { ...spectre, viability: scoreSpectre(spectre) };
+  }),
 };
 
 function encounterStage(value: string | undefined): Encounter["stage"] {
@@ -58,6 +69,9 @@ export const movementLabels = speeds.map(([, label]) => label);
 export const roles = [...new Set(catalog.entries.map(entry => entry.role))].sort();
 export const sortOptions = {
   encounter: "Earliest encounter",
+  viability: "Highest viability",
+  clear: "Highest Clear score",
+  boss: "Highest Bossing score",
   name: "Name (A–Z)",
   spirit: "Lowest Spirit cost",
   life: "Highest base life",
@@ -82,6 +96,7 @@ export type SpectreFilters = {
   availability: keyof typeof availabilityOptions;
   role: string;
   movement: string;
+  skillType: "" | keyof typeof skillTypes;
   affordable: boolean;
   budget: number | undefined;
   sort: keyof typeof sortOptions;
@@ -111,6 +126,9 @@ function compareEncounters(a: Encounter | undefined, b: Encounter | undefined) {
 }
 
 const comparators: Record<Exclude<SpectreFilters["sort"], "encounter">, (a: Spectre, b: Spectre) => number> = {
+  viability: (a, b) => b.viability.score - a.viability.score,
+  clear: (a, b) => b.viability.combat.clear.score - a.viability.combat.clear.score,
+  boss: (a, b) => b.viability.combat.boss.score - a.viability.combat.boss.score,
   name: (a, b) => a.name.localeCompare(b.name),
   spirit: (a, b) => a.spirit - b.spirit,
   life: (a, b) => b.life - a.life,
@@ -144,6 +162,10 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
   return entries.flatMap(entry => {
     if (filters.role && filters.role !== entry.role) return [];
     if (filters.movement && filters.movement !== movementLabel(entry)) return [];
+    if (filters.skillType) {
+      const { tags } = skillTypes[filters.skillType];
+      if (!entry.kit?.skills.some(skill => !skill.onDeath && tags.every(tag => skill.tags.includes(tag)))) return [];
+    }
     if (filters.affordable && filters.budget !== undefined && entry.spirit > filters.budget) return [];
     const encounters = visibleEncounters(entry, filters.availability);
     if (filters.availability === "unverified" ? entry.encounters.length > 0
@@ -152,6 +174,10 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
     if (!words.length) return [{ entry, encounter: encounters[0] }];
     const haystack = [
       entry.name, entry.variant, entry.role, entry.skills, movementLabel(entry), ...entry.movementTags,
+      ...(entry.kit?.skills.flatMap(skill => [skill.name, ...skill.tags,
+        ...(skill.conversion?.map(({ to }) => to) ?? []), skill.corruptedBloodStacks ? "Corrupted Blood" : "",
+        skill.oilExposurePercent ? "Elemental Exposure" : ""]) ?? []),
+      entry.kit?.physicalAttackLifeLeechPercent ? "Life Leech" : "",
       ...(searchIds ? [entry.monsterId, entry.spectreId, ...(entry.alternateMonsterIds ?? [])] : []),
       ...encounters.map(area => `${area.name} ${encounterLabel(area)}`),
     ].join(" ").toLowerCase();
