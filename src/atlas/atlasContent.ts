@@ -20,10 +20,12 @@ export const treeSummary = __ATLAS_TREE_SUMMARY__;
 export const gameVersion = "0.5.5h";
 export const overviewHref = publicAssetPath("");
 export const optimizerHref = publicAssetPath("skill-tree/");
+export const monstersHref = publicAssetPath("monsters/");
 
 export const atlasPages = [
   { id: "overview", title: "Overview", href: overviewHref, terms: "path of exile 2 game atlas introduction" },
   { id: "optimizer", title: "Skill Tree Optimizer", href: optimizerHref, terms: "planner builds routes passive tree" },
+  { id: "monsters", title: "Spectres", href: monstersHref, terms: "monsters bind spectre spirit reservation campaign leveling" },
   { id: "resources", title: "Resources", href: `${overviewHref}#official-resources`, terms: "official grinding gear games website steam patch notes community discord" },
   { id: "versions", title: "Version Tracking", href: `${overviewHref}#versions`, terms: "versions patch updates game snapshot tree data" },
   { id: "coverage", title: "Atlas Coverage", href: `${overviewHref}#atlas-coverage`, terms: "coverage stats nodes connections groups game data" },

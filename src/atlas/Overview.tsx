@@ -3,7 +3,7 @@ import poe2Logo from "../assets/path-of-exile-2-logo.png";
 import grindingGearLogo from "../assets/grinding-gear-games.png";
 import forumIcon from "../assets/path-of-exile-forum.png";
 import steamLogo from "../assets/steam.svg";
-import { atlasTreeSnapshots, optimizerHref, resources, treeSummary } from "./atlasContent";
+import { atlasTreeSnapshots, monstersHref, optimizerHref, resources, treeSummary } from "./atlasContent";
 
 const numberFormat = new Intl.NumberFormat("en");
 const calendarDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
@@ -38,7 +38,7 @@ export function Overview() {
     <section className="atlas-overview-panel atlas-intro" aria-labelledby="overview-title">
       <div className="atlas-intro-copy">
         <h1 id="overview-title">Path of Exile 2 Game Atlas</h1>
-        <p>Game Atlas is a Path of Exile 2 passive tree reference and build planner. Use the <a href={optimizerHref}>Skill Tree Optimizer</a> to explore passives and ascendancies, plan from a class start, and compare routes through the nodes your build needs. Resources cover game announcements, patch notes, platform details, and community discussion.</p>
+        <p>Game Atlas is a Path of Exile 2 passive tree reference and build planner. Use the <a href={optimizerHref}>Skill Tree Optimizer</a> to explore passives and ascendancies, plan from a class start, and compare routes through the nodes your build needs. Browse <a href={monstersHref}>Spectres</a> to compare encounters and Spirit costs. Resources cover game announcements, patch notes, platform details, and community discussion.</p>
       </div>
 
       <section className="atlas-resource-panel" id="official-resources" aria-labelledby="resources-title">

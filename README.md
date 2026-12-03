@@ -19,6 +19,19 @@ npm run dev
 
 The Vite URL printed in the terminal opens the Game Atlas overview. Open **Skill Tree Optimizer** in the sidebar or go directly to `/skill-tree/`.
 
+Open **Spectres** at `/monsters/` to compare encounters and Spirit
+thresholds. [The catalog](data/spectres.json) joins PoE2DB's per-form Spectre
+flags and Spirit costs to the installed Steam monster IDs. The summoned
+form supplies the stats and cost when a spectre override exists. Wild forms
+that share a summoned form appear in a single row.
+
+The catalog records its Steam build, source IDs, and binding conflicts. Named
+areas are matched to the installed world-area and pack tables. Community-reported
+special encounters link to their sources when the name, stats, and cost
+identify one summon form. A location with insufficient evidence is marked
+unverified. The monster catalog is reviewed independently of passive-tree
+snapshot updates.
+
 ## Verification
 
 ```bash

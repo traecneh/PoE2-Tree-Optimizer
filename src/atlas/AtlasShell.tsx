@@ -7,18 +7,19 @@ import { atlasPages, gameVersion, overviewHref } from "./atlasContent";
 import { AtlasSearch } from "./AtlasSearch";
 
 type Props = {
-  page: "overview" | "optimizer";
+  page: "overview" | "optimizer" | "monsters";
   onLocatePassive?: (id: string) => void;
   children: ReactNode;
 };
 
-const navPages = atlasPages.filter(item => item.id === "optimizer");
+const navPages = atlasPages.filter(item => item.id === "optimizer" || item.id === "monsters");
 const supportUrl = "https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E";
 const gameAtlasUrl = "https://gameatlas.games/";
 
 export function AtlasShell({ page, onLocatePassive, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toolPage = page === "optimizer";
+  const pageTitle = atlasPages.find(item => item.id === page)?.title;
   return <div className={`atlas-frame ${toolPage ? "atlas-frame-tool" : ""}`}>
     <aside className="atlas-sidebar">
       <div className="atlas-sidebar-header">
@@ -67,7 +68,7 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
         <nav className="atlas-breadcrumbs" aria-label="Breadcrumb">
           <a href={overviewHref}>Path of Exile 2</a>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">{toolPage ? "Skill Tree Optimizer" : "Overview"}</span>
+          <span aria-current="page">{pageTitle}</span>
         </nav>
         <div className="atlas-topbar-actions">
           <a className="atlas-support-link" href={supportUrl}

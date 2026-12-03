@@ -1,0 +1,162 @@
+import snapshot from "../../data/spectres.json";
+
+export type Encounter = {
+  name: string;
+  act?: number;
+  stage?: "interlude" | "endgame" | "encounter";
+  areaLevel?: number;
+  encounter?: string;
+  sourceUrl?: string;
+};
+
+export type Spectre = {
+  id: string;
+  name: string;
+  variant?: string;
+  role: string;
+  skills: string;
+  encounters: Encounter[];
+  spirit: number;
+  life: number;
+  damage: number;
+  attackTimeMs: number;
+  movementSpeed: number;
+  movementTags: string[];
+  monsterId: string;
+  spectreId?: string;
+  alternateMonsterIds?: string[];
+  sourceUrl: string;
+};
+
+export const catalog: {
+  gameVersion: string;
+  steamBuild: number;
+  coverage: { monsterPages: number; sourceForms: number; bindingConflicts: string[] };
+  entries: Spectre[];
+} = {
+  ...snapshot,
+  entries: snapshot.entries.map(entry => ({
+    ...entry,
+    encounters: entry.encounters.map(area => ({ ...area, stage: encounterStage("stage" in area ? area.stage : undefined) })),
+  })),
+};
+
+function encounterStage(value: string | undefined): Encounter["stage"] {
+  if (value === undefined || value === "interlude" || value === "endgame" || value === "encounter") return value;
+  throw new Error(`Unknown spectre encounter stage: ${value}`);
+}
+
+const speeds = [
+  ["very_fast_movement", "Very fast"],
+  ["fast_movement", "Fast"],
+  ["medium_movement", "Medium"],
+  ["slow_movement", "Slow"],
+  ["very_slow_movement", "Very slow"],
+] as const;
+
+export const movementLabels = speeds.map(([, label]) => label);
+export const roles = [...new Set(catalog.entries.map(entry => entry.role))].sort();
+export const sortOptions = {
+  encounter: "Earliest encounter",
+  name: "Name (A–Z)",
+  spirit: "Lowest Spirit cost",
+  life: "Highest base life",
+  damage: "Highest base damage",
+  movement: "Fastest base movement",
+} as const;
+
+export const availabilityOptions = {
+  all: "All locations",
+  act1: "Through Act 1",
+  act2: "Through Act 2",
+  act3: "Through Act 3",
+  act4: "Through Act 4",
+  interludes: "Interludes",
+  endgame: "Maps and endgame",
+  encounter: "Special encounters",
+  unverified: "Location unverified",
+} as const;
+
+export type SpectreFilters = {
+  query: string;
+  availability: keyof typeof availabilityOptions;
+  role: string;
+  movement: string;
+  affordable: boolean;
+  budget: number | undefined;
+  sort: keyof typeof sortOptions;
+};
+
+export function movementLabel(spectre: Spectre) {
+  return speeds.find(([tag]) => spectre.movementTags.includes(tag))?.[1] ?? "Unclassified";
+}
+
+export function parseSpirit(value: string): number | undefined {
+  const budget = Number(value);
+  if (value.trim() && Number.isSafeInteger(budget) && budget >= 0) return budget;
+}
+
+export function spiritCapacity(budget: number, cost: number) {
+  return { copies: Math.floor(budget / cost), forNext: cost - budget % cost };
+}
+
+const stageRanks = { interlude: 5, endgame: 6, encounter: 7 };
+
+function encounterRank(area: Encounter | undefined) {
+  return area?.act ?? (area?.stage ? stageRanks[area.stage] : 8);
+}
+
+function compareEncounters(a: Encounter | undefined, b: Encounter | undefined) {
+  return encounterRank(a) - encounterRank(b) || (a?.areaLevel ?? 0) - (b?.areaLevel ?? 0);
+}
+
+const comparators: Record<Exclude<SpectreFilters["sort"], "encounter">, (a: Spectre, b: Spectre) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  spirit: (a, b) => a.spirit - b.spirit,
+  life: (a, b) => b.life - a.life,
+  damage: (a, b) => b.damage - a.damage,
+  movement: (a, b) => b.movementSpeed - a.movementSpeed,
+};
+
+export function encounterLabel(area: Encounter) {
+  const stage = area.act ? `Act ${area.act}`
+    : area.stage === "interlude" ? "Interlude"
+    : area.stage === "endgame" ? "Endgame"
+    : "Special encounter";
+  return [stage, area.areaLevel ? `area level ${area.areaLevel}` : "", area.encounter,
+    area.sourceUrl ? "community report" : ""].filter(Boolean).join(" · ");
+}
+
+export function visibleEncounters(entry: Spectre, availability: SpectreFilters["availability"]) {
+  switch (availability) {
+    case "all": return entry.encounters;
+    case "unverified": return [];
+    case "interludes": return entry.encounters.filter(area => area.stage === "interlude");
+    case "endgame": return entry.encounters.filter(area => area.stage === "endgame");
+    case "encounter": return entry.encounters.filter(area => area.stage === "encounter" || area.encounter);
+    default: return entry.encounters.filter(area => area.act !== undefined && area.act <= Number(availability.slice(3)));
+  }
+}
+
+export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilters) {
+  const words = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const searchIds = words[0]?.startsWith("metadata/");
+  return entries.flatMap(entry => {
+    if (filters.role && filters.role !== entry.role) return [];
+    if (filters.movement && filters.movement !== movementLabel(entry)) return [];
+    if (filters.affordable && filters.budget !== undefined && entry.spirit > filters.budget) return [];
+    const encounters = visibleEncounters(entry, filters.availability);
+    if (filters.availability === "unverified" ? entry.encounters.length > 0
+      : filters.availability !== "all" && !encounters.length) return [];
+
+    if (!words.length) return [{ entry, encounter: encounters[0] }];
+    const haystack = [
+      entry.name, entry.variant, entry.role, entry.skills, movementLabel(entry), ...entry.movementTags,
+      ...(searchIds ? [entry.monsterId, entry.spectreId, ...(entry.alternateMonsterIds ?? [])] : []),
+      ...encounters.map(area => `${area.name} ${encounterLabel(area)}`),
+    ].join(" ").toLowerCase();
+    return words.every(word => haystack.includes(word)) ? [{ entry, encounter: encounters[0] }] : [];
+  }).sort((a, b) => (filters.sort === "encounter" ? 0 : comparators[filters.sort](a.entry, b.entry))
+    || compareEncounters(a.encounter, b.encounter) || a.entry.name.localeCompare(b.entry.name))
+    .map(result => result.entry);
+}
