@@ -8,7 +8,7 @@ This is an experimental fan tool. It is not affiliated with or endorsed by Grind
 
 The repository includes preprocessed passive tree data and icon assets so the app can be deployed as a static GitHub Pages site. The source app is MIT licensed; Path of Exile 2 names, icons, passive tree data, and related game assets belong to Grinding Gear Games.
 
-Bundled tree data: **PoE2 0.5.5f**, refreshed from the local Steam installation on November 6, 2026. See [the refresh notes](docs/research/2026-11-06-tree-data-refresh.md) for the comparison and repeatable extraction steps. Tree data is bundled with each deployment; it does not update automatically.
+Bundled tree data: **PoE2 0.5.5h** (Steam build **26744644**), refreshed from the local Steam installation on December 2, 2026. The graph and exported icons match 0.5.5f. See [the refresh notes](docs/research/2026-11-06-tree-data-refresh.md) for the extraction steps. Each deployment ships a tree snapshot.
 
 ## Local Setup
 

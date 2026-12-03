@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "fingerprints": {
-    "graphSha256": "4cf2be5a3ecdb86852d25fac118f54bf0eeb2cb6507912c8a170f8fa6f07532b",
+    "graphSha256": "a86dd72ad51c433f70315a2b3f734e8832e8b71f3cce9ec50b4e40a9d68fd12b",
     "catalogSha256": "17fca147ae5736c72500e72f6a560eb08a62a4ee8dd946057f588803c676df7b"
   },
-  "graphVersion": "0.5.5f",
+  "graphVersion": "0.5.5h",
   "lines": [
     "+1 to Maximum Endurance Charges",
     "+1 to Maximum Frenzy Charges",

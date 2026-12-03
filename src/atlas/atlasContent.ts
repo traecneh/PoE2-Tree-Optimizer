@@ -49,6 +49,14 @@ type IndexedTreeSnapshot = {
 // See docs/research/2026-11-06-tree-data-refresh.md for the snapshot comparison.
 const indexedTreeSnapshots: readonly IndexedTreeSnapshot[] = [
   {
+    version: "0.5.5h",
+    extractedAt: "2026-12-03T04:50:47.201Z",
+    steamBuild: 26744644,
+    gameUpdated: "2026-11-18",
+    patchNotes: "https://www.pathofexile.com/forum/view-thread/4016665",
+    changes: "Tree and icons match 0.5.5f",
+  },
+  {
     version: "0.5.5f",
     extractedAt: "2026-11-07T03:20:21.651Z",
     steamBuild: 26476662,
