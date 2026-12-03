@@ -1,10 +1,19 @@
-import { AppWindow, Building2, Gamepad2, Globe, ScrollText } from "lucide-react";
+import { AppWindow } from "lucide-react";
+import poe2Logo from "../assets/path-of-exile-2-logo.png";
+import grindingGearLogo from "../assets/grinding-gear-games.png";
+import forumIcon from "../assets/path-of-exile-forum.png";
+import steamLogo from "../assets/steam.svg";
 import { atlasTreeSnapshots, officialResources, optimizerHref, treeSummary } from "./atlasContent";
 
 const numberFormat = new Intl.NumberFormat("en");
 const calendarDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const extractionDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/New_York" });
-const resourceIcons = { website: Globe, steam: Gamepad2, patches: ScrollText, developer: Building2 };
+const resourceIcons = {
+  website: poe2Logo,
+  steam: steamLogo,
+  patches: forumIcon,
+  developer: grindingGearLogo,
+};
 const newTabLink = {
   target: "_blank",
   rel: "noopener noreferrer",
@@ -34,14 +43,13 @@ export function Overview() {
       <section className="atlas-official-resources" id="official-resources" aria-labelledby="official-resources-title">
         <h2 id="official-resources-title">Official Resources</h2>
         <div className="atlas-resources">
-          {officialResources.map(resource => {
-            const Icon = resourceIcons[resource.id];
-            return <a key={resource.id} href={resource.href} className="atlas-resource" {...newTabLink}>
-              <span className="atlas-resource-icon"><Icon size={19} aria-hidden="true" /></span>
-              <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
-              <AppWindow className="atlas-resource-tab-icon" size={15} aria-hidden="true" />
-            </a>;
-          })}
+          {officialResources.map(resource => <a key={resource.id} href={resource.href} className="atlas-resource" {...newTabLink}>
+            <span className={`atlas-resource-icon${resource.id === "developer" ? " atlas-resource-icon--light" : ""}`}>
+              <img src={resourceIcons[resource.id]} alt="" width={44} height={26} />
+            </span>
+            <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
+            <AppWindow className="atlas-resource-tab-icon" size={15} aria-hidden="true" />
+          </a>)}
         </div>
       </section>
     </section>

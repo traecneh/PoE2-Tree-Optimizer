@@ -355,13 +355,16 @@
 .atlas-resource-icon {
   display: grid;
   place-items: center;
-  width: 42px;
+  width: 50px;
   height: 34px;
   border: 1px solid var(--atlas-border);
   border-radius: 7px;
   background: var(--atlas-field);
-  color: var(--atlas-brass);
 }
+
+.atlas-resource-icon--light { background: #ded0b9; }
+
+.atlas-resource-icon img { display: block; object-fit: contain; }
 
 .atlas-resource strong { font-size: 0.875rem; }
 .atlas-resource p { margin: 3px 0 0; color: #c6b8b0; font-size: 0.8125rem; line-height: 1.4; }
