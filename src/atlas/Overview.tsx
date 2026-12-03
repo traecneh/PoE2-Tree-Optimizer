@@ -1,4 +1,3 @@
-import { AppWindow } from "lucide-react";
 import discordLogo from "../assets/discord.svg";
 import poe2Logo from "../assets/path-of-exile-2-logo.png";
 import grindingGearLogo from "../assets/grinding-gear-games.png";
@@ -50,7 +49,7 @@ export function Overview() {
               <img src={resourceIcons[resource.id]} alt="" width={44} height={26} />
             </span>
             <div><strong>{resource.title}</strong><p>{resource.description}</p></div>
-            <AppWindow className="atlas-resource-tab-icon" size={15} aria-hidden="true" />
+            <span className="atlas-resource-arrow" aria-hidden="true">↗</span>
           </a>)}
         </div>
       </section>

@@ -350,7 +350,10 @@
 
 .atlas-resource:hover { border-color: #815839; background: #302529; }
 
-.atlas-resource-tab-icon { color: var(--atlas-brass); }
+.atlas-resource-arrow {
+  color: var(--atlas-brass);
+  font-weight: 800;
+}
 
 .atlas-resource-icon {
   display: grid;
