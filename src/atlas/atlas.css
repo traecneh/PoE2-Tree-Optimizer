@@ -313,13 +313,7 @@
 
 .atlas-intro-copy a { white-space: nowrap; }
 
-.atlas-overview-resources {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.atlas-official-resources {
+.atlas-resource-panel {
   min-width: 0;
   padding: 14px 12px 12px;
   border: 1px solid var(--atlas-border);
@@ -328,7 +322,7 @@
   scroll-margin-top: 12px;
 }
 
-.atlas-official-resources h2,
+.atlas-resource-panel h2,
 .atlas-coverage-panel h2 {
   margin: 3px 0 15px;
   color: var(--atlas-brass);
