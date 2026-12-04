@@ -30,9 +30,9 @@ boss Companion models, other summoned actors, and disputed forms by Steam ID.
 The catalog records its Steam build, source IDs, and binding conflicts. Named
 areas are matched to the installed world-area and pack tables. Community-reported
 special encounters link to their sources when the name, stats, and cost
-identify one summon form. A location with insufficient evidence is marked
-unverified. The monster catalog is reviewed independently of passive-tree
-snapshot updates.
+identify one summon form. The Spectres page hides unverified locations and
+variants tagged Medium or slower by default. The monster catalog is reviewed
+independently of passive-tree snapshot updates.
 
 Skill details come from the summoned form’s granted effects in the matching
 Steam build. They include named skills and reviewed labels for some effects with
@@ -50,7 +50,15 @@ version and Steam build to `node scripts/build-spectre-skills.mjs <tables/Englis
 Sort by **Highest viability**, **Highest Clear**, or **Highest Bossing** to
 compare the full catalog. Scores use raw client data at level 65 and a lineup
 of as many copies of the same variant as the Free Spirit budget allows. The
-default is 300.
+default is 450. The optional 40% reservation efficiency preset models 22%
+from Lord of Horrors and The Soul Meridian, 8% from a helmet suffix, and
+10% from a belt suffix. Each Spectre's base Spirit reservation is divided by
+1.4 and rounded to the nearest whole Spirit.
+
+**Find best mixes** uses the budget and current catalog filters to suggest
+Clear and Bossing lineups. The search compares affordable pairs and uses a
+shortlist for larger mixes. **Compare mixes** uses the variants selected in
+the lineup builder.
 
 The model compares single actions and rotations with one cooldown action,
 deducting that action's time from the repeatable attack or cast. Damage is
@@ -65,11 +73,13 @@ from base stats.
 Clear estimates coverage of eight enemies over five seconds, with one
 enemy per four square metres, overlapping coverage, and a delay for
 skills with a fuse. A detonation that removes the attacker counts once
-for Clear. Spark uses the extracted Spark Nova spread as a coverage
-estimate. Bossing uses an eight-second window against one target and
-credits extra projectile hits when the count, repeat interval, and
-duration support them. Extra elite follow-ups with unverified timing
-remain visible in the skill details.
+for Clear. Documented enemy chains and pierces increase pack coverage,
+with each successive contact discounted for the chance of finding another
+target. Spark Nova can fill one opening cast slot per pack because its
+selection rate is unverified. Bossing uses an eight-second window against
+one target and credits extra projectile hits when the count, repeat interval,
+and duration support them. Native skill damage conversion is applied before
+the model estimates Shock from lightning hits.
 
 Base movement also scales delivered hit rate, damage, and Shock attempts
 through an estimated attack uptime. Clear assumes more travel than Bossing.

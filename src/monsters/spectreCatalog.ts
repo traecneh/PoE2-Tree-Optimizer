@@ -88,10 +88,16 @@ export const availabilityOptions = {
   interludes: "Interludes",
   endgame: "Maps and endgame",
   encounter: "Special encounters",
-  unverified: "Location unverified",
 } as const;
 
-export type SpectreFilters = {
+export type SpectreVisibility = {
+  hideUnverified: boolean;
+  hideSlower: boolean;
+};
+
+export const defaultSpectreVisibility: SpectreVisibility = { hideUnverified: true, hideSlower: true };
+
+export type SpectreFilters = SpectreVisibility & {
   query: string;
   availability: keyof typeof availabilityOptions;
   role: string;
@@ -104,6 +110,11 @@ export type SpectreFilters = {
 
 export function movementLabel(spectre: Spectre) {
   return speeds.find(([tag]) => spectre.movementTags.includes(tag))?.[1] ?? "Unclassified";
+}
+
+export function isSpectreVisible(spectre: Spectre, { hideUnverified, hideSlower }: SpectreVisibility) {
+  return (!hideUnverified || spectre.encounters.length > 0)
+    && (!hideSlower || !["Medium", "Slow", "Very slow"].includes(movementLabel(spectre)));
 }
 
 export function parseSpirit(value: string): number | undefined {
@@ -130,7 +141,7 @@ const comparators: Record<Exclude<SpectreFilters["sort"], "encounter">, (a: Spec
   clear: (a, b) => b.viability.combat.clear.score - a.viability.combat.clear.score,
   boss: (a, b) => b.viability.combat.boss.score - a.viability.combat.boss.score,
   name: (a, b) => a.name.localeCompare(b.name),
-  spirit: (a, b) => a.spirit - b.spirit,
+  spirit: (a, b) => a.viability.spiritCost - b.viability.spiritCost || a.spirit - b.spirit,
   life: (a, b) => b.life - a.life,
   damage: (a, b) => b.damage - a.damage,
   movement: (a, b) => b.movementSpeed - a.movementSpeed,
@@ -148,7 +159,6 @@ export function encounterLabel(area: Encounter) {
 export function visibleEncounters(entry: Spectre, availability: SpectreFilters["availability"]) {
   switch (availability) {
     case "all": return entry.encounters;
-    case "unverified": return [];
     case "interludes": return entry.encounters.filter(area => area.stage === "interlude");
     case "endgame": return entry.encounters.filter(area => area.stage === "endgame");
     case "encounter": return entry.encounters.filter(area => area.stage === "encounter" || area.encounter);
@@ -160,18 +170,19 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
   const words = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const searchIds = words[0]?.startsWith("metadata/");
   return entries.flatMap(entry => {
+    if (!isSpectreVisible(entry, filters)) return [];
     if (filters.role && filters.role !== entry.role) return [];
     if (filters.movement && filters.movement !== movementLabel(entry)) return [];
     if (filters.skillType) {
       const { tags } = skillTypes[filters.skillType];
       if (!entry.kit?.skills.some(skill => !skill.onDeath && tags.every(tag => skill.tags.includes(tag)))) return [];
     }
-    if (filters.affordable && filters.budget !== undefined && entry.spirit > filters.budget) return [];
+    if (filters.affordable && filters.budget !== undefined && entry.viability.spiritCost > filters.budget) return [];
     const encounters = visibleEncounters(entry, filters.availability);
-    if (filters.availability === "unverified" ? entry.encounters.length > 0
-      : filters.availability !== "all" && !encounters.length) return [];
+    const encounter = encounters[0];
+    if (!encounter && filters.availability !== "all") return [];
 
-    if (!words.length) return [{ entry, encounter: encounters[0] }];
+    if (!words.length) return [{ entry, encounter }];
     const haystack = [
       entry.name, entry.variant, entry.role, entry.skills, movementLabel(entry), ...entry.movementTags,
       ...(entry.kit?.skills.flatMap(skill => [skill.name, ...skill.tags,
@@ -181,7 +192,7 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
       ...(searchIds ? [entry.monsterId, entry.spectreId, ...(entry.alternateMonsterIds ?? [])] : []),
       ...encounters.map(area => `${area.name} ${encounterLabel(area)}`),
     ].join(" ").toLowerCase();
-    return words.every(word => haystack.includes(word)) ? [{ entry, encounter: encounters[0] }] : [];
+    return words.every(word => haystack.includes(word)) ? [{ entry, encounter }] : [];
   }).sort((a, b) => (filters.sort === "encounter" ? 0 : comparators[filters.sort](a.entry, b.entry))
     || compareEncounters(a.encounter, b.encounter) || a.entry.name.localeCompare(b.entry.name))
     .map(result => result.entry);

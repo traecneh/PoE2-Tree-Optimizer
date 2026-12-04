@@ -1,8 +1,9 @@
 import type { Spectre } from "./spectreCatalog";
 import { ailmentThresholdAt, shockRules, skillHitRanges, type CombatSkill } from "./spectreSkills";
+import { spectreSpiritCost } from "./spectreSpirit";
 
 export const viabilityLevel = 65;
-export const defaultSpiritBudget = 300;
+export const defaultSpiritBudget = 450;
 export const clearWindowSeconds = 5;
 export const clearPackSize = 8;
 export const bossWindowSeconds = 8;
@@ -61,7 +62,7 @@ function projectileCount(skill: CombatSkill) {
   return skill.projectileOverride ?? Math.max(1, (skill.baseProjectiles ?? 1) + (skill.extraProjectiles ?? 0));
 }
 
-function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre: ScoreInput, sparkVolley: number) {
+function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre: ScoreInput) {
   if (damageSkill.noDirectDamage) return;
   const knownAttack = damageSkill.tags.includes("Attack") && (damageSkill.attackDamagePercent ?? 0) > 0;
   const hit = hitAverages(knownAttack ? { ...damageSkill, attackHit: true } : damageSkill, spectre.damage);
@@ -69,11 +70,17 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
 
   const projectile = damageSkill.tags.includes("Projectile");
   const projectiles = projectile ? projectileCount(damageSkill) : 1;
+  // A follow-up needs another target along the path or in chain range. Each
+  // successive contact assumes a one-in-two chance to find one in the pack.
+  const followUps = projectile ? Math.min(clearPackSize - 1, Math.max(
+    damageSkill.projectileChains ?? 0,
+    damageSkill.projectileAlwaysPierces ? clearPackSize - 1 : (damageSkill.projectilePierces ?? 0),
+  )) : 0;
+  const projectileTargets = projectiles * (2 - 0.5 ** followUps);
   // Radius is in decimetres. Use one enemy per four square metres in the pack scenario.
   const radius = (damageSkill.areaRadiusDecimetres ?? 0) / 10;
   const footprint = Math.PI * radius ** 2 / 4;
-  const nativeNova = skill.monsterSpark && sparkVolley > projectiles;
-  const packTargets = Math.min(clearPackSize, Math.max(1, footprint, nativeNova ? sparkVolley : projectiles));
+  const packTargets = Math.min(clearPackSize, Math.max(1, footprint, projectileTargets));
   const rehit = damageSkill.sameTargetIntervalMs && damageSkill.durationMs
     ? Math.min(projectiles, Math.max(1, Math.ceil(damageSkill.durationMs / damageSkill.sameTargetIntervalMs))) : 1;
   const combo = spectre.kit?.animationCombo;
@@ -94,14 +101,14 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
     packTargets, bossHits: rehit, meanContacts, damagePerUse, firstContactDamage,
     combo: animations.length > 0,
     reach: attackReach(skill, damageSkill),
-    footprintNote: nativeNova ? "Spark Nova footprint at the primary cast cadence" : undefined,
+    footprintNote: followUps ? "Pack coverage discounts each additional chain or pierce contact" : undefined,
   };
 }
 
 type HitProfile = NonNullable<ReturnType<typeof hitProfile>>;
 
-function attackProfile(skill: CandidateSkill, spectre: ScoreInput, sparkVolley: number, payload?: CandidateSkill) {
-  const damage = hitProfile(skill, payload ?? skill, spectre, sparkVolley);
+function attackProfile(skill: CandidateSkill, spectre: ScoreInput, payload?: CandidateSkill) {
+  const damage = hitProfile(skill, payload ?? skill, spectre);
   if (!damage) return;
   const actionDealsAttackDamage = skill.tags.includes("Attack") && (skill.attackDamagePercent ?? 0) > 0;
   const attackTime = skill.attackMs ?? (skill.attackHit || actionDealsAttackDamage ? spectre.attackTimeMs : 0);
@@ -109,7 +116,7 @@ function attackProfile(skill: CandidateSkill, spectre: ScoreInput, sparkVolley: 
   if (!(action > 0)) return;
 
   // The parent can have its own hit. Both hits use a single action interval and reserve animation time once.
-  const parentHit = payload ? hitProfile(skill, skill, spectre, sparkVolley) : undefined;
+  const parentHit = payload ? hitProfile(skill, skill, spectre) : undefined;
   return {
     name: damage.name,
     hits: parentHit ? [damage, parentHit] : [damage],
@@ -194,36 +201,55 @@ function actionDelivery(skill: AttackProfile, copies: number, movementSpeed: num
   };
 }
 
+export type DamageDelivery = { damageRate: number; shockRate: number; weightedShockMagnitude: number };
+
+export function sharedShockOutput(delivery: DamageDelivery, clear: boolean) {
+  const { damageRate, shockRate: rate, weightedShockMagnitude } = delivery;
+  const uptime = shockUptime(rate, clear);
+  const magnitude = rate > 0 ? weightedShockMagnitude / rate : 0;
+  const shockBonus = uptime * magnitude;
+  return { shockUptime: uptime, shockBonus, output: damageRate * (1 + shockBonus) };
+}
+
 function rotationDelivery(main: ReturnType<typeof actionDelivery>, clear: boolean, burst?: ReturnType<typeof actionDelivery>, burstUse = 1) {
   const burstShare = (burst?.actionShare ?? 0) * burstUse;
   const mainShare = 1 - burstShare;
-  const damageRate = main.damageRate * mainShare + (burst?.damageRate ?? 0) * burstUse;
-  const rate = main.shockRate * mainShare + (burst?.shockRate ?? 0) * burstUse;
-  const uptime = shockUptime(rate, clear);
-  const magnitude = rate > 0
-    ? (main.weightedShockMagnitude * mainShare + (burst?.weightedShockMagnitude ?? 0) * burstUse) / rate : 0;
-  const shockBonus = uptime * magnitude;
-  return {
+  const totals = {
+    damageRate: main.damageRate * mainShare + (burst?.damageRate ?? 0) * burstUse,
+    shockRate: main.shockRate * mainShare + (burst?.shockRate ?? 0) * burstUse,
+    weightedShockMagnitude: main.weightedShockMagnitude * mainShare + (burst?.weightedShockMagnitude ?? 0) * burstUse,
+  };
+  const result = {
     ...main,
     contactsPerSecond: main.contactsPerSecond * mainShare + (burst?.contactsPerSecond ?? 0) * burstUse,
     attackUptime: main.attackUptime * mainShare + (burst?.attackUptime ?? 0) * burstShare,
-    shockUptime: uptime, shockBonus, output: damageRate * (1 + shockBonus),
+    ...sharedShockOutput(totals, clear),
     bossFirstContactOnly: main.bossFirstContactOnly || (burst?.bossFirstContactOnly ?? false),
     openingSkill: burst?.skill,
+    footprintNote: burst?.footprintNote ?? main.footprintNote,
   };
+  return { result, totals, main, burst, burstShare };
 }
 
-export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, bossCadence = defaultBossCadence) {
+function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof defaultBossCadence) {
   const active = spectre.kit?.combatSkills.filter(skill => !skill.onDeath) ?? [];
-  const copies = Math.floor(budget / spectre.spirit);
-  const novaFootprint = Math.max(1, ...active.filter(skill => skill.monsterSpark && skill.projectileNova).map(projectileCount));
+  const spark = active.find(skill => skill.monsterSpark && !skill.projectileNova && !skill.secondaryAction);
   const links = spectre.kit?.linkedEffects ?? {};
   const payloads = new Set(active.map(skill => links[skill.id]).filter(Boolean));
   const profiles = active.flatMap(skill => {
+    if (spark && skill.monsterSpark && skill.projectileNova) {
+      // Nova's spread is authored, but the client has no rotation weights.
+      // Allow one opening volley per modeled pack and give it a full Spark cast slot.
+      const nova = attackProfile({
+        ...skill, castMs: spark.castMs, animationCastMs: spark.animationCastMs,
+        cooldownMs: clearWindowSeconds * 1000, repeatRateUnverified: true,
+      }, spectre);
+      return nova ? [{ ...nova, footprintNote: "One Spark Nova per pack · selection rate unverified" }] : [];
+    }
     if (skill.secondaryAction || skill.unverifiedCadence || payloads.has(skill.id)
       || (spectre.kit?.detonationMelee && skill.id === "MeleeAtAnimationSpeed")) return [];
     const link = links[skill.id];
-    const profile = attackProfile(skill, spectre, novaFootprint, link ? active.find(effect => effect.id === link) : undefined);
+    const profile = attackProfile(skill, spectre, link ? active.find(effect => effect.id === link) : undefined);
     return profile ? [profile] : [];
   });
   const basis = profiles.length ? "Extracted skill model" : "Base damage estimate";
@@ -241,10 +267,33 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
     const burstUse = clear ? 1 : bossCadence.burstUse;
     const rotations = burstUse > 0
       ? repeatable.flatMap(main => openers.map(opener => rotationDelivery(main, clear, opener, burstUse))) : [];
-    return [...standalone, ...rotations].reduce((highest, candidate) => candidate.output > highest.output ? candidate : highest);
+    return [...standalone, ...rotations].reduce((highest, candidate) => candidate.result.output > highest.result.output ? candidate : highest);
   };
-  const clear = best(true);
-  const boss = best(false);
+  return { active, basis, clear: best(true), boss: best(false) };
+}
+
+export function lineupGroupDelivery(spectre: ScoreInput, copies: number) {
+  const { clear, boss } = spectreCombat(spectre, copies, defaultBossCadence);
+  const phases = [{ damage: clear.main, share: 1 - clear.burstShare, rateWeight: 1 - clear.burstShare }];
+  if (clear.burst) phases.push({ damage: clear.burst, share: clear.burstShare, rateWeight: 1 });
+  return { clear: phases.map(({ damage, share, rateWeight }) => ({
+    footprint: damage.packTargets / clearPackSize,
+    share,
+    damageRate: damage.damageRate * rateWeight,
+    shockRate: damage.shockRate * rateWeight,
+    weightedShockMagnitude: damage.weightedShockMagnitude * rateWeight,
+  })), boss: boss.totals };
+}
+
+export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, {
+  reservationEfficiency = 0, bossCadence = defaultBossCadence,
+}: { reservationEfficiency?: number; bossCadence?: typeof defaultBossCadence } = {}) {
+  const spiritCost = spectreSpiritCost(spectre.spirit, reservationEfficiency);
+  const copies = Math.floor(budget / spiritCost);
+  const combat = spectreCombat(spectre, copies, bossCadence);
+  const { active, basis } = combat;
+  const clear = combat.clear.result;
+  const boss = combat.boss.result;
 
   const activeLineup = copies > 0;
   const moving = active.some(skill => skill.tags.includes("Movement"));
@@ -269,7 +318,7 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
   ];
   const sharedPoints = shared.reduce((sum, item) => sum + item.points, 0);
   return {
-    score: categories.reduce((sum, item) => sum + item.points, 0), categories, basis, copies, budget,
+    score: categories.reduce((sum, item) => sum + item.points, 0), categories, basis, copies, budget, spiritCost, reservationEfficiency,
     combat: {
       clear: { ...clear, score: sharedPoints + Math.round(70 * clearStrength) },
       boss: { ...boss, score: sharedPoints + Math.round(70 * bossStrength) },
@@ -277,7 +326,7 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
   };
 }
 
-function actionNames(scene: ReturnType<typeof rotationDelivery>) {
+function actionNames(scene: ReturnType<typeof rotationDelivery>["result"]) {
   return scene.openingSkill ? `${scene.skill} + ${scene.openingSkill}` : scene.skill;
 }
 

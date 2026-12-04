@@ -62,6 +62,9 @@ const reviewed = {
   // Two launch contacts in attack_02 establish separate releases. Same-target damage is unverified.
   MPSCorruptedCourtGuardFireball: { name: "Fireball", bossAdditionalContactsUnverified: true },
   MPSVaalHumanoidCannonNapalm: { name: "Napalm Mortar" },
+  SpookyGhostLightningBounce: { name: "Bouncing Lightning", featured: true },
+  MPSElectricStingRayProjectile: { name: "Piercing Zap", featured: true },
+  MPSPlagueNymphRailGun: { name: "Railgun", featured: true },
   // Ignite Mortar has separate ground and wall impact effects. CenobiteLeash.act maps the throw to attack_02.
   EDSCenobiteLeashImpact: { name: "Fire Mortar Impact", secondaryAction: true },
   EDSCenobiteLeashImpactWall: { secondaryAction: true },
@@ -152,12 +155,16 @@ const animationCasts = {
   "metadata/monsters/vaalhumanoids/vaalhumanoidcannon/vaalhumanoidcannon.act": cannonNapalmCast,
   "metadata/monsters/leagueincursionnew/transcended/vaalhumanoidcannon/vaalhumanoidcannon.act": cannonNapalmCast,
   "metadata/monsters/plaguenymph/plaguenymph.act": {
+    MPSPlagueNymphRailGun: 2366,
     GSTwilightOrderPlagueNymphLaser: 2366,
     MPSTwilightOrderPlagueNymphRailGun: 2366,
   },
+  "metadata/monsters/electricstingray/electricstingray.act": { MPSElectricStingRayProjectile: 1466 },
   "metadata/monsters/sandgolemancer/sandgolemancersanctum.act": {
     MPSSandGolemancerProjectile: Math.round((2633 + 2366) / 2),
   },
+  "metadata/monsters/wraith/timewraith.act": { MPSSpookyWraithPortalNova: 3000 },
+  "metadata/monsters/precursorraptordefender/raptordefender.act": { GSRaptorDefenderRailShot: 3333 },
 };
 const linkedDamage = {
   GTVaalZealotSpearLightningBlast: "GSVaalZealotLightningBlast",
@@ -177,6 +184,7 @@ const statFields = {
   base_number_of_arrows: "baseProjectiles",
   number_of_projectiles_override: "projectileOverride",
   number_of_additional_projectiles: "extraProjectiles",
+  projectile_base_number_of_targets_to_pierce: "projectilePierces",
   spark_min_time_between_target_clearing_ms: "sameTargetIntervalMs",
   base_skill_effect_duration: "durationMs",
   base_secondary_skill_effect_duration: "secondaryDurationMs",
@@ -269,6 +277,14 @@ function buildSkill(idx) {
     const value = rawStats.get(id);
     if (value) metrics[field] = value;
   }
+  const chains = rawStats.get("number_of_chains");
+  if (chains > 0) {
+    // Some ballistic skills spend these on terrain bounces. Enemy-to-enemy hits are a separate case.
+    const bounces = rawStats.has("ballistic_bounce_behavior_variation")
+      || flags.has("ballistic_projectiles_always_bounce") || flags.has("display_projectiles_chain_when_impacting_ground");
+    if (bounces) metrics.projectileBounces = chains;
+    else if (!flags.has("base_projectiles_cannot_chain")) metrics.projectileChains = chains;
+  }
   const conversion = [];
   for (const [id, value] of rawStats) {
     const match = /^active_skill_base_(physical|fire|cold|lightning|chaos)_damage_%_to_convert_to_(physical|fire|cold|lightning|chaos)$/.exec(id);
@@ -292,6 +308,7 @@ function buildSkill(idx) {
     ...(skill?.Id === "monster_spark" && { monsterSpark: true }),
     ...((skill?.Id === "suicide_explosion" || override?.endsSummon) && { endsSummon: true }),
     ...(flags.has("projectiles_nova") && { projectileNova: true }),
+    ...(flags.has("always_pierce") && { projectileAlwaysPierces: true }),
     ...(!melee && activeTypes.has("RangedAttack") && { rangedAttack: true }),
     ...(attack && (skill?.Id === "melee" || override?.attackHit) && { attackHit: true }),
     ...(spellHit && { spellHit }),

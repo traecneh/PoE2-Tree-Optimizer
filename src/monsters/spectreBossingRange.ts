@@ -55,19 +55,19 @@ function hitScenarios(spectre: Spectre): HitScenario[] {
 }
 
 export function bossingScoreRange(spectre: Spectre) {
-  const { budget, copies, combat: { boss } } = spectre.viability;
+  const { budget, copies, reservationEfficiency, combat: { boss } } = spectre.viability;
   if (!copies) return { min: boss.score, max: boss.score, scenarios: [] };
 
   const results = hitScenarios(spectre).flatMap(variant => {
-    const current = variant.spectre === spectre ? boss : scoreSpectre(variant.spectre, budget).combat.boss;
+    const current = variant.spectre === spectre ? boss : scoreSpectre(variant.spectre, budget, { reservationEfficiency }).combat.boss;
     const label = (cadence?: string) => [variant.assumption, cadence].filter(Boolean).join(" · ");
     if (!variant.spectre.kit?.combatSkills.some(skill => !skill.onDeath && skill.cooldownMs)) {
       return [{ score: current.score, assumption: label(), unverified: variant.unverified }];
     }
 
     const sustained = (burstUse: number) => scoreSpectre(variant.spectre, budget, {
-      windowSeconds: Infinity,
-      burstUse,
+      reservationEfficiency,
+      bossCadence: { windowSeconds: Infinity, burstUse },
     }).combat.boss;
     const full = sustained(1);
     const mainOnly = sustained(0);

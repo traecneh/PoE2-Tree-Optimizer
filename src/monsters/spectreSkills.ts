@@ -39,6 +39,10 @@ export type CombatSkill = {
   baseProjectiles?: number;
   projectileOverride?: number;
   extraProjectiles?: number;
+  projectilePierces?: number;
+  projectileAlwaysPierces?: boolean;
+  projectileChains?: number;
+  projectileBounces?: number;
   sameTargetIntervalMs?: number;
   projectileSpeedPercent?: number;
   durationMs?: number;
@@ -110,6 +114,25 @@ export function parseSpectreLevel(value: string) {
   if (Number.isInteger(level) && level >= 1 && level <= 100) return level;
 }
 
+function convertHitRanges(ranges: HitRange[], conversions: readonly SkillConversion[] | undefined) {
+  if (!conversions?.length) return ranges;
+  const converted = new Map<string, HitRange>();
+  for (const range of ranges) {
+    const parts = conversions.filter(conversion => conversion.from === range.type);
+    const percentConverted = parts.reduce((sum, part) => sum + part.percent, 0);
+    const denominator = Math.max(100, percentConverted);
+    for (const { to, percent } of [{ to: range.type, percent: 100 - percentConverted }, ...parts]) {
+      if (percent <= 0) continue;
+      const scale = percent / denominator;
+      const output = converted.get(to) ?? { type: to, min: 0, max: 0 };
+      output.min += range.min * scale;
+      output.max += range.max * scale;
+      converted.set(to, output);
+    }
+  }
+  return [...converted.values()];
+}
+
 export function skillHitRanges(skill: CombatSkill, monsterDamagePercent: number, level: number | undefined): HitRange[] {
   if (level === undefined || !attackDamageByLevel[level]) return [];
   if (skill.spellHit) {
@@ -117,21 +140,14 @@ export function skillHitRanges(skill: CombatSkill, monsterDamagePercent: number,
     const levelsAboveOne = level - 1;
     const effectiveness = snapshot.spellBaseEffectiveness * baseEffectiveness
       * (1 + incrementalEffectiveness * levelsAboveOne) * (1 + damageIncrementalEffectiveness) ** levelsAboveOne;
-    return ranges.map(({ type, min, max, scalesWithLevel }) => ({
+    const baseRanges = ranges.map(({ type, min, max, scalesWithLevel }) => ({
       type, min: scalesWithLevel ? min * effectiveness : min, max: scalesWithLevel ? max * effectiveness : max,
     }));
+    return convertHitRanges(baseRanges, skill.conversion);
   }
   if (!skill.attackHit) return [];
 
   const average = attackDamageByLevel[level] * (monsterDamagePercent / 100) * ((skill.attackDamagePercent ?? 100) / 100);
   // The reviewed basic attacks and grenades use the standard ±20% attack roll.
-  const physicalConversions = skill.conversion?.filter(conversion => conversion.from === "physical") ?? [];
-  const converted = physicalConversions.reduce((total, conversion) => total + conversion.percent, 0);
-  return [
-    { type: "physical", percent: Math.max(0, 100 - converted) },
-    ...physicalConversions.map(({ to, percent }) => ({ type: to, percent })),
-  ].filter(({ percent }) => percent > 0).map(({ type, percent }) => {
-    const damage = average * percent / Math.max(100, converted);
-    return { type, min: damage * 0.8, max: damage * 1.2 };
-  });
+  return convertHitRanges([{ type: "physical", min: average * 0.8, max: average * 1.2 }], skill.conversion);
 }

@@ -2,20 +2,23 @@ import { useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { ControlTooltip } from "../viewer/ControlTooltip";
 import {
-  availabilityOptions, catalog, encounterLabel, filterSpectres, movementLabel, movementLabels,
+  availabilityOptions, catalog, defaultSpectreVisibility, encounterLabel, filterSpectres, movementLabel, movementLabels,
   parseSpirit, roles, sortOptions, spiritCapacity, visibleEncounters, type Spectre, type SpectreFilters,
 } from "./spectreCatalog";
 import { parseSpectreLevel, skillHitRanges, skillTypes, type SpectreSkill } from "./spectreSkills";
+import { reservationEfficiencyPreset } from "./spectreSpirit";
 import { defaultSpiritBudget, scoreSpectre, viabilityLevel, type SpectreViability } from "./spectreViability";
 import { bossingScoreRange } from "./spectreBossingRange";
+import { SpectreLineup } from "./SpectreLineup";
 
 const number = new Intl.NumberFormat("en");
 const hitDamageNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const uptimePercent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
-const spiritPresets = [100, 150, 200, defaultSpiritBudget];
+const spiritPresets = [100, 150, 200, 300, defaultSpiritBudget];
 const pageSize = 40;
 
 const initialFilters = {
+  ...defaultSpectreVisibility,
   query: "",
   availability: "all",
   role: "",
@@ -27,6 +30,7 @@ const initialFilters = {
 
 export function Monsters() {
   const [spirit, setSpirit] = useState(String(defaultSpiritBudget));
+  const [useEfficiencyPreset, setUseEfficiencyPreset] = useState(false);
   const [levelInput, setLevelInput] = useState("65");
   const [filters, setFilters] = useState<Omit<SpectreFilters, "budget">>(initialFilters);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -34,11 +38,13 @@ export function Monsters() {
   const resultsTitle = useRef<HTMLHeadingElement>(null);
   const budget = parseSpirit(spirit);
   const scoreBudget = budget ?? defaultSpiritBudget;
+  const reservationEfficiency = useEfficiencyPreset ? reservationEfficiencyPreset : 0;
   const spectreLevel = parseSpectreLevel(levelInput);
-  const allEntries = useMemo(() => scoreBudget === defaultSpiritBudget ? catalog.entries
-    : catalog.entries.map(entry => ({ ...entry, viability: scoreSpectre(entry, scoreBudget) })), [scoreBudget]);
+  const allEntries = useMemo(() => scoreBudget === defaultSpiritBudget && !reservationEfficiency ? catalog.entries
+    : catalog.entries.map(entry => ({ ...entry, viability: scoreSpectre(entry, scoreBudget, { reservationEfficiency }) })),
+  [scoreBudget, reservationEfficiency]);
   const entries = useMemo(() => filterSpectres(allEntries, { ...filters, budget }), [allEntries, filters, budget]);
-  const affordableCount = entries.filter(entry => budget !== undefined && entry.spirit <= budget).length;
+  const affordableCount = entries.filter(entry => budget !== undefined && entry.viability.spiritCost <= budget).length;
   const activeOptions = [filters.availability !== initialFilters.availability, filters.role,
     filters.movement, filters.skillType, filters.sort !== initialFilters.sort].filter(Boolean).length;
   const pageCount = Math.ceil(entries.length / pageSize);
@@ -71,7 +77,7 @@ export function Monsters() {
       </span>
     </section>
 
-    <section className="atlas-overview-panel monsters-controls" aria-label="Spirit budget, spectre level, and filters">
+    <section className="atlas-overview-panel monsters-controls monsters-budget-controls" aria-label="Spirit budget and spectre level">
       <div className="monsters-budget">
         <div className="monsters-budget-field">
           <label htmlFor="free-spirit">Free Spirit</label>
@@ -89,13 +95,28 @@ export function Monsters() {
             value={levelInput} onChange={event => setLevelInput(event.currentTarget.value)}
             aria-describedby="monsters-budget-note" aria-invalid={spectreLevel === undefined} />
         </div>
+        <div className="monsters-quick-filters monsters-reservation">
+          <label title="Models 22% from passives, 8% from a helmet suffix, and 10% from a belt suffix">
+            <input type="checkbox" checked={useEfficiencyPreset} onChange={event => {
+              setUseEfficiencyPreset(event.currentTarget.checked);
+              setPage(1);
+            }} />
+            +{reservationEfficiencyPreset}% reservation efficiency
+          </label>
+        </div>
         <p id="monsters-budget-note">
           {spectreLevel === undefined ? "Enter a whole spectre level from 1 to 100."
             : spirit !== "" && budget === undefined ? "Enter a whole number of Spirit, starting at zero."
               : "Enter free Spirit after other reservations. Spectre level sets the damage shown on skill cards."}
         </p>
       </div>
+    </section>
 
+    <SpectreLineup budget={budget} reservationEfficiency={reservationEfficiency} filteredEntries={entries}
+      searchKey={JSON.stringify([budget, reservationEfficiency, filters])}
+      hideUnverified={filters.hideUnverified} hideSlower={filters.hideSlower} />
+
+    <section className="atlas-overview-panel monsters-controls" aria-label="Spectre catalog filters">
       <div className="monsters-filters" role="search" aria-label="Filter spectres">
         <label className="monsters-query">
           Search spectres
@@ -157,14 +178,29 @@ export function Monsters() {
           <p role="status">{number.format(entries.length)} of {number.format(catalog.entries.length)} variants
             {budget !== undefined ? ` · ${number.format(affordableCount)} fit your budget` : ""}</p>
         </div>
-        <label className="monsters-affordable">
-          <input type="checkbox" checked={filters.affordable} disabled={budget === undefined}
-            onChange={event => setFilter("affordable", event.currentTarget.checked)} />
-          Affordable only
-        </label>
+        <div className="monsters-quick-filters" role="group" aria-label="Quick filters">
+          <label>
+            <input type="checkbox" checked={filters.affordable} disabled={budget === undefined}
+              onChange={event => setFilter("affordable", event.currentTarget.checked)} />
+            Affordable only
+          </label>
+          <label>
+            <input type="checkbox" checked={filters.hideUnverified}
+              onChange={event => setFilter("hideUnverified", event.currentTarget.checked)} />
+            Hide unverified locations
+          </label>
+          <label>
+            <input type="checkbox" checked={filters.hideSlower}
+              onChange={event => setFilter("hideSlower", event.currentTarget.checked)} />
+            Hide medium and slower
+          </label>
+        </div>
       </div>
 
-      <p className="monsters-score-note">Scores compare same-variant lineups at level {viabilityLevel} and {scoreBudget} free Spirit.</p>
+      <p className="monsters-score-note">
+        Scores compare same-variant lineups at level {viabilityLevel} and {scoreBudget} free Spirit
+        {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}.
+      </p>
 
       {entries.length ? <>
         {pageCount > 1 && <PageControls page={page} pageCount={pageCount} location="top" onChange={goToPage} />}
@@ -191,7 +227,7 @@ export function Monsters() {
         Base Spirit comes from PoE2DB or a documented capture.</p>
       <p>Skill details use the summoned form’s game data. They cover named and reviewed skills.
         Damage ranges estimate one base hit before supports, combat modifiers, and target mitigation.</p>
-      <p>Community-reported locations link to their sources. Entries marked “Location unverified” have no confirmed encounter in this catalog.</p>
+      <p>Community-reported locations link to their sources.</p>
       {catalog.coverage.bindingConflicts.length ? <p>
         Binding is unverified for {catalog.coverage.bindingConflicts.join(", ")} because the sources disagree.
       </p> : null}
@@ -215,7 +251,8 @@ function SpectreRow({ entry, budget, availability, spectreLevel }: {
   spectreLevel: number | undefined;
 }) {
   const [first, ...otherAreas] = visibleEncounters(entry, availability);
-  const capacity = budget === undefined ? undefined : spiritCapacity(budget, entry.spirit);
+  const { spiritCost } = entry.viability;
+  const capacity = budget === undefined ? undefined : spiritCapacity(budget, spiritCost);
   const speed = movementLabel(entry);
   const featuredSkill = entry.kit?.skills.find(skill => skill.featured);
   const shownSkill = featuredSkill?.name === entry.variant ? undefined : featuredSkill?.name;
@@ -228,10 +265,10 @@ function SpectreRow({ entry, budget, availability, spectreLevel }: {
         </span>
         <span className="monsters-encounter">
           <span>{first?.name ?? "Location unverified"}</span>
-          {first ? <small>{encounterLabel(first)}</small> : null}
+          {first && <small>{encounterLabel(first)}</small>}
         </span>
         <span className="monsters-metric monsters-spirit">
-          <span className="monsters-metric-label">Spirit</span><strong>{entry.spirit}</strong>
+          <span className="monsters-metric-label">Spirit</span><strong>{spiritCost}</strong>
         </span>
         <span className="monsters-metric">
           <span className="monsters-metric-label">Base life</span><strong>{entry.life}%</strong>
@@ -270,10 +307,11 @@ function SpectreRow({ entry, budget, availability, spectreLevel }: {
         </div>
         <div>
           <h3>Spirit thresholds</h3>
+          {spiritCost !== entry.spirit && <p>Base reservation {entry.spirit} Spirit per copy</p>}
           <dl className="monsters-thresholds">
             {[1, 2, 3].map(count => <div key={count}>
               <dt>{count} {count === 1 ? "copy" : "copies"}</dt>
-              <dd>{count * entry.spirit} Spirit</dd>
+              <dd>{count * spiritCost} Spirit</dd>
             </div>)}
           </dl>
         </div>
@@ -335,14 +373,14 @@ function BossingScore({ entry }: { entry: Spectre }) {
 }
 
 function BossingScoreDetails({ entry }: { entry: Spectre }) {
-  const { budget, copies } = entry.viability;
+  const { budget, copies, spiritCost } = entry.viability;
   const { min, max, scenarios } = bossingScoreRange(entry);
   return <span className="monsters-viability-summary">
     <span><span>Modeled range</span><strong>{min === max ? min : `${min}–${max}`}</strong></span>
     {scenarios.map(({ assumption, score }) => <span key={score}>
       <span>{assumption}</span><strong>{score}</strong>
     </span>)}
-    {!copies ? <span>Requires {entry.spirit} Spirit per copy.</span>
+    {!copies ? <span>Requires {spiritCost} Spirit per copy.</span>
       : scenarios.length === 0 && <span>Same score across the tested assumptions.</span>}
     <span className="monsters-viability-baseline">{copies} fit · {number.format(budget)} Spirit · level {viabilityLevel}</span>
   </span>;
@@ -388,6 +426,10 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
     skill.repeatRateUnverified && skill.minimumActionMs && ["Animation contact", seconds(skill.minimumActionMs)],
     skill.storedUses && ["Stored uses", skill.storedUses],
     skill.extraProjectiles && ["Additional projectiles", `+${skill.extraProjectiles}`],
+    skill.projectileChains && ["Projectile chains", skill.projectileChains],
+    skill.projectileBounces && ["Ballistic bounce limit", skill.projectileBounces],
+    (skill.projectileAlwaysPierces || skill.projectilePierces) &&
+      ["Projectile pierce", skill.projectileAlwaysPierces ? "Always pierces" : (skill.projectilePierces ?? 0)],
     skill.projectileSpeedPercent && ["Base projectile speed modifier", `${skill.projectileSpeedPercent}%`],
     skill.durationMs && ["Base duration", seconds(skill.durationMs)],
     skill.secondaryDurationMs && ["Secondary duration", seconds(skill.secondaryDurationMs)],
