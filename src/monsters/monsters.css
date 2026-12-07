@@ -171,6 +171,7 @@
 .monsters-lineup :is(dd strong, .monsters-lineup-suggestion p strong) { color: var(--atlas-brass); }
 .monsters-lineup-suggestion :is(ul, p) { font-size: .78rem; }
 .monsters-lineup-suggestion button { justify-self: start; margin-top: 3px; }
+.monsters-lineup-overall { grid-column: 1 / -1; }
 .monsters-lineup-auto { display: grid; gap: 6px; min-width: 0; }
 .monsters-lineup :is(.monsters-lineup-find, .monsters-lineup-compare) { justify-self: start; }
 .monsters-lineup .monsters-lineup-find { border-color: #9b7354; background: #4a3228; }

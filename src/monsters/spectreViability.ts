@@ -8,6 +8,9 @@ export const clearWindowSeconds = 5;
 export const clearPackSize = 8;
 export const bossWindowSeconds = 8;
 const defaultBossCadence = { windowSeconds: bossWindowSeconds, burstUse: 1 };
+// The inherent Spectre bonus from the 0.3.0 patch notes applies to modeled
+// hits. Keep it out of the extracted base hits and the normalization references.
+const spectreDamageMultiplier = 1.25;
 
 const actionLabels: Record<string, string> = {
   MPWAzmeriPictBowSnipe: "Piercing Shot",
@@ -154,7 +157,8 @@ function baseDamageProfile(spectre: ScoreInput): AttackProfile {
 function shockRate(hit: HitProfile, baseHitRate: number) {
   const threshold = ailmentThresholdAt(viabilityLevel);
   if (!(hit.lightning > 0 && baseHitRate > 0 && threshold > 0)) return 0;
-  return baseHitRate * Math.min(1, shockRules.chanceScale * (hit.lightning / threshold) ** shockRules.chanceExponent
+  const lightningDamage = hit.lightning * spectreDamageMultiplier;
+  return baseHitRate * Math.min(1, shockRules.chanceScale * (lightningDamage / threshold) ** shockRules.chanceExponent
     * hit.shockChanceMultiplier);
 }
 
@@ -184,9 +188,10 @@ function actionDelivery(skill: AttackProfile, copies: number, movementSpeed: num
     const bossHits = firstContactDamage === undefined ? hit.bossHits : 1;
     const cover = clear ? clearPackSize * (1 - (1 - hit.packTargets / clearPackSize) ** copies) : copies * bossHits;
     const baseHitRate = cover * useRate * movementUptime(movementSpeed, hit.reach, clear);
-    const rate = shockRate(hit, baseHitRate * damagePerUse / (clear ? clearPackSize : 1));
+    const damageWeightedHitRate = baseHitRate * damagePerUse;
+    const rate = shockRate(hit, damageWeightedHitRate / (clear ? clearPackSize : 1));
     delivery.contactsPerSecond += baseHitRate * contacts;
-    delivery.damageRate += hit.normalizedHit * baseHitRate * damagePerUse;
+    delivery.damageRate += hit.normalizedHit * spectreDamageMultiplier * damageWeightedHitRate;
     delivery.shockRate += rate;
     delivery.weightedShockMagnitude += rate * shockRules.baseMagnitude * Math.max(0, 1 + hit.shockMagnitudeBonus / 100);
   }

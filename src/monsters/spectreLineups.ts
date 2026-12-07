@@ -62,6 +62,7 @@ export function scoreLineup(members: readonly LineupMember[]) {
 }
 
 export type LineupResult = { members: LineupMember[]; spirit: number; output: ReturnType<typeof scoreLineup> };
+export type OverallLineup = { lineup: LineupResult; clearShare: number | undefined; bossShare: number | undefined };
 type LineupLeaders = Partial<Record<"clear" | "boss", LineupResult>>;
 const modes = ["clear", "boss"] as const;
 const lineupSearchLimit = 6000;
@@ -74,6 +75,43 @@ function recordLineup(leaders: LineupLeaders, spirit: number, output: LineupResu
       leaders[mode] = { members: groups.map(group => group.member), spirit, output };
     }
   }
+}
+
+// Overall can only come from a lineup that holds its own in at least one mode.
+// Keeping that frontier lets us wait for the final Clear and Bossing ceilings.
+function recordTradeoff(frontier: LineupResult[], spirit: number, output: LineupResult["output"], groups: readonly LineupGroup[]) {
+  const clear = output.clear.output;
+  const boss = output.boss.output;
+  for (const candidate of frontier) {
+    const otherClear = candidate.output.clear.output;
+    const otherBoss = candidate.output.boss.output;
+    if (otherClear >= clear && otherBoss >= boss && (otherClear > clear || otherBoss > boss || candidate.spirit <= spirit)) return;
+  }
+  for (let i = frontier.length - 1; i >= 0; i--) {
+    if (clear >= frontier[i].output.clear.output && boss >= frontier[i].output.boss.output) frontier.splice(i, 1);
+  }
+  frontier.push({ members: groups.map(group => group.member), spirit, output });
+}
+
+function bestOverall(frontier: readonly LineupResult[], leaders: LineupLeaders) {
+  const bestClear = leaders.clear?.output.clear.output ?? 0;
+  const bestBoss = leaders.boss?.output.boss.output ?? 0;
+  let best: OverallLineup | undefined;
+  let bestFloor = -Infinity;
+  let bestTotal = -Infinity;
+  for (const lineup of frontier) {
+    const clearShare = bestClear > 0 ? lineup.output.clear.output / bestClear : undefined;
+    const bossShare = bestBoss > 0 ? lineup.output.boss.output / bestBoss : undefined;
+    const floor = Math.min(clearShare ?? 1, bossShare ?? 1);
+    const total = (clearShare ?? 1) + (bossShare ?? 1);
+    if (!best || floor > bestFloor || (floor === bestFloor && (total > bestTotal ||
+      (total === bestTotal && lineup.spirit < best.lineup.spirit)))) {
+      best = { lineup, clearShare, bossShare };
+      bestFloor = floor;
+      bestTotal = total;
+    }
+  }
+  return best;
 }
 
 export function compareLineups(candidates: readonly Spectre[], budget: number, reservationEfficiency = 0) {
@@ -152,6 +190,8 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
     .filter(({ cost }) => cost <= budget).sort((a, b) => a.cost - b.cost || a.spectre.id.localeCompare(b.spectre.id));
   const solo: LineupLeaders = {};
   const mixed: LineupLeaders = {};
+  const soloTradeoffs: LineupResult[] = [];
+  const mixedTradeoffs: LineupResult[] = [];
   const profiles: SearchProfile[] = [];
   const signatures = new Set<string>();
   let checked = 0;
@@ -160,6 +200,7 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
     const profile = searchProfile(spectre, cost, budget);
     const full = profile.groups.at(-1)!;
     recordLineup(solo, full.spirit, profile.solo, [full.group]);
+    recordTradeoff(soloTradeoffs, full.spirit, profile.solo, [full.group]);
     checked++;
     sampled ||= profile.sampled;
     // Keep both cheapest forms as a fallback when every affordable mix uses equivalent forms.
@@ -167,6 +208,12 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
     if (profiles.length >= 2 && signatures.has(signature)) continue;
     signatures.add(signature);
     profiles.push(profile);
+  }
+
+  function recordMix(groups: readonly LineupGroup[], spirit: number) {
+    const output = sumOutput(groups);
+    recordLineup(mixed, spirit, output, groups);
+    recordTradeoff(mixedTradeoffs, spirit, output, groups);
   }
 
   const shortlist = new Set<SearchProfile>();
@@ -188,8 +235,7 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
             pairLimitReached = true;
             break pairSearch;
           }
-          const groups = [first.group, second.group];
-          recordLineup(mixed, spirit, sumOutput(groups), groups);
+          recordMix([first.group, second.group], spirit);
           pairs++;
         }
       }
@@ -217,7 +263,7 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
           chosen.push(group);
           const left = remaining - spirit;
           if (slots === 1) {
-            recordLineup(mixed, budget - left, sumOutput(chosen), chosen);
+            recordMix(chosen, budget - left);
             compared++;
           } else visit(i + 1, slots - 1, left);
           chosen.pop();
@@ -237,5 +283,6 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
   for (let size = 4; size <= largerPool.length && larger < largerSearchLimit; size++) {
     larger += searchBySize(largerPool, size, largerSearchLimit - larger);
   }
-  return { solo, mixed, checked: checked + larger, eligible: eligible.length, pairLimited: pairLimitReached || sampled };
+  const overall = mixedTradeoffs.length ? bestOverall(mixedTradeoffs, mixed) : bestOverall(soloTradeoffs, solo);
+  return { solo, mixed, overall, checked: checked + larger, eligible: eligible.length, pairLimited: pairLimitReached || sampled };
 }

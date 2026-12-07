@@ -154,6 +154,12 @@ describe("campaign spectre catalog", () => {
     expect(sparkOnly.kit.combatSkills[0]).toMatchObject({ cooldownMs: 200, castMs: 1200 });
     expect(spark).toMatchObject({ skill: "Spark", interval: 1.2 });
     expect(spark.contactsPerSecond).toBeCloseTo(spark.attackUptime / spark.interval);
+    const [sparkLightning] = skillHitRanges(sparkOnly.kit.combatSkills[0], chaos.damage, viabilityLevel);
+    const sparkHit = (sparkLightning.min + sparkLightning.max) / 2;
+    const shockDamageRatio = 1.25 * sparkHit / ailmentThresholdAt(viabilityLevel);
+    const shockChance = shockRules.chanceScale * shockDamageRatio ** shockRules.chanceExponent * 2.5;
+    expect(spark.shockRate / spark.contactsPerSecond).toBeCloseTo(shockChance, 8);
+    expect(spark.weightedShockMagnitude / spark.shockRate).toBeCloseTo(shockRules.baseMagnitude);
     expect(blast.actionShare).toBeCloseTo(1.2 / blast.interval);
     expect(single.combat.boss).toMatchObject({ skill: "Spark", openingSkill: "Lightning Blast", interval: 1.2 });
     expect(single.combat.boss.contactsPerSecond).toBeCloseTo(
@@ -170,6 +176,19 @@ describe("campaign spectre catalog", () => {
     });
     const phases = lineupGroupDelivery(chaos, lineup.copies).clear;
     expect(phases[1].share).toBeCloseTo(1.2 / clearWindowSeconds);
+  });
+
+  it("applies the inherent damage bonus once to extracted attacks and base estimates", () => {
+    const template = catalog.entries[0];
+    const spectre = { ...template, damage: 100, kit: undefined };
+    const attackOnly = { ...spectre, kit: {
+      skills: [], combatSkills: [{ id: "basic", tags: ["Attack"], attackHit: true }],
+    } };
+    for (const input of [spectre, attackOnly]) {
+      const { combat } = scoreSpectre(input, spectre.spirit);
+      expect(combat.clear.output / combat.clear.contactsPerSecond).toBeCloseTo(1.25, 8);
+      expect(combat.boss.output / combat.boss.contactsPerSecond).toBeCloseTo(1.25, 8);
+    }
   });
 
   it("credits pierce across a pack without counting terrain bounces or extra boss hits", () => {
@@ -326,19 +345,19 @@ describe("campaign spectre catalog", () => {
       const guard = { ...entry, viability: scoreSpectre(entry, 300) };
       const { boss, clear } = guard.viability.combat;
       expect(guard.kit?.animationCombo).toEqual({ effectId: "MPSCorruptedCourtGuardFireball", hits: [[1], [1, 1]] });
-      expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 52 });
+      expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 55 });
       expect(boss.contactsPerSecond).toBeCloseTo(guard.viability.copies * boss.attackUptime / boss.interval);
-      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 50 });
+      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 53 });
       expect(bossingScoreRange(guard)).toMatchObject({
-        min: 49, max: 61,
+        min: 53, max: 64,
         scenarios: [
-          { score: 49, assumption: "Fireball · 1.666 s clip · 1 hit" },
-          { score: 55, assumption: "Fireball · 1.166 s clip · 1 hit" },
-          { score: 61, assumption: "Fireball · 1.666 s clip · 2 hits (unverified)", unverified: true },
+          { score: 53, assumption: "Fireball · 1.666 s clip · 1 hit" },
+          { score: 59, assumption: "Fireball · 1.166 s clip · 1 hit" },
+          { score: 64, assumption: "Fireball · 1.666 s clip · 2 hits (unverified)", unverified: true },
         ],
       });
       const twoCopies = { ...guard, viability: scoreSpectre(guard, 134) };
-      expect(bossingScoreRange(twoCopies)).toMatchObject({ min: 37, max: 49 });
+      expect(bossingScoreRange(twoCopies)).toMatchObject({ min: 41, max: 53 });
       const unaffordable = { ...guard, viability: scoreSpectre(guard, 66) };
       expect(bossingScoreRange(unaffordable)).toEqual({ min: 0, max: 0, scenarios: [] });
     },
@@ -348,13 +367,13 @@ describe("campaign spectre catalog", () => {
     const entry = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
     const zealot = { ...entry, viability: scoreSpectre(entry, 300) };
     expect(bossingScoreRange(zealot)).toMatchObject({
-      min: 59, max: 60,
+      min: 63, max: 64,
       scenarios: [
-        { score: 59, assumption: "Skip Lightning Blast" },
-        { score: 60, assumption: "Lightning Blast on cooldown" },
+        { score: 63, assumption: "Skip Lightning Blast" },
+        { score: 64, assumption: "Lightning Blast in 8 s window" },
       ],
     });
-    expect(zealot.viability.combat.boss.score).toBe(60);
+    expect(zealot.viability.combat.boss.score).toBe(64);
   });
 
   it("uses the reservation efficiency preset for copy counts, affordable filtering, and Bossing ranges", () => {

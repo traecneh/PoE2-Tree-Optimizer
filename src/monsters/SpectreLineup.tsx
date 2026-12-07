@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { catalog, filterSpectres, isSpectreVisible, parseSpirit, type Spectre, type SpectreVisibility } from "./spectreCatalog";
-import { compareLineups, lineupSpirit, scoreLineup, type LineupMember, type LineupResult } from "./spectreLineups";
+import { compareLineups, lineupSpirit, scoreLineup, type LineupMember, type LineupResult, type OverallLineup } from "./spectreLineups";
 import type { LineupSearchRequest, LineupSearchResult } from "./spectreLineupSearch.worker";
 import { spectreSpiritCost } from "./spectreSpirit";
 import { viabilityLevel } from "./spectreViability";
@@ -13,6 +13,7 @@ type LineupOutput = ReturnType<typeof scoreLineup>;
 const number = new Intl.NumberFormat("en");
 const outputNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 const percentage = new Intl.NumberFormat("en", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const sharePercent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
 const modes = [{ key: "clear", label: "Clear" }, { key: "boss", label: "Bossing" }] as const;
 
 const reference = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark");
@@ -196,6 +197,7 @@ function AutomaticMixSearch({ candidates, budget, reservationEfficiency, baselin
   const affordable = budget === undefined ? [] : candidates.filter(({ viability }) => viability.spiritCost <= budget);
   const running = search?.status === "running";
   const result = search?.status === "complete" ? search.result : undefined;
+  const overall = result?.overall;
 
   function runSearch() {
     if (worker.current) {
@@ -248,23 +250,40 @@ function AutomaticMixSearch({ candidates, budget, reservationEfficiency, baselin
           title={`Best ${label} ${result.mixed[key] ? "mix" : "lineup"} found`}
           baseline={baseline} apply={() => onApply(lineup.members)} />;
       })}
+      {overall && <LineupSuggestion lineup={overall.lineup} balance={overall}
+        title={`Best Overall ${result.mixed.clear ? "mix" : "lineup"} found`}
+        apply={() => onApply(overall.lineup.members)} />}
     </div>}
   </section>;
 }
 
-function LineupSuggestion({ lineup, mode, title, baseline, apply }: {
-  lineup: LineupResult; mode: "clear" | "boss"; title: string; baseline: LineupOutput | undefined; apply: () => void;
-}) {
-  const value = lineup.output[mode].output;
-  const other = mode === "clear" ? modes[1] : modes[0];
-  const otherValue = lineup.output[other.key].output;
-  const otherDelta = versusSpark(otherValue, baseline?.[other.key].output ?? 0);
-  return <div className="monsters-lineup-suggestion">
+function LineupSuggestion({ lineup, title, apply, ...display }: {
+  lineup: LineupResult; title: string; apply: () => void;
+} & ({ mode: "clear" | "boss"; baseline: LineupOutput | undefined } | { balance: OverallLineup })) {
+  return <div className={`monsters-lineup-suggestion${"balance" in display ? " monsters-lineup-overall" : ""}`}>
     <h4>{title}</h4>
-    <p><strong>{outputNumber.format(value)}</strong> {versusSpark(value, baseline?.[mode].output ?? 0)}</p>
-    <small>{other.label} {outputNumber.format(otherValue)}{otherDelta && ` · ${otherDelta}`}</small>
+    {"balance" in display ? <>
+      <p>Clear <strong>{outputNumber.format(lineup.output.clear.output)}</strong>
+        {" · "}Bossing <strong>{outputNumber.format(lineup.output.boss.output)}</strong></p>
+      <small>
+        {display.balance.clearShare === undefined ? "No Clear output" : `${sharePercent.format(display.balance.clearShare)} of best Clear`}
+        {" · "}
+        {display.balance.bossShare === undefined ? "No Bossing output" : `${sharePercent.format(display.balance.bossShare)} of best Bossing`}
+      </small>
+    </> : <SpecializedOutput lineup={lineup} {...display} />}
     <ul>{lineup.members.map(({ spectre, copies }) => <li key={spectre.id}>{copies} × {spectreLabel(spectre)}</li>)}</ul>
     <small>{number.format(lineup.spirit)} Spirit</small>
     <button type="button" onClick={apply} aria-label={`Use ${title.toLowerCase()}`}>Use lineup</button>
   </div>;
+}
+
+function SpecializedOutput({ lineup, mode, baseline }: { lineup: LineupResult; mode: "clear" | "boss"; baseline: LineupOutput | undefined }) {
+  const value = lineup.output[mode].output;
+  const other = mode === "clear" ? modes[1] : modes[0];
+  const otherValue = lineup.output[other.key].output;
+  const otherDelta = versusSpark(otherValue, baseline?.[other.key].output ?? 0);
+  return <>
+    <p><strong>{outputNumber.format(value)}</strong> {versusSpark(value, baseline?.[mode].output ?? 0)}</p>
+    <small>{other.label} {outputNumber.format(otherValue)}{otherDelta && ` · ${otherDelta}`}</small>
+  </>;
 }

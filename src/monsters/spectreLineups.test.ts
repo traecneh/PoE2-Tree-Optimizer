@@ -59,7 +59,7 @@ describe("mixed Spectre lineups", () => {
     expect(result.mixed.boss).toBeDefined();
   });
 
-  it("finds different Clear and Bossing mixes from the supplied catalog without a draft", () => {
+  it("finds Clear, Bossing, and balanced Overall mixes from the supplied catalog without a draft", () => {
     const wasp = catalog.entries.find(e => e.id === "bloodthief-wasp")!;
     const iron = catalog.entries.find(e => e.name === "Iron Thaumaturgist" && e.variant === "Corrupted Elite Guard")!;
     const result = findBestLineups([spark, fiery, wasp, iron], 450, reservationEfficiencyPreset);
@@ -75,6 +75,17 @@ describe("mixed Spectre lineups", () => {
       expect(lineupSpirit(lineup.members, reservationEfficiencyPreset)).toBe(spirit);
       expect(lineup.output).toEqual(scoreLineup(lineup.members));
     }
+    const overall = result.overall!;
+    const bestClear = result.mixed.clear!.output.clear.output;
+    const bestBoss = result.mixed.boss!.output.boss.output;
+    expect(overall.lineup.spirit).toBe(429);
+    expect(overall.lineup.members).toEqual([{ spectre: fiery, copies: 10 }, { spectre: spark, copies: 1 }]);
+    expect(overall.clearShare).toBeCloseTo(overall.lineup.output.clear.output / bestClear);
+    expect(overall.bossShare).toBeCloseTo(overall.lineup.output.boss.output / bestBoss);
+    expect(Math.min(overall.clearShare!, overall.bossShare!)).toBeGreaterThan(Math.max(
+      result.mixed.clear!.output.boss.output / bestBoss,
+      result.mixed.boss!.output.clear.output / bestClear,
+    ));
   });
 
   it("uses the budget and efficiency to decide whether a filtered pool can make a mix", () => {
@@ -86,6 +97,16 @@ describe("mixed Spectre lineups", () => {
     const oneCandidate = findBestLineups([lightning], 51, reservationEfficiencyPreset);
     expect(oneCandidate.mixed).toEqual({});
     expect(oneCandidate.solo.clear?.members).toEqual([{ spectre: lightning, copies: 1 }]);
-    expect(findBestLineups(candidates, 1, reservationEfficiencyPreset)).toMatchObject({ eligible: 0, solo: {}, mixed: {} });
+    expect(oneCandidate.overall).toEqual({ lineup: oneCandidate.solo.clear, clearShare: 1, bossShare: 1 });
+    expect(findBestLineups(candidates, 1, reservationEfficiencyPreset)).toMatchObject({
+      eligible: 0, solo: {}, mixed: {}, overall: undefined,
+    });
+  });
+
+  it("handles a filter with only detonation Spectres and no modeled Bossing output", () => {
+    const mine = catalog.entries.find(e => e.name === "Skitter Mine")!;
+    const result = findBestLineups([mine], mine.spirit);
+    expect(result.overall).toMatchObject({ clearShare: 1, bossShare: undefined });
+    expect(result.overall?.lineup.output.boss.output).toBe(0);
   });
 });
