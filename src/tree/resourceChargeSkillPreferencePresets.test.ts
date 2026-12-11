@@ -1,5 +1,5 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { preCommon45SupportsFor } from "./commonSupportBatch.testHelpers";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { resourceChargeFixtures as fixtures, resourceChargeNativeObservations, resourceChargeSecondaryTimers } from "./resourceChargeSkills.fixtures";
 import { addSkillPresetPreferences, getSkillPreferencePreset } from "./skillPreferencePresets";
@@ -203,7 +203,7 @@ describe("fourteen resource and charge focuses", () => {
   });
 
   it("matches the independent real-tree resource inventory without counting combined charge duration three times as wording coverage", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json","utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(resourceIds.map(id => [id,0]));
     const wordings = new Set<string>(); let occurrences = 0;
     for (const n of Object.values(graph.nodes).filter(n => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) for (const text of n.stats) {

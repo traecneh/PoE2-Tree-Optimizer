@@ -1,6 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { resolveClassStartOptionFromPobMetadata, type ClassStartOption } from "../tree/classStartAliases";
 import { importBuildGoalsFromPobCode } from "../tree/pobBuildImport";
+import { passiveOverridesFor, withPassiveOverrides } from "../tree/passiveOverrides";
 import type { TreeGraph } from "../tree/types";
 import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
@@ -54,18 +55,20 @@ export function usePobImportWorkflow({
       const pathStartResolution = resolveClassStartOptionFromPobMetadata(classStartOptions, {
         className: result.className,
         ascendClassName: result.ascendClassName,
+        treeVersion: result.treeVersion,
         allocatedNodeIds: result.allocatedNodeIds,
       });
       const nextClassStartOption = pathStartResolution.kind === "matched" ? pathStartResolution.option : selectedClassStartOption;
+      const importGraph = withPassiveOverrides(graph, passiveOverridesFor(graph, nextClassStartOption));
       const importedAscendancyNodeIds = sanitizeAscendancyAllocationNodeIds(
         result.ascendancyNodeIds,
-        graph,
+        importGraph,
         nextClassStartOption?.ascendancy,
       );
       const importedWeaponSetAllocationNodeIds = sanitizeWeaponSetAllocations({
         1: result.weaponSet1NodeIds,
         2: result.weaponSet2NodeIds,
-      }, graph);
+      }, importGraph);
 
       clearOptimizedRouteState();
       if (pathStartResolution.kind === "matched") {
@@ -75,11 +78,11 @@ export function usePobImportWorkflow({
         setTravelAttributes?.((current) => normalizeTravelAttributes({
           ...current,
           nodeOverrides: { ...current?.nodeOverrides, ...result.travelAttributes?.nodeOverrides },
-        }, graph));
+        }, importGraph));
       }
       setAscendancyAllocationNodeIds(importedAscendancyNodeIds);
       setWeaponSetAllocationNodeIds(importedWeaponSetAllocationNodeIds);
-      setWeaponSetAttachmentNodeIds?.(deriveWeaponAttachments(graph, result.allocatedNodeIds, importedWeaponSetAllocationNodeIds, nextClassStartOption?.nodeId));
+      setWeaponSetAttachmentNodeIds?.(deriveWeaponAttachments(importGraph, result.allocatedNodeIds, importedWeaponSetAllocationNodeIds, nextClassStartOption?.nodeId));
       setBuildGoalNodeIds((current) => mergeNodeIds(current, importedGoalNodeIds));
       setPobImportStatus({
         kind: "success",
@@ -92,7 +95,7 @@ export function usePobImportWorkflow({
         missingNodeCount: result.missingNodeIds.length,
         pathStart: pobPathStartStatus(pathStartResolution),
         details: buildPobImportReportDetails(result, {
-          graph,
+          graph: importGraph,
           importedGoalNodeIds,
           alreadySelectedGoalNodeIds: result.goalNodeIds.filter((nodeId) => currentGoalNodeIds.has(nodeId)),
           selectedAscendancyNodeIds: importedAscendancyNodeIds,

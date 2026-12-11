@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const modifiers = [["companionDamage", "deal", "Damage", 10], ["companionLife", "have", "maximum Life", 10],
@@ -99,7 +99,7 @@ describe("Companion-specific preferences", () => {
     }
   });
   it("matches the reviewed inventory without triple-counting all-elemental wording coverage or admitting conditionals", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(ids.map((id) => [id, 0]));
     let occurrences = 0, affectedNodes = 0;
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) {

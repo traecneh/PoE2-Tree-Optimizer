@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const elemental = ["totemFireResistance", "totemColdResistance", "totemLightningResistance"] as const;
@@ -85,7 +85,7 @@ describe("Totem coverage, defence and recovery preferences", () => {
     }
   });
   it("recognizes 13 actual occurrences once for coverage, despite elemental stat fan-out", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(ids.map((id) => [id, 0]));
     let occurrences = 0; const lines = new Set<string>();
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) for (const line of n.stats) {

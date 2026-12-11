@@ -17,6 +17,9 @@
       ]
     },
     { "name": "Ascendancy", "columns": ["Id", "Name", "Disabled"] },
+    { "name": "Characters", "columns": ["Id", "Name"] },
+    { "name": "ClassPassiveSkillOverrides", "columns": ["CharacterToOverrideFor", "SkillToOverride", "Override"] },
+    { "name": "AscendancyPassiveSkillOverrides", "columns": ["AscendancyToOverrideFor", "SkillToOverride", "Override"] },
     { "name": "SkillGems", "columns": ["BaseItemType", "GemEffects"] },
     { "name": "BaseItemTypes", "columns": ["Id", "Name"] },
     { "name": "GemEffects", "columns": ["Id", "Name", "GrantedEffect", "AdditionalGrantedEffects", "SupportText"] },

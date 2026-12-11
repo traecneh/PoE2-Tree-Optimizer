@@ -8,7 +8,7 @@ This is an experimental fan tool. It is not affiliated with or endorsed by Grind
 
 The repository includes preprocessed passive tree data and icon assets so the app can be deployed as a static GitHub Pages site. The source app is MIT licensed; Path of Exile 2 names, icons, passive tree data, and related game assets belong to Grinding Gear Games.
 
-Bundled tree data: **PoE2 0.5.5h** (Steam build **26744644**), refreshed from the local Steam installation on December 2, 2026. The graph and exported icons match 0.5.5f. See [the refresh notes](docs/research/2026-11-06-tree-data-refresh.md) for the extraction steps. Each deployment ships a tree snapshot.
+Bundled tree data: **PoE2 1.0.0** (Steam build **27308842**), extracted from the local Steam installation on December 11, 2026. Each deployment ships a tree snapshot.
 
 ## Local Setup
 
@@ -96,6 +96,34 @@ with diminishing returns. Viability gives 35 points to each scenario. All
 three scores share 15 points for mobility, 10 for survivability, and 5 for
 utility. Exact AI rotations, arena geometry, support gems, and enemy-specific
 defenses are outside this estimate.
+
+## Review a Steam patch
+
+Run `npm run review:tree` from this checkout. The command reads Steam app
+`2694490` and compares its installed build ID with the build bundled in this
+checkout. A matching or older build skips extraction. For a custom library,
+pass `-- --steam-root "D:\SteamLibrary"` after the command.
+
+Extraction requires Node.js 22 or later, Python with Pillow, and network access
+for the pinned extractor and its table schema. The game data comes from the
+installed Steam bundles. If an updated build has no readable patch tag in the
+executable, launch the game once so the command can identify it from a fresh
+client log.
+
+For a newer build, open the printed `review.md` in
+`var/tree-reviews/<version>-<build>-<run>/`. It summarizes changes to nodes,
+connections, groups, starts, and icons. Open `comparison.json` for exact
+before-and-after fields and icon hashes, and `validation-report.json` for graph
+validation. A fresh directory holds each run's candidate graph and assets.
+
+After approval, promote the reviewed graph and exported icon changes to
+`data/`, retaining viewer-specific icons. Update the bundled snapshot metadata
+in `src/atlas/treeSnapshots.ts`, the current patch in
+`src/atlas/atlasContent.ts`, and the version here. Review the coverage baseline
+and run `npm run validate:release` before deploying. The review command itself
+writes only to ignored staging and has no publish step. See [the extraction
+notes](docs/research/2026-11-06-tree-data-refresh.md) for the source tables and
+normalization details.
 
 ## Verification
 

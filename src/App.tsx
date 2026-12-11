@@ -55,6 +55,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     clearPobImportStatus,
   } = usePobImportState();
   const {
+    baseGraph,
     graph,
     graphLoadStatus,
     classStartOptions,
@@ -259,6 +260,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     clearBuildGoals,
     importPobBuildGoals,
   } = useBuildWorkflowActions({
+    pobImportGraph: baseGraph,
     graph,
     visibleGraph,
     classStartOptions,

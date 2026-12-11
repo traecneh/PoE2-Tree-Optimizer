@@ -1,3 +1,4 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { spellUtilityAreaIds } from "./spellUtilitySkills.fixtures";
 import { attackClosureIds, attackClosureAreaIds } from "./attackClosureSkills.fixtures";
 import { maceShieldIds } from "./maceShieldSkills.fixtures";
@@ -5,11 +6,10 @@ import { monkPrimaryIds } from "./monkPrimarySkills.fixtures";
 import { spearPrimaryIds, spearPrimaryAreaIds } from "./spearPrimarySkills.fixtures";
 import { bowPrimaryHitIds, bowPrimaryAreaDamageIds } from "./bowPrimarySkills.fixtures";
 import { quarterstaffPrimaryIds } from "./quarterstaffPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 import { remainingAttackIds, remainingAreaIds } from "./remainingAttackSkills.fixtures";
 import { ballistaIds } from "./ballistaSkills.fixtures";
 import { fireLightningAreaDamageIds } from "./fireLightningSkills.fixtures";
@@ -96,7 +96,7 @@ describe("generic area and attack-only critical damage preferences", () => {
     expect(skillPreferencePresets.filter((p) => p.suggestions.some((s) => s.id === "areaDamage")).map(p => p.id)).toEqual(["tornado-shot","arctic-howl"]);
   });
   it("covers 13 native occurrences and six wordings, retaining unrelated effects separately", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const totals = { areaDamage: 0, criticalDamageBonus: 0 };
     const wordings = new Set<string>();
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) {

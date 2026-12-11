@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceCatalog, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const modifiers = [
@@ -81,7 +81,7 @@ describe("elemental penetration and ailment preferences", () => {
     }
   });
   it("matches the 0.5.5f source counts and preserves real node penalties and excluded mechanics", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const main = Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery);
     for (const [id, , count] of [...modifiers, ...penetration]) {
       expect(main.filter((n) => Object.hasOwn(passivePreferenceValues(n), id)).length, id).toBe(count);

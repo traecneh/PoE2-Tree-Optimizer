@@ -6,6 +6,7 @@ import type {
   TreeNodeAscendancy,
   TreeNodeMasteryEffect,
   TreeNodeVisibility,
+  TreePassiveOverrides,
 } from "../tree/types";
 import { POE2_ORBIT_RADII } from "../tree/orbits";
 import { passiveIconAssetKey } from "../tree/passiveIconAssets";
@@ -41,6 +42,7 @@ export type ParsedPassiveSkillConnection = {
 };
 
 export type Poe2PassiveSkillRow = {
+  _index?: number;
   Id?: string;
   Name?: string;
   Icon_DDSFile?: string;
@@ -73,6 +75,18 @@ export type Poe2PassiveSkillRow = {
   VisibleForAscendancy?: number | string | null;
   MasteryGroup?: number | string | null;
   NodeFrameArt?: unknown;
+};
+
+export type Poe2ClassPassiveOverrideRow = {
+  CharacterToOverrideFor?: number;
+  SkillToOverride?: number;
+  Override?: number;
+};
+
+export type Poe2AscendancyPassiveOverrideRow = {
+  AscendancyToOverrideFor?: number;
+  SkillToOverride?: number;
+  Override?: number;
 };
 
 export type Poe2PassiveSkillMasteryGroupRow = {
@@ -196,6 +210,9 @@ export function normalizePoe2PassiveTreeData(input: {
   masteryGroups?: Poe2PassiveSkillMasteryGroupRow[];
   masteryEffects?: Poe2PassiveSkillMasteryEffectRow[];
   ascendancies?: Poe2AscendancyRow[];
+  characters?: { _index?: number; Name?: string }[];
+  classPassiveOverrides?: Poe2ClassPassiveOverrideRow[];
+  ascendancyPassiveOverrides?: Poe2AscendancyPassiveOverrideRow[];
   skillGems?: Poe2SkillGemRow[];
   baseItemTypes?: Poe2BaseItemTypeRow[];
   gemEffects?: Poe2GemEffectRow[];
@@ -232,6 +249,12 @@ export function normalizePoe2PassiveTreeData(input: {
   const nodes: TreeGraph["nodes"] = {};
   const groups: TreeGraph["groups"] = {};
   const edges: TreeEdge[] = [];
+  const nodeLocations = new Map<string, [ParsedPassiveSkillNode, ParsedPassiveSkillGroup]>();
+  const makeNode = (ref: ParsedPassiveSkillNode, group: ParsedPassiveSkillGroup, skill?: Poe2PassiveSkillRow) =>
+    normalizeNodeRef(ref, group, input.graph.orbits, rootNodeIds, skill, input.statFormatter,
+      masteryGroupsByIndex, masteryEffectsByIndex, ascendanciesByIndex, visibilityUnlocksByAscendancyIndex,
+      grantedEffectsBySkillGemIndex, activeSkillsByIndex, activeSkillsByGrantedEffectId, grantedEffectStatSetsByIndex,
+      input.grantedSkillStatFormatter ?? input.statFormatter);
 
   for (const group of input.graph.groups) {
     const treeGroup: TreeGroup = {
@@ -244,23 +267,8 @@ export function normalizePoe2PassiveTreeData(input: {
     for (const nodeRef of group.nodes) {
       const skill = skillsByGraphId.get(String(nodeRef.id));
       if (isRemovedIconOnlyPassive(skill)) continue;
-      const node = normalizeNodeRef(
-        nodeRef,
-        group,
-        input.graph.orbits,
-        rootNodeIds,
-        skill,
-        input.statFormatter,
-        masteryGroupsByIndex,
-        masteryEffectsByIndex,
-        ascendanciesByIndex,
-        visibilityUnlocksByAscendancyIndex,
-        grantedEffectsBySkillGemIndex,
-        activeSkillsByIndex,
-        activeSkillsByGrantedEffectId,
-        grantedEffectStatSetsByIndex,
-        input.grantedSkillStatFormatter ?? input.statFormatter,
-      );
+      const node = makeNode(nodeRef, group, skill);
+      nodeLocations.set(node.id, [nodeRef, group]);
       nodes[node.id] = node;
       for (const connection of nodeRef.connections) {
         edges.push({ from: node.id, to: String(connection.nodeId), connectionOrbit: connection.orbit });
@@ -270,6 +278,22 @@ export function normalizePoe2PassiveTreeData(input: {
 
   const normalizedEdges = dedupeEdges(edges);
   const filteredGraph = filterDisconnectedNonStartNodes(nodes, groups, normalizedEdges);
+  const passiveRows = indexRows(input.passiveSkills);
+  const characters = indexRows(input.characters ?? []);
+  function passiveOverrides(rows: { owner?: string; SkillToOverride?: number; Override?: number }[]) {
+    const overrides: TreePassiveOverrides = {};
+    for (const { owner, SkillToOverride, Override } of rows) {
+      const anchor = passiveRows.get(String(SkillToOverride))?.PassiveSkillGraphId;
+      const replacement = passiveRows.get(String(Override));
+      const replacementId = replacement?.PassiveSkillGraphId;
+      const anchorId = String(anchor);
+      const location = nodeLocations.get(anchorId);
+      if (!owner || !location || !filteredGraph.nodes[anchorId] || replacementId == null) continue;
+      const { name, stats, flags, art, masteryEffects } = makeNode(...location, replacement);
+      (overrides[owner] ??= {})[anchorId] = { passiveId: String(replacementId), name, stats, flags, art, masteryEffects };
+    }
+    return Object.keys(overrides).length ? overrides : undefined;
+  }
 
   return {
     schemaVersion: 1,
@@ -280,6 +304,12 @@ export function normalizePoe2PassiveTreeData(input: {
     groups: filteredGraph.groups,
     edges: filteredGraph.edges,
     classStarts: buildClassStarts(input.graph.rootNodeIds, skillsByGraphId),
+    classPassiveOverrides: passiveOverrides((input.classPassiveOverrides ?? []).map(row => ({
+      ...row, owner: characters.get(String(row.CharacterToOverrideFor))?.Name,
+    }))),
+    ascendancyPassiveOverrides: passiveOverrides((input.ascendancyPassiveOverrides ?? []).map(row => ({
+      ...row, owner: ascendanciesByIndex.get(String(row.AscendancyToOverrideFor))?.Id,
+    }))),
     bounds: computeBounds(Object.values(filteredGraph.nodes)),
   };
 }

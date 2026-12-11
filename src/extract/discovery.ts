@@ -37,7 +37,8 @@ export function discoverPoe2Install(options: InstallDiscoveryOptions = {}): Poe2
 
   const candidates = [
     process.env.POE2_INSTALL_PATH,
-    ...steamLibraryCandidates(options.steamRoots ?? defaultSteamRoots),
+    ...steamLibraryPaths(options.steamRoots ?? defaultSteamRoots)
+      .map((libraryPath) => join(libraryPath, "steamapps", "common", "Path of Exile 2")),
     ...(options.commonPaths ?? defaultCommonPaths),
   ].filter((path): path is string => Boolean(path));
 
@@ -62,7 +63,7 @@ function readInstall(installPath: string): Poe2Install | undefined {
   };
 }
 
-function steamLibraryCandidates(steamRoots: string[]): string[] {
+export function steamLibraryPaths(steamRoots: string[]): string[] {
   const candidates: string[] = [];
   for (const steamRoot of steamRoots) {
     const libraryFolders = join(steamRoot, "steamapps", "libraryfolders.vdf");
@@ -71,8 +72,7 @@ function steamLibraryCandidates(steamRoots: string[]): string[] {
     const text = readFileSync(libraryFolders, "utf8");
     const pathMatches = text.matchAll(/"path"\s+"([^"]+)"/g);
     for (const match of pathMatches) {
-      const libraryPath = match[1].replaceAll("\\\\", "\\");
-      candidates.push(join(libraryPath, "steamapps", "common", "Path of Exile 2"));
+      candidates.push(match[1].replaceAll("\\\\", "\\"));
     }
   }
   return candidates;

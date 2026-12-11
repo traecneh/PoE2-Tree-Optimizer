@@ -20,7 +20,9 @@ export function buildPassiveIconAssetManifest(
   publicIconBasePath = defaultPublicIconBasePath,
 ): PassiveIconAssetManifest {
   const uniqueIcons = new Map<string, string>();
-  for (const node of Object.values(graph.nodes)) {
+  const variants = [graph.classPassiveOverrides, graph.ascendancyPassiveOverrides]
+    .flatMap(overrides => Object.values(overrides ?? {}).flatMap(Object.values));
+  for (const node of [...Object.values(graph.nodes), ...variants]) {
     const icon = node.art?.icon;
     if (!icon) continue;
     const source = normalizePassiveIconPath(icon);

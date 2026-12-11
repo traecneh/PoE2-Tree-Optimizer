@@ -18,7 +18,7 @@ export function AtlasSearch({ onLocatePassive }: { onLocatePassive?: (id: string
     const pages = atlasPages.filter(page => term.split(/\s+/).every(word =>
       `${page.title} ${page.terms}`.toLowerCase().includes(word)));
     const passives = index ? searchPassiveTree(index, term)
-      .filter(({ node }) => !node.visibility && !node.flags.classStart)
+      .filter(({ node }) => !node.visibility && !node.flags.classStart && !node.ascendancy?.disabled)
       .map(({ node, matchedText }) => ({
         title: node.name || `Passive ${node.id}`,
         href: passiveHref(node.id),

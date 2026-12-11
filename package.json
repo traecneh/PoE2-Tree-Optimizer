@@ -28,6 +28,7 @@
     "extract:inventory": "tsx src/extract/cli.ts inventory",
     "extract:graph": "tsx src/extract/cli.ts graph",
     "extract:icons": "tsx src/extract/cli.ts icons",
+    "review:tree": "tsx src/extract/reviewSteamTree.ts",
     "prevalidate:graph": "node scripts/prepare-data.mjs --graph-only",
     "validate:graph": "tsx src/extract/cli.ts validate --graph public/tree-graph.json"
   },

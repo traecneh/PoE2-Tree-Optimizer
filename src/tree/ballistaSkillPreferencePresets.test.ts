@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { ballistaSkillFixtures as fixtures } from "./ballistaSkills.fixtures";
 import { addSkillPresetPreferences, getSkillPreferencePreset } from "./skillPreferencePresets";
@@ -122,7 +122,7 @@ describe("reviewed Ballista Totem focuses", () => {
   });
 
   it("scores real-tree Totem/placement nodes in separate categories", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     for (const id of ["10534", "16051", "24259", "33209", "33423", "65192"]) {
       const values = passivePreferenceValues(graph.nodes[id], { focusSkillId: "artillery-ballista" });
       expect(values.totemAttackSpeed).toBe(4);

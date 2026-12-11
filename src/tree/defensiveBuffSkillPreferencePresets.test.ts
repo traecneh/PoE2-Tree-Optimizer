@@ -1,5 +1,5 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { preCommon45SupportsFor } from "./commonSupportBatch.testHelpers";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { defensiveBuffFixtures as fixtures, defensiveBuffNativeObservations as native } from "./defensiveBuffSkills.fixtures";
 import { addSkillPresetPreferences, getSkillPreferencePreset, skillPreferencePresets } from "./skillPreferencePresets";
@@ -157,7 +157,7 @@ describe("twelve Banner and defensive/recovery focuses", () => {
   });
 
   it("matches only the reviewed complete Aura/Glory main-tree wordings", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json","utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const matches = new Set<string>();
     for (const n of Object.values(graph.nodes).filter(n => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) for (const text of n.stats) {
       const v = passivePreferenceValues(node(text),{ focusSkillId: "war-banner" });

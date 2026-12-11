@@ -1,3 +1,4 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { spellUtilityHitIds } from "./spellUtilitySkills.fixtures";
 import { attackClosureIds } from "./attackClosureSkills.fixtures";
 import { maceShieldIds } from "./maceShieldSkills.fixtures";
@@ -5,11 +6,10 @@ import { monkPrimaryIds } from "./monkPrimarySkills.fixtures";
 import { spearPrimaryIds } from "./spearPrimarySkills.fixtures";
 import { bowPrimaryHitIds } from "./bowPrimarySkills.fixtures";
 import { quarterstaffPrimaryIds } from "./quarterstaffPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 import { remainingAttackIds } from "./remainingAttackSkills.fixtures";
 import { fireLightningHitIds } from "./fireLightningSkills.fixtures";
 import { plantSpellIds } from "./plantSkills.fixtures";
@@ -103,7 +103,7 @@ describe("outgoing Blind and Hinder preferences", () => {
     }
   });
   it("covers all 21 game occurrences and thirteen wordings without conditional damage or immunity bonuses", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(ids.map((id) => [id, 0])), wordings = new Set<string>();
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) for (const stat of n.stats) {
       const attack = passivePreferenceValues(node(stat), { focusSkillId: "lightning-arrow" });

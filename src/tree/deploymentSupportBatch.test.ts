@@ -1,3 +1,4 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { readFileSync } from "node:fs";
 import { describe,expect,it } from "vitest";
 import { deploymentSupportFixtures as fixtures,deploymentNativeObservations,deployment45Ids,deployment45SupportIdsFor } from "./deploymentSupportBatch.fixtures";
@@ -90,7 +91,7 @@ describe("45 deployment and Combo support variants",()=>{
     expect(passivePreferenceValues(node("15% increased Crossbow Reload Speed","3% increased Attack Speed","3% increased Skill Speed"))).toEqual({crossbowReloadSpeed:15,attackSpeed:3,skillSpeed:3});
     for(const line of ["15% more Crossbow Reload Speed","15% increased Crossbow Reload Speed if you've Reloaded Recently","Minions have 15% increased Crossbow Reload Speed","15% chance to Reload instantly","15% increased Reload Speed","15% increased Crossbow Reload Speed for Minions","Infinity% increased Crossbow Reload Speed", "9".repeat(400)+"% increased Crossbow Reload Speed"])
       expect(passivePreferenceValues(node(line))).not.toHaveProperty("crossbowReloadSpeed");
-    const graph=JSON.parse(readFileSync(new URL("../../public/tree-graph.json",import.meta.url),"utf8")) as TreeGraph;
+    const graph=readReviewedPassiveTree();
     const lines=Object.values(graph.nodes).filter(n=>!n.flags.ascendancy&&!n.flags.classStart&&!n.flags.mastery).flatMap(n=>(n.stats??[]).filter(s=>/^\d+% increased Crossbow Reload Speed$/.test(s)));
     expect(lines.filter(s=>s==="15% increased Crossbow Reload Speed")).toHaveLength(6);
     expect(lines.filter(s=>s==="40% increased Crossbow Reload Speed")).toHaveLength(1);

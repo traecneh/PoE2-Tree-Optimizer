@@ -1,4 +1,6 @@
 import { decompressSync, strFromU8 } from "fflate";
+import { buildClassStartOptions, resolveClassStartOptionFromPobMetadata } from "./classStartAliases";
+import { passiveOverridesFor, withPassiveOverrides } from "./passiveOverrides";
 import { isAllocatableTreeEdge } from "./pathAllocation";
 import { normalizeTravelAttributes, type TravelAttribute, type TravelAttributeSettings } from "./travelAttributes";
 import type { NodeId, TreeGraph, TreeNode } from "./types";
@@ -7,6 +9,7 @@ export type PobBuildGoalImportResult = {
   activeSpecTitle?: string;
   className?: string;
   ascendClassName?: string;
+  treeVersion?: string;
   travelAttributes?: TravelAttributeSettings;
   allocatedNodeIds: NodeId[];
   weaponSetNodeIds: NodeId[];
@@ -51,12 +54,18 @@ export function decodePobBuildCode(code: string): string {
   }
 }
 
-export function importBuildGoalsFromPobXml(xmlText: string, graph: TreeGraph): PobBuildGoalImportResult {
+export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph): PobBuildGoalImportResult {
   const spec = findActiveTreeSpec(xmlText);
-  const metadata = findBuildMetadata(xmlText);
-  const rawAllocatedNodeIds = uniqueNodeIds(spec.getAttribute("nodes") ?? "");
-  const weaponSet1NodeIdSet = new Set(uniqueNodeIds(spec.getChildAttributes(/^WeaponSet1$/, "nodes").join(",")));
-  const weaponSet2NodeIdSet = new Set(uniqueNodeIds(spec.getChildAttributes(/^WeaponSet2$/, "nodes").join(",")));
+  const metadata = { ...findBuildMetadata(xmlText), treeVersion: meaningfulValue(spec.getAttribute("treeVersion")) };
+  const resolution = resolveClassStartOptionFromPobMetadata(buildClassStartOptions(baseGraph), metadata);
+  const overrides = passiveOverridesFor(baseGraph, resolution.kind === "matched" ? resolution.option : undefined);
+  const graph = withPassiveOverrides(baseGraph, overrides);
+  const anchorIds = new Map(Object.entries(overrides).map(([anchorId, variant]) => [variant.passiveId, anchorId]));
+  const resolveNodeId = (id: NodeId) => graph.nodes[id] ? id : anchorIds.get(id) ?? id;
+  const resolveNodeIds = (nodeText: string) => [...new Set(uniqueNodeIds(nodeText).map(resolveNodeId))];
+  const rawAllocatedNodeIds = resolveNodeIds(spec.getAttribute("nodes") ?? "");
+  const weaponSet1NodeIdSet = new Set(resolveNodeIds(spec.getChildAttributes(/^WeaponSet1$/, "nodes").join(",")));
+  const weaponSet2NodeIdSet = new Set(resolveNodeIds(spec.getChildAttributes(/^WeaponSet2$/, "nodes").join(",")));
   const weaponSetNodeIdSet = new Set([...weaponSet1NodeIdSet, ...weaponSet2NodeIdSet]);
   const weaponSet1NodeIds = rawAllocatedNodeIds.filter((nodeId) => weaponSet1NodeIdSet.has(nodeId));
   const weaponSet2NodeIds = rawAllocatedNodeIds.filter((nodeId) => weaponSet2NodeIdSet.has(nodeId));
@@ -96,9 +105,8 @@ export function importBuildGoalsFromPobXml(xmlText: string, graph: TreeGraph): P
 
   return {
     activeSpecTitle: spec.getAttribute("title") ?? undefined,
-    className: metadata.className,
-    ascendClassName: metadata.ascendClassName,
-    travelAttributes: readTravelAttributes(spec, graph),
+    ...metadata,
+    travelAttributes: readTravelAttributes(spec, graph, resolveNodeId),
     allocatedNodeIds,
     weaponSetNodeIds,
     weaponSet1NodeIds,
@@ -112,7 +120,7 @@ export function importBuildGoalsFromPobXml(xmlText: string, graph: TreeGraph): P
   };
 }
 
-function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph): TravelAttributeSettings | undefined {
+function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph, resolveNodeId: (id: NodeId) => NodeId): TravelAttributeSettings | undefined {
   const nodeOverrides: Record<string, TravelAttribute> = {};
   const attributeKeys = [["strNodes", "strength"], ["dexNodes", "dexterity"], ["intNodes", "intelligence"]] as const;
   // Mirror PoB's per-record Strength/Dexterity/Intelligence application order.
@@ -120,7 +128,7 @@ function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph): TravelAtt
     for (const [key, attribute] of attributeKeys) {
       for (const token of (record.get(key) ?? "").split(",")) {
         const nodeId = token.trim();
-        if (/^\d+$/.test(nodeId)) nodeOverrides[nodeId] = attribute;
+        if (/^\d+$/.test(nodeId)) nodeOverrides[resolveNodeId(nodeId)] = attribute;
       }
     }
   }

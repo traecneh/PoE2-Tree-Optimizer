@@ -17,6 +17,7 @@ import { emptyWeaponSetAllocations, type AllocationMode, type WeaponSetAllocatio
 
 type UseBuildWorkflowActionsOptions = {
   graph: TreeGraph;
+  pobImportGraph?: TreeGraph;
   visibleGraph: TreeGraph;
   classStartOptions: ClassStartOption[];
   selectedClassStartOption: ClassStartOption | undefined;
@@ -64,6 +65,7 @@ type UseBuildWorkflowActionsOptions = {
 
 export function useBuildWorkflowActions({
   graph,
+  pobImportGraph = graph,
   visibleGraph,
   classStartOptions,
   selectedClassStartOption,
@@ -187,7 +189,7 @@ export function useBuildWorkflowActions({
   });
 
   const { importPobBuildGoals } = usePobImportWorkflow({
-    graph,
+    graph: pobImportGraph,
     classStartOptions,
     selectedClassStartOption,
     buildGoalNodeIds,

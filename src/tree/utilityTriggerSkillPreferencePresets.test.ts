@@ -1,5 +1,5 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { preCommon45SupportsFor } from "./commonSupportBatch.testHelpers";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { utilityTriggerFixtures as fixtures, utilityTriggerNativeObservations, utilityTriggerSecondaryObservations, utilityTriggerRecipientFixtures } from "./utilityTriggerSkills.fixtures";
 import { addSkillPresetPreferences, getSkillPreferencePreset, resolveSkillPreferencePreset } from "./skillPreferencePresets";
@@ -174,7 +174,7 @@ describe("final fourteen positive-tier utility and trigger focuses", () => {
   });
 
   it("recognizes only the eleven new unconditional main-tree wordings", () => {
-    const graph = JSON.parse(readFileSync(new URL("../../data/tree-graph.json",import.meta.url),"utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const count = { metaEnergyGain: 0,minionRevivalSpeed: 0,spellDamage: 0 }, wording = new Set<string>();
     for (const n of Object.values(graph.nodes)) if (!n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery) for (const line of n.stats) {
       const values = passivePreferenceValues(node(line),{ focusSkillId: "cast-on-critical",socketedProxySkillId: "fireball" });

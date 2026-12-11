@@ -45,6 +45,7 @@ export function isTreeNodeVisible(
     allocatedAscendancyNodeIds: ReadonlySet<string>;
   },
 ): boolean {
+  if (node.ascendancy?.disabled) return false;
   const visibility = node.visibility;
   if (!visibility) return true;
   if (state.selectedAscendancyId !== visibility.requiredAscendancy.id) return false;

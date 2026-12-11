@@ -10,6 +10,24 @@ describe("PoB build import", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each(["Duelist", "Shadow"])("imports %s passive variants at their physical node IDs", (className) => {
+    const root = className === "Duelist" ? "DUELIST" : "SIX";
+    const graph = { ...fixtureGraph(), gameVersion: "1.0.0", classStarts: { [root]: "100" },
+      classPassiveOverrides: { [className]: {
+        "101": { passiveId: "991", name: "Class Notable", stats: ["8% increased Attack Damage"], flags: { notable: true } },
+      } },
+    };
+    const result = importBuildGoalsFromPobXml(`
+      <PathOfBuilding2>
+        <Build className="${className}" />
+        <Tree><Spec treeVersion="1_0" nodes="100,991,101" /></Tree>
+      </PathOfBuilding2>
+    `, graph);
+    expect(result).toMatchObject({ className, treeVersion: "1_0", allocatedNodeIds: ["100", "101"],
+      goalNodeIds: ["101"], missingNodeIds: [], pobBasePassivePointCount: 1,
+    });
+  });
+
   it("decodes a PoB build code and extracts eligible goals from the active tree spec", () => {
     const code = encodePobXml(`
       <PathOfBuilding2>

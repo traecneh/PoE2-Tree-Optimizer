@@ -16,6 +16,7 @@ export type ClassStartOption = {
 export type PobClassStartMetadata = {
   className?: string;
   ascendClassName?: string;
+  treeVersion?: string;
   allocatedNodeIds?: NodeId[];
 };
 
@@ -36,10 +37,18 @@ const poe2ClassStartAliases: Array<Omit<ClassStartOption, "nodeId" | "ascendancy
   { id: "druid", label: "Druid", className: "Druid", rootClassId: "TEMPLAR" },
 ];
 
+function classAliasesForGraph(graph: TreeGraph) {
+  return /^[1-9]\d*\./.test(graph.gameVersion) ? [
+    ...poe2ClassStartAliases,
+    { id: "duelist", label: "Duelist", className: "Duelist", rootClassId: "DUELIST" },
+    { id: "shadow", label: "Shadow", className: "Shadow", rootClassId: "SIX" },
+  ] : poe2ClassStartAliases;
+}
+
 // Keep source IDs/class keys intact; only main-root display names are replaced.
 export function withClassStartDisplayNames(graph: TreeGraph): TreeGraph {
   const namesByNodeId = new Map<NodeId, string[]>();
-  for (const alias of poe2ClassStartAliases) {
+  for (const alias of classAliasesForGraph(graph)) {
     const nodeId = graph.classStarts[alias.rootClassId];
     if (!nodeId) continue;
     const node = graph.nodes[nodeId];
@@ -56,7 +65,7 @@ export function withClassStartDisplayNames(graph: TreeGraph): TreeGraph {
 }
 
 export function buildClassStartOptions(graph: TreeGraph): ClassStartOption[] {
-  const aliasOptions = poe2ClassStartAliases.flatMap((alias) => {
+  const aliasOptions = classAliasesForGraph(graph).flatMap((alias) => {
     const nodeId = graph.classStarts[alias.rootClassId];
     if (!nodeId || !graph.nodes[nodeId]) return [];
 
@@ -88,11 +97,15 @@ export function resolveClassStartOptionFromPobMetadata(
   options: ClassStartOption[],
   metadata: PobClassStartMetadata,
 ): PobClassStartResolution {
-  const className = normalizePobClassName(metadata.className);
+  const className = normalizePobName(metadata.className);
   const ascendClassName = normalizePobName(metadata.ascendClassName);
 
   if (className) {
-    const classOptions = options.filter((option) => normalizePobClassName(option.className) === className);
+    const exact = options.filter(option => normalizePobName(option.className) === className);
+    const legacyName = normalizePobClassName(className);
+    const legacyTree = /^0[._]/.test(metadata.treeVersion ?? "");
+    const classOptions = exact.length && !legacyTree ? exact
+      : options.filter(option => normalizePobName(option.className) === legacyName);
     if (classOptions.length === 0) {
       return {
         kind: "not-found",
@@ -146,7 +159,7 @@ function resolveClassStartOptionFromAllocatedNodeIds(
   const classNames = new Map<string, ClassStartOption[]>();
   for (const nodeOptions of candidateGroups) {
     for (const option of nodeOptions) {
-      const key = normalizePobClassName(option.className);
+      const key = normalizePobName(option.className);
       const existing = classNames.get(key);
       if (existing) existing.push(option);
       else classNames.set(key, [option]);

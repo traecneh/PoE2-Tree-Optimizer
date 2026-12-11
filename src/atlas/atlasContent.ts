@@ -1,4 +1,5 @@
 import { publicAssetPath } from "../tree/publicAssetPaths";
+import { indexedTreeSnapshots } from "./treeSnapshots";
 
 export type AtlasTreeSummary = {
   gameVersion: string;
@@ -16,8 +17,8 @@ export type AtlasTreeSummary = {
 declare const __ATLAS_TREE_SUMMARY__: AtlasTreeSummary;
 
 export const treeSummary = __ATLAS_TREE_SUMMARY__;
-// Latest published game patch: https://www.pathofexile.com/forum/view-thread/4016665
-export const gameVersion = "0.5.5h";
+// Latest published game patch: https://pathofexile2.com/community/post/683
+export const gameVersion = "1.0.0";
 export const overviewHref = publicAssetPath("");
 export const optimizerHref = publicAssetPath("skill-tree/");
 export const monstersHref = publicAssetPath("monsters/");
@@ -38,40 +39,6 @@ export const resources = [
   { id: "developer", title: "Grinding Gear Games", description: "The studio behind Path of Exile 2.", href: "https://www.grindinggear.com/" },
   { id: "discord", title: "Community Discord", description: "Player-run server for Path of Exile 1 and 2, with build help and group finding.", href: "https://discord.com/invite/pathofexile" },
 ] as const;
-
-type IndexedTreeSnapshot = {
-  version: string;
-  extractedAt: string;
-  steamBuild?: number;
-  gameUpdated?: string;
-  patchNotes?: string;
-  changes?: string;
-};
-
-// See docs/research/2026-11-06-tree-data-refresh.md for the snapshot comparison.
-const indexedTreeSnapshots: readonly IndexedTreeSnapshot[] = [
-  {
-    version: "0.5.5h",
-    extractedAt: "2026-12-03T04:50:47.201Z",
-    steamBuild: 26744644,
-    gameUpdated: "2026-11-18",
-    patchNotes: "https://www.pathofexile.com/forum/view-thread/4016665",
-    changes: "Tree and icons match 0.5.5f",
-  },
-  {
-    version: "0.5.5f",
-    extractedAt: "2026-11-07T03:20:21.651Z",
-    steamBuild: 26476662,
-    gameUpdated: "2026-11-06",
-    patchNotes: "https://www.pathofexile.com/forum/view-thread/4012719",
-    changes: "42 nodes added · 52 connections added · 6 removed",
-  },
-  {
-    version: "0.5.0",
-    extractedAt: "2026-05-29T19:19:37.745Z",
-    changes: "Baseline indexed",
-  },
-];
 
 export const atlasTreeSnapshots = [
   {

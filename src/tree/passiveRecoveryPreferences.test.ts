@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { remainingCooldownIds } from "./remainingAttackSkills.fixtures";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode, type PassivePreferenceId } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const cases = [
@@ -106,7 +106,7 @@ describe("unconditional recovery and threshold preferences", () => {
     }
   });
   it("recognizes the reviewed 0.5.5f batch without broadening into conditional recovery", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(cases.map(([id]) => [id, 0]));
     const ids = new Set<string>();
     for (const passive of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) {

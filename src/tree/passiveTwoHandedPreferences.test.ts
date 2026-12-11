@@ -1,11 +1,11 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { monkPrimaryIds, monkPrimaryAccuracyIds } from "./monkPrimarySkills.fixtures";
 import { bowPrimaryHitIds } from "./bowPrimarySkills.fixtures";
 import { quarterstaffPrimaryIds } from "./quarterstaffPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 import { remainingCrossbowIds } from "./remainingAttackSkills.fixtures";
 import { ballistaIds } from "./ballistaSkills.fixtures";
 import { plantBowHitIds } from "./plantBowSkills.fixtures";
@@ -89,7 +89,7 @@ describe("reviewed two-handed passive preferences", () => {
       { focusSkillId: "ice-strike", supportGemIds: ["controlled-destruction"] })).toEqual({ attackDamage: 10, accuracy: 16 });
   });
   it("covers seventeen native occurrences and four wordings, preserving penalties and not counting both handedness lines", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const wordings = new Set<string>();
     let occurrences = 0;
     for (const [id, wording, , allowed, expected] of cases) {

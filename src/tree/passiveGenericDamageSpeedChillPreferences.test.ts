@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const forms = [["genericDamage", "Damage", 10], ["skillSpeed", "Skill Speed", 3], ["chillMagnitude", "Magnitude of Chill you inflict", 10]] as const;
@@ -72,7 +72,7 @@ describe("unconditional generic Damage, Skill Speed and Chill Magnitude", () => 
     }
   });
   it("recognizes all 53 native occurrences, including six penalties, and leaves mixed-node effects separate", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(ids.map((id) => [id, 0])), negative = Object.fromEntries(ids.map((id) => [id, 0]));
     const wordings = new Set<string>();
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) for (const line of n.stats) {

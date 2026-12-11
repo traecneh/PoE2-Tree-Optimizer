@@ -41,6 +41,22 @@ describe("main class-start display names", () => {
 });
 
 describe("buildClassStartOptions", () => {
+  it("distinguishes 1.0 Duelist and Shadow from their shared starts and preserves legacy PoB aliases", () => {
+    const graph = { ...fixtureGraph({ DUELIST: "d", SIX: "s" }), gameVersion: "1.0.0" };
+    const options = buildClassStartOptions(graph);
+
+    expect(withClassStartDisplayNames(graph).nodes.d.name).toBe("Mercenary / Duelist");
+    expect(withClassStartDisplayNames(graph).nodes.s.name).toBe("Monk / Shadow");
+    expect(resolveClassStartOptionFromPobMetadata(options, { className: "Duelist", treeVersion: "1_0" }))
+      .toMatchObject({ kind: "matched", option: { id: "duelist", nodeId: "d" } });
+    expect(resolveClassStartOptionFromPobMetadata(options, { className: "Shadow" }))
+      .toMatchObject({ kind: "matched", option: { id: "shadow", nodeId: "s" } });
+    expect(resolveClassStartOptionFromPobMetadata(options, { className: "Duelist", treeVersion: "0_5" }))
+      .toMatchObject({ kind: "matched", option: { id: "mercenary", nodeId: "d" } });
+    expect(resolveClassStartOptionFromPobMetadata(options, { allocatedNodeIds: ["d"] }))
+      .toMatchObject({ kind: "ambiguous", labels: ["Mercenary", "Duelist"] });
+  });
+
   it("exposes current PoE2 classes while sharing the six physical graph roots", () => {
     const graph = fixtureGraph({
       WITCH: "witch_start",

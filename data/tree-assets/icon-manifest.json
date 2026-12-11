@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-07T02:56:20.459Z",
-  "totalIcons": 524,
+  "generatedAt": "2026-12-11T12:06:58.152Z",
+  "totalIcons": 618,
   "icons": [
     {
       "source": "Art/2DArt/SkillIcons/ExplosiveGrenade.dds",
@@ -28,11 +28,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-accuracystr.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaBreachFlameDoubles.dds",
-      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulabreachflamedoubles",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulabreachflamedoubles.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaBreachWalk.dds",
       "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulabreachwalk",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulabreachwalk.png"
@@ -48,19 +43,9 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamage.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaExtraChaosDamageBlue.dds",
-      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamageblue",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamageblue.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaExtraChaosDamagePerDarkness.dds",
       "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamageperdarkness",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamageperdarkness.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaExtraChaosDamageRed.dds",
-      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamagered",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaextrachaosdamagered.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaExtraChaosResistance.dds",
@@ -71,6 +56,11 @@
       "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaFlameSelector.dds",
       "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaflameselector",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaflameselector.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaManaLeechEnergyShield.dds",
+      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulamanaleechenergyshield",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulamanaleechenergyshield.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaManaLeechInstant.dds",
@@ -93,9 +83,9 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaspecialnode.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaUnravelling.dds",
-      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaunravelling",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaunravelling.png"
+      "source": "Art/2DArt/SkillIcons/passives/AcolyteofChayula/AcolyteOfChayulaUnravellingUnallocated.dds",
+      "assetKey": "art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaunravellingunallocated",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-acolyteofchayula-acolyteofchayulaunravellingunallocated.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Amazon/AmazonConsumeFrenzyChargeGainElementalInstillation.dds",
@@ -153,6 +143,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-annihilation.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/ArcaneArcheryKeystone.dds",
+      "assetKey": "art-2dart-skillicons-passives-arcanearcherykeystone",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-arcanearcherykeystone.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/ArchonGeneric.dds",
       "assetKey": "art-2dart-skillicons-passives-archongeneric",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-archongeneric.png"
@@ -176,6 +171,11 @@
       "source": "Art/2DArt/SkillIcons/passives/AreaDmgNode.dds",
       "assetKey": "art-2dart-skillicons-passives-areadmgnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-areadmgnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/AreaDmgNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-areadmgnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-areadmgnotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/areaofeffect.dds",
@@ -226,6 +226,51 @@
       "source": "Art/2DArt/SkillIcons/passives/AspectOfTheLynx.dds",
       "assetKey": "art-2dart-skillicons-passives-aspectofthelynx",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-aspectofthelynx.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinAssassinationContracts.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinassassinationcontracts",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinassassinationcontracts.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinBloodstalker.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinbloodstalker",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinbloodstalker.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinDarkHunter.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassindarkhunter",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassindarkhunter.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinIntoTheShadows.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinintotheshadows",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinintotheshadows.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinMarkedForDeath.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinmarkedfordeath",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinmarkedfordeath.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinSoulCollector.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinsoulcollector",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinsoulcollector.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinTheReaper.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassinthereaper",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassinthereaper.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Assassin/AssassinTheViper.dds",
+      "assetKey": "art-2dart-skillicons-passives-assassin-assassintheviper",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-assassin-assassintheviper.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/attackspeed.dds",
@@ -383,6 +428,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bannerresourceareanode.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/BattleRouse.dds",
+      "assetKey": "art-2dart-skillicons-passives-battlerouse",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-battlerouse.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/blankDex.dds",
       "assetKey": "art-2dart-skillicons-passives-blankdex",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-blankdex.png"
@@ -421,6 +471,11 @@
       "source": "Art/2DArt/SkillIcons/passives/Bloodmage/BloodMageDamageLeechedLife.dds",
       "assetKey": "art-2dart-skillicons-passives-bloodmage-bloodmagedamageleechedlife",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bloodmage-bloodmagedamageleechedlife.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Bloodmage/BloodMageExsanguinate.dds",
+      "assetKey": "art-2dart-skillicons-passives-bloodmage-bloodmageexsanguinate",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bloodmage-bloodmageexsanguinate.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Bloodmage/BloodMageGainLifeEnergyShield.dds",
@@ -468,6 +523,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bowdamage.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/bravado.dds",
+      "assetKey": "art-2dart-skillicons-passives-bravado",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bravado.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/BucklerNode1.dds",
       "assetKey": "art-2dart-skillicons-passives-bucklernode1",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bucklernode1.png"
@@ -478,9 +538,24 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bucklersnotable1.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/bulwark.dds",
+      "assetKey": "art-2dart-skillicons-passives-bulwark",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bulwark.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/BulwarkKeystone.dds",
       "assetKey": "art-2dart-skillicons-passives-bulwarkkeystone",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-bulwarkkeystone.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/BuriedBladesNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-buriedbladesnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-buriedbladesnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/BuriedBladesNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-buriedbladesnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-buriedbladesnotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/castspeed.dds",
@@ -496,11 +571,6 @@
       "source": "Art/2DArt/SkillIcons/passives/ChannellingAttacksNode.dds",
       "assetKey": "art-2dart-skillicons-passives-channellingattacksnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-channellingattacksnode.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/ChannellingAttacksNotable2.dds",
-      "assetKey": "art-2dart-skillicons-passives-channellingattacksnotable2",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-channellingattacksnotable2.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/ChannellingDamage.dds",
@@ -526,6 +596,11 @@
       "source": "Art/2DArt/SkillIcons/passives/ChaosDamagenode.dds",
       "assetKey": "art-2dart-skillicons-passives-chaosdamagenode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-chaosdamagenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/ChaosDamageOverTimeNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-chaosdamageovertimenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-chaosdamageovertimenotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/chargedex.dds",
@@ -633,14 +708,24 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-criticalstrikesnotable.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/CrossbowNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-crossbownode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-crossbownode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/CrossbowNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-crossbownotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-crossbownotable.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/CurseEffectNode.dds",
       "assetKey": "art-2dart-skillicons-passives-curseeffectnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-curseeffectnode.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/CursemitigationclusterNode.dds",
-      "assetKey": "art-2dart-skillicons-passives-cursemitigationclusternode",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-cursemitigationclusternode.png"
+      "source": "Art/2DArt/SkillIcons/passives/CurseEffectNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-curseeffectnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-curseeffectnotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/CursemitigationclusterNotable.dds",
@@ -673,29 +758,9 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-damagespells.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/damagestaff.dds",
-      "assetKey": "art-2dart-skillicons-passives-damagestaff",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-damagestaff.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/damagesword.dds",
       "assetKey": "art-2dart-skillicons-passives-damagesword",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-damagesword.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/DancewithDeathKeystone.dds",
-      "assetKey": "art-2dart-skillicons-passives-dancewithdeathkeystone",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dancewithdeathkeystone.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/DeadEye/DeadeyeDealMoreProjectileDamageClose.dds",
-      "assetKey": "art-2dart-skillicons-passives-deadeye-deadeyedealmoreprojectiledamageclose",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-deadeye-deadeyedealmoreprojectiledamageclose.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/DeadEye/DeadeyeDealMoreProjectileDamageFarAway.dds",
-      "assetKey": "art-2dart-skillicons-passives-deadeye-deadeyedealmoreprojectiledamagefaraway",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-deadeye-deadeyedealmoreprojectiledamagefaraway.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/DeadEye/DeadeyeFrenzyChargesGeneration.dds",
@@ -746,6 +811,96 @@
       "source": "Art/2DArt/SkillIcons/passives/deepwisdom.dds",
       "assetKey": "art-2dart-skillicons-passives-deepwisdom",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-deepwisdom.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityAttackAreaofEffectNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityattackareaofeffectnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityattackareaofeffectnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityAttackAreaofEffectNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityattackareaofeffectnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityattackareaofeffectnotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityAttackDamageNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityattackdamagenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityattackdamagenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityAttackDamageNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityattackdamagenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityattackdamagenotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityCriticalchanceNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritycriticalchancenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritycriticalchancenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDamagestaffNode1.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydamagestaffnode1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydamagestaffnode1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDamagestaffNode2.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydamagestaffnode2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydamagestaffnode2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDamagestaffNotable1.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydamagestaffnotable1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydamagestaffnotable1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDamagestaffNotable2.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydamagestaffnotable2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydamagestaffnotable2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDazeNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydazenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydazenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityDazeNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritydazenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritydazenotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityImpaleNode1.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityimpalenode1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityimpalenode1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityImpaleNode2.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityimpalenode2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityimpalenode2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityImpaleNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityimpalenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityimpalenotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexteritySpeedrecoveryNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityspeedrecoverynode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityspeedrecoverynode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexteritySpeedrecoveryNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexterityspeedrecoverynotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexterityspeedrecoverynotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityStealthNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritystealthnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritystealthnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/DexterityStealthNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-dexteritystealthnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-dexteritystealthnotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/DiscipleoftheDjinn/DjinnNode.dds",
@@ -938,6 +1093,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-energyshield.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/EnergyShieldManaThreshold.dds",
+      "assetKey": "art-2dart-skillicons-passives-energyshieldmanathreshold",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-energyshieldmanathreshold.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/EnergyShieldNode.dds",
       "assetKey": "art-2dart-skillicons-passives-energyshieldnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-energyshieldnode.png"
@@ -963,11 +1123,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-evade.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/EvasionAndBlindNotable.dds",
-      "assetKey": "art-2dart-skillicons-passives-evasionandblindnotable",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-evasionandblindnotable.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/EvasionandEnergyShieldNode.dds",
       "assetKey": "art-2dart-skillicons-passives-evasionandenergyshieldnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-evasionandenergyshieldnode.png"
@@ -981,6 +1136,16 @@
       "source": "Art/2DArt/SkillIcons/passives/executioner.dds",
       "assetKey": "art-2dart-skillicons-passives-executioner",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-executioner.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/FasterBleeding2.dds",
+      "assetKey": "art-2dart-skillicons-passives-fasterbleeding2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-fasterbleeding2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/fending.dds",
+      "assetKey": "art-2dart-skillicons-passives-fending",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-fending.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/finesse.dds",
@@ -1083,21 +1248,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-gemling-gemlinglevelallskillgems.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/Gemling/GemlingLevelDexSkillGems.dds",
-      "assetKey": "art-2dart-skillicons-passives-gemling-gemlingleveldexskillgems",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-gemling-gemlingleveldexskillgems.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/Gemling/GemlingLevelIntSkillGems.dds",
-      "assetKey": "art-2dart-skillicons-passives-gemling-gemlinglevelintskillgems",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-gemling-gemlinglevelintskillgems.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/Gemling/GemlingLevelStrSkillGems.dds",
-      "assetKey": "art-2dart-skillicons-passives-gemling-gemlinglevelstrskillgems",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-gemling-gemlinglevelstrskillgems.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/Gemling/GemlingMaxElementalResistanceSupportColour.dds",
       "assetKey": "art-2dart-skillicons-passives-gemling-gemlingmaxelementalresistancesupportcolour",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-gemling-gemlingmaxelementalresistancesupportcolour.png"
@@ -1131,6 +1281,16 @@
       "source": "Art/2DArt/SkillIcons/passives/GreenAttackSmallPassive.dds",
       "assetKey": "art-2dart-skillicons-passives-greenattacksmallpassive",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-greenattacksmallpassive.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/GrenadeNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-grenadenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-grenadenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/GrenadeNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-grenadenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-grenadenotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Harrier.dds",
@@ -1183,11 +1343,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-increasedattackdamagenotable.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/IncreasedChaosDamage.dds",
-      "assetKey": "art-2dart-skillicons-passives-increasedchaosdamage",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-increasedchaosdamage.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/IncreasedManaCostNotable.dds",
       "assetKey": "art-2dart-skillicons-passives-increasedmanacostnotable",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-increasedmanacostnotable.png"
@@ -1213,14 +1368,14 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-increasedrunspeeddex.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/Infernalist/ApocalypticVisions.dds",
+      "assetKey": "art-2dart-skillicons-passives-infernalist-apocalypticvisions",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-apocalypticvisions.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/Infernalist/Fireblood.dds",
       "assetKey": "art-2dart-skillicons-passives-infernalist-fireblood",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-fireblood.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/Infernalist/FuryManifest.dds",
-      "assetKey": "art-2dart-skillicons-passives-infernalist-furymanifest",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-furymanifest.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Infernalist/InfernalFamiliar.dds",
@@ -1241,11 +1396,6 @@
       "source": "Art/2DArt/SkillIcons/passives/Infernalist/InfernalistConvertLifeToSpirit.dds",
       "assetKey": "art-2dart-skillicons-passives-infernalist-infernalistconvertlifetospirit",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-infernalistconvertlifetospirit.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/Infernalist/InfernalistInfernalHeat.dds",
-      "assetKey": "art-2dart-skillicons-passives-infernalist-infernalistinfernalheat",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-infernalistinfernalheat.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Infernalist/InfernalistNode.dds",
@@ -1271,6 +1421,56 @@
       "source": "Art/2DArt/SkillIcons/passives/Infernalist/ScorchTheEarth.dds",
       "assetKey": "art-2dart-skillicons-passives-infernalist-scorchtheearth",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-scorchtheearth.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infernalist/ViolentEnds.dds",
+      "assetKey": "art-2dart-skillicons-passives-infernalist-violentends",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infernalist-violentends.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorExpertPlanning.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratorexpertplanning",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratorexpertplanning.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorLeaveNoTrace.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratorleavenotrace",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratorleavenotrace.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratornode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratornode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorPerfectCrime.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratorperfectcrime",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratorperfectcrime.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorStolenSight.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratorstolensight",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratorstolensight.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorTargetLabyrinth.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratortargetlabyrinth",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratortargetlabyrinth.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorTargetRunefatherForge.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratortargetrunefatherforge",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratortargetrunefatherforge.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorTargetThaumaturgeLaboratory.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratortargetthaumaturgelaboratory",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratortargetthaumaturgelaboratory.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Infiltrator/InflitratorUltimateHeist.dds",
+      "assetKey": "art-2dart-skillicons-passives-infiltrator-inflitratorultimateheist",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-infiltrator-inflitratorultimateheist.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Inquistitor/IncreasedElementalDamageAttackCasteSpeed.dds",
@@ -1393,14 +1593,74 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-keystonewhispersofdoom.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/knockback.dds",
-      "assetKey": "art-2dart-skillicons-passives-knockback",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knockback.png"
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightBannerBase.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightbannerbase",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightbannerbase.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightBlockGuardBuff.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightblockguardbuff",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightblockguardbuff.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightChariotCharge.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightchariotcharge",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightchariotcharge.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightChariotChargeMultichoice.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightchariotchargemultichoice",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightchariotchargemultichoice.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightHonourableCombatant.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knighthonourablecombatant",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knighthonourablecombatant.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightMasterNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightmasternode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightmasternode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightMaxHonourShrineBuff.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightmaxhonourshrinebuff",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightmaxhonourshrinebuff.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Knight/KnightSummonSquire.dds",
+      "assetKey": "art-2dart-skillicons-passives-knight-knightsummonsquire",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-knight-knightsummonsquire.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/legstrength.dds",
       "assetKey": "art-2dart-skillicons-passives-legstrength",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-legstrength.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/LethalAssault.dds",
+      "assetKey": "art-2dart-skillicons-passives-lethalassault",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lethalassault.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichAbyssalApparition.dds",
+      "assetKey": "art-2dart-skillicons-passives-lich-abyssallichabyssalapparition",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lich-abyssallichabyssalapparition.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichBoneGraft.dds",
+      "assetKey": "art-2dart-skillicons-passives-lich-abyssallichbonegraft",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lich-abyssallichbonegraft.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichBoneOffering.dds",
+      "assetKey": "art-2dart-skillicons-passives-lich-abyssallichboneoffering",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lich-abyssallichboneoffering.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/Lich/AbyssalLichNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-lich-abyssallichnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lich-abyssallichnode.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Lich/LichApplyAdditionalCurses.dds",
@@ -1458,6 +1718,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lifeandmana.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/LifeGainOnHitNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-lifegainonhitnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lifegainonhitnotable.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/lifeleech.dds",
       "assetKey": "art-2dart-skillicons-passives-lifeleech",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-lifeleech.png"
@@ -1471,6 +1736,21 @@
       "source": "Art/2DArt/SkillIcons/passives/LifeRecoupNode.dds",
       "assetKey": "art-2dart-skillicons-passives-liferecoupnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-liferecoupnode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/LifeRecoupNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-liferecoupnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-liferecoupnotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/LifeRegenerationLowlifeBonusNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-liferegenerationlowlifebonusnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-liferegenerationlowlifebonusnotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/LifeRegenStunProtectionNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-liferegenstunprotectionnode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-liferegenstunprotectionnode.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/liferegentoenergyshield.dds",
@@ -1573,6 +1853,146 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-martialartist-martialartistspectralbell.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBow.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbow",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsbow.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot1.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot2.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot3.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot3",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot3.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot4.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot4",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot4.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsCrossbow.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmscrossbow",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmscrossbow.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsCultureChoice.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsculturechoice",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsculturechoice.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsDagger.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsdagger",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsdagger.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsDefence.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsdefence",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsdefence.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsKarui.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmskarui",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmskarui.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMace.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmace",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmace.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMaraketh.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmaraketh",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmaraketh.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind1.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind2.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind3.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind3",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind3.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind4.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind4",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind4.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsQuarterstaff.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsquarterstaff",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsquarterstaff.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade1.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsredblade1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade2.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade2",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsredblade2.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade3.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade3",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsredblade3.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade4.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade4",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsredblade4.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsSpear.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsspear",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsspear.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsSword.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmssword",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmssword.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsUpbringingMainChoice.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsupbringingmainchoice",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsupbringingmainchoice.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsVaal.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsvaal",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmsvaal.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsWarbandChoice.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmswarbandchoice",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-masteratarmswarbandchoice.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/WeaponMasterMandatory.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-weaponmastermandatory",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-weaponmastermandatory.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/MasterAtArms/WeaponMasterNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-masteratarms-weaponmasternode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteratarms-weaponmasternode.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/MasteryBlank.dds",
       "assetKey": "art-2dart-skillicons-passives-masteryblank",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-masteryblank.png"
@@ -1586,11 +2006,6 @@
       "source": "Art/2DArt/SkillIcons/passives/Meleerange.dds",
       "assetKey": "art-2dart-skillicons-passives-meleerange",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-meleerange.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/MineAreaOfEffectNode.dds",
-      "assetKey": "art-2dart-skillicons-passives-mineareaofeffectnode",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-mineareaofeffectnode.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/MineManaReservationNotable.dds",
@@ -1763,31 +2178,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoction.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderBrewConcoctionBleed.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionbleed",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionbleed.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderBrewConcoctionCold.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctioncold",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctioncold.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderBrewConcoctionFire.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionfire",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionfire.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderBrewConcoctionLightning.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionlightning",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionlightning.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderBrewConcoctionPoison.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionpoison",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderbrewconcoctionpoison.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderCannotBeSlowed.dds",
       "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfindercannotbeslowed",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfindercannotbeslowed.png"
@@ -1823,16 +2213,6 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfindernode.png"
     },
     {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderPathoftheSorceress.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderpathofthesorceress",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderpathofthesorceress.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderPathoftheWarrior.dds",
-      "assetKey": "art-2dart-skillicons-passives-pathfinder-pathfinderpathofthewarrior",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-pathfinder-pathfinderpathofthewarrior.png"
-    },
-    {
       "source": "Art/2DArt/SkillIcons/passives/PhysicalDamageChaosNode.dds",
       "assetKey": "art-2dart-skillicons-passives-physicaldamagechaosnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-physicaldamagechaosnode.png"
@@ -1851,6 +2231,16 @@
       "source": "Art/2DArt/SkillIcons/passives/PhysicalDamageOverTimeNotable.dds",
       "assetKey": "art-2dart-skillicons-passives-physicaldamageovertimenotable",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-physicaldamageovertimenotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/PlantPassiveNode1.dds",
+      "assetKey": "art-2dart-skillicons-passives-plantpassivenode1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-plantpassivenode1.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/PlantPassiveNotable1.dds",
+      "assetKey": "art-2dart-skillicons-passives-plantpassivenotable1",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-plantpassivenotable1.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/plusattribute.dds",
@@ -1988,6 +2378,21 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-rangedtotemdamage.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/ReadyStanceNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-readystancenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-readystancenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/ReadyStanceNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-readystancenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-readystancenotable.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/recklessabandon.dds",
+      "assetKey": "art-2dart-skillicons-passives-recklessabandon",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-recklessabandon.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/ReducedSkillEffectDurationNode.dds",
       "assetKey": "art-2dart-skillicons-passives-reducedskilleffectdurationnode",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-reducedskilleffectdurationnode.png"
@@ -2006,6 +2411,16 @@
       "source": "Art/2DArt/SkillIcons/passives/ResonanceKeystone.dds",
       "assetKey": "art-2dart-skillicons-passives-resonancekeystone",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-resonancekeystone.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/SandStanceNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-sandstancenode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-sandstancenode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/SandStanceNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-sandstancenotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-sandstancenotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Shaman/ShamanAdaptToElements.dds",
@@ -2273,9 +2688,24 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-stun2h.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/StunAvoidNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-stunavoidnotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-stunavoidnotable.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/stunstr.dds",
       "assetKey": "art-2dart-skillicons-passives-stunstr",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-stunstr.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/SwordparryNode.dds",
+      "assetKey": "art-2dart-skillicons-passives-swordparrynode",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-swordparrynode.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/SwordparryNotable.dds",
+      "assetKey": "art-2dart-skillicons-passives-swordparrynotable",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-swordparrynotable.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Tactician/TacticianAlliesGainAttack.dds",
@@ -2438,6 +2868,11 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-titan-titanyourhitscrushenemies.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/totemandbranddamage.dds",
+      "assetKey": "art-2dart-skillicons-passives-totemandbranddamage",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-totemandbranddamage.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/totemandbrandlife.dds",
       "assetKey": "art-2dart-skillicons-passives-totemandbrandlife",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-totemandbrandlife.png"
@@ -2463,9 +2898,19 @@
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-trapsmax.png"
     },
     {
+      "source": "Art/2DArt/SkillIcons/passives/TrarthanRebellionTechnique.dds",
+      "assetKey": "art-2dart-skillicons-passives-trarthanrebelliontechnique",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-trarthanrebelliontechnique.png"
+    },
+    {
       "source": "Art/2DArt/SkillIcons/passives/vaalpact.dds",
       "assetKey": "art-2dart-skillicons-passives-vaalpact",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-vaalpact.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/VampireKnightCompanionFlask.dds",
+      "assetKey": "art-2dart-skillicons-passives-vampireknightcompanionflask",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-vampireknightcompanionflask.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Warbringer/WarbringerBlockChance.dds",
@@ -2511,6 +2956,16 @@
       "source": "Art/2DArt/SkillIcons/passives/Warbringer/WarbringerWarcryExplodesCorpses.dds",
       "assetKey": "art-2dart-skillicons-passives-warbringer-warbringerwarcryexplodescorpses",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-warbringer-warbringerwarcryexplodescorpses.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/WarCryCooldown.dds",
+      "assetKey": "art-2dart-skillicons-passives-warcrycooldown",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-warcrycooldown.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/WarCryDuration.dds",
+      "assetKey": "art-2dart-skillicons-passives-warcryduration",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-warcryduration.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/WarCryEffect.dds",
@@ -2616,6 +3071,21 @@
       "source": "Art/2DArt/SkillIcons/passives/Witchhunter/WitchunterStrongerSpellAegis.dds",
       "assetKey": "art-2dart-skillicons-passives-witchhunter-witchunterstrongerspellaegis",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-witchhunter-witchunterstrongerspellaegis.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/passives/WitheringDisintegration.dds",
+      "assetKey": "art-2dart-skillicons-passives-witheringdisintegration",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-witheringdisintegration.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/RangerShearingBolts.dds",
+      "assetKey": "art-2dart-skillicons-rangershearingbolts",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-rangershearingbolts.png"
+    },
+    {
+      "source": "Art/2DArt/SkillIcons/Support/UpheavalSupport.dds",
+      "assetKey": "art-2dart-skillicons-support-upheavalsupport",
+      "publicPath": "/tree-assets/icons/art-2dart-skillicons-support-upheavalsupport.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/WitchBoneStorm.dds",

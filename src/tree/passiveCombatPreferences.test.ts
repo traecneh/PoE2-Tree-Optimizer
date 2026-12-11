@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const cases = [
@@ -76,7 +76,7 @@ describe("unconditional combat modifier preferences", () => {
     expect(passivePreferenceValues(passive, settings)).toEqual(passivePreferenceValues(passive));
   });
   it("matches the reviewed 0.5.5f main-tree batches including Frantic Reach and Careful Assassin penalties", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const counts = Object.fromEntries(cases.map(([id]) => [id, 0]));
     const ids = new Set<string>();
     for (const passive of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) {

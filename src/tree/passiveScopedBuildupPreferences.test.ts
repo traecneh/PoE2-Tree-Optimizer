@@ -1,13 +1,13 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { attackClosureStunIds } from "./attackClosureSkills.fixtures";
 import { maceShieldMeleeIds, maceShieldWeaponIds } from "./maceShieldSkills.fixtures";
 import { monkPrimaryIds, monkPrimaryMeleeIds, monkPrimaryColdIds } from "./monkPrimarySkills.fixtures";
 import { spearPrimaryMeleeIds } from "./spearPrimarySkills.fixtures";
 import { quarterstaffPrimaryIds, quarterstaffMeleeIds } from "./quarterstaffPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 import { remainingMeleeIds } from "./remainingAttackSkills.fixtures";
 import { macePrimaryIds } from "./macePrimarySkills.fixtures";
 
@@ -86,7 +86,7 @@ describe("reviewed melee and weapon buildup preferences", () => {
     }
   });
   it("covers eleven native occurrences and eight wordings, preserving independent Daze, damage and attributes", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const wordings = new Set<string>();
     let occurrences = 0;
     for (const [id, wording, , allowed, expected] of cases) {

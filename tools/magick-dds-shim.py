@@ -1,11 +1,19 @@
 import io
 import os
 import sys
+from pathlib import Path
 
 from PIL import Image
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--batch":
+        source_dir, output_dir = map(Path, sys.argv[2:])
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for source in source_dir.glob("*.dds"):
+            save_png(source, output_dir / source.with_suffix(".png").name)
+        return 0
+
     output_path = find_output_path(sys.argv[1:])
     if output_path is None:
         print("magick DDS shim could not find an output path", file=sys.stderr)
@@ -16,15 +24,19 @@ def main() -> int:
         print("magick DDS shim received no DDS input", file=sys.stderr)
         return 1
 
-    image = Image.open(io.BytesIO(data))
-    if image.mode not in ("RGB", "RGBA"):
-        image = image.convert("RGBA")
-
     output_dir = os.path.dirname(output_path)
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
-    image.save(output_path, "PNG")
+    save_png(io.BytesIO(data), output_path)
     return 0
+
+
+def save_png(source, output_path) -> None:
+    with Image.open(source) as image:
+        if image.mode in ("RGB", "RGBA"):
+            image.save(output_path, "PNG")
+        else:
+            image.convert("RGBA").save(output_path, "PNG")
 
 
 def find_output_path(args: list[str]) -> str | None:

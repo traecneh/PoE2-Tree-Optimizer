@@ -1,5 +1,5 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { preCommon45SupportsFor } from "./commonSupportBatch.testHelpers";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { persistentOffenceFixtures as fixtures, persistentOffenceNativeObservations, mirageSocketFixtures } from "./persistentOffenceSkills.fixtures";
 import { addSkillPresetPreferences, getSkillPreferencePreset, resolveSkillPreferencePreset } from "./skillPreferencePresets";
@@ -186,7 +186,7 @@ describe("twelve persistent offence and Minion focuses", () => {
   });
 
   it("matches only reviewed real-tree Herald wordings", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json","utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const texts = [...new Set(Object.values(graph.nodes).filter(n => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery).flatMap(n => n.stats))];
     const matched = texts.filter(text => /herald/i.test(text) && Object.keys(passivePreferenceValues(node(text),{ focusSkillId: "herald-of-ice" })).length);
     expect(matched.sort()).toEqual(["Herald Skills deal 20% increased Damage","Herald Skills deal 30% increased Damage","Herald Skills have 25% increased Area of Effect",

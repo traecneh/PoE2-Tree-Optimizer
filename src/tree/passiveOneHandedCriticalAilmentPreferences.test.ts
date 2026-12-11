@@ -1,10 +1,10 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { attackClosureSpearIds } from "./attackClosureSkills.fixtures";
 import { spearPrimaryIds } from "./spearPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
 const focuses = ["lightning-spear", "explosive-spear", "rake", ...spearPrimaryIds, ...attackClosureSpearIds];
@@ -81,7 +81,7 @@ describe("reviewed one-handed critical and ailment preferences", () => {
       { focusSkillId: "lightning-spear", supportGemIds: ["controlled-destruction"] })).toEqual({ criticalChance: 10, criticalDamageBonus: 10, ailmentChance: 10 });
   });
   it("covers all six source occurrences and four wordings, including Coated Arms without duplicate damage", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const wordings = new Set<string>();
     let occurrences = 0;
     for (const [id, wording, , , expected] of cases) {

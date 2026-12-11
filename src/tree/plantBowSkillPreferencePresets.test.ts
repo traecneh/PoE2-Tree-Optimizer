@@ -1,5 +1,5 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { preCommon45SupportsFor } from "./commonSupportBatch.testHelpers";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { plantBowSkillFixtures as fixtures, plantBowNativeFixture as native } from "./plantBowSkills.fixtures";
 import { plantBowSupportCompatibility } from "./plantBowSupports.fixtures";
@@ -79,7 +79,7 @@ describe("reviewed Plant bow skill focuses", () => {
       expect(passivePreferenceValues(node(line), context), line).toEqual({});
     const minion = node("Minions deal 100% increased Damage");
     expect(scorePassiveNode(minion, [{ id: "plantDamage", weight: 3 }, { id: "attackDamage", weight: 3 }], context)).toBe(0);
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     expect(Object.values(graph.nodes).filter((n) => Object.hasOwn(passivePreferenceValues(n, context), "plantDamage")).map((n) => n.id).sort()).toEqual([...plantDamageNodeIds].sort());
     expect(scorePassiveNode(node("12% increased Damage with Plant Skills"), [{ id: "plantDamage", weight: 3 }], context)).toBeCloseTo(3.6);
   });

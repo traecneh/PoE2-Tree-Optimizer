@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { describe, expect, it } from "vitest";
 import { plantSkillFixtures as fixtures, plantIds, plantDamageNodeIds, plantModifierProbes } from "./plantSkills.fixtures";
 import { plantBowIds } from "./plantBowSkills.fixtures";
@@ -97,7 +97,7 @@ describe("reviewed Plant spell and Pustule focuses", () => {
   });
 
   it("matches all eight real Plant-damage nodes while leaving complex Plant mechanics unscored", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     for (const focusSkillId of plantIds) {
       expect(Object.values(graph.nodes).filter((n) => Object.hasOwn(passivePreferenceValues(n, { focusSkillId }), "plantDamage")).map((n) => n.id).sort())
         .toEqual([...plantDamageNodeIds].sort());

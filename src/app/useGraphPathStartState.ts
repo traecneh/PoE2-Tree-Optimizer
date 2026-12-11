@@ -5,6 +5,7 @@ import {
 } from "../tree/classStartAliases";
 import { loadPublicTreeGraph } from "../tree/loadPublicTreeGraph";
 import { sampleGraph } from "../tree/sampleGraph";
+import { passiveOverridesFor, withPassiveOverrides } from "../tree/passiveOverrides";
 import type { TreeGraph } from "../tree/types";
 
 export type GraphLoadStatus = "loading" | "loaded" | "fallback";
@@ -19,14 +20,14 @@ export function useGraphPathStartState({
   loadGraph = loadPublicTreeGraph,
 }: UseGraphPathStartStateOptions = {}) {
   const [sourceGraph, setGraph] = useState<TreeGraph>(initialGraph);
-  const graph = useMemo(() => withClassStartDisplayNames(sourceGraph), [sourceGraph]);
+  const baseGraph = useMemo(() => withClassStartDisplayNames(sourceGraph), [sourceGraph]);
   const [graphLoadStatus, setGraphLoadStatus] = useState<GraphLoadStatus>("loading");
   const [selectedClassStartId, setSelectedClassStartId] = useState<string | undefined>();
   const [pathStartNodeId, setPathStartNodeId] = useState<string | undefined>();
 
   const classStartOptions = useMemo(
-    () => buildClassStartOptions(graph),
-    [graph],
+    () => buildClassStartOptions(baseGraph),
+    [baseGraph],
   );
   const selectedClassStartOption = useMemo(
     () => (selectedClassStartId
@@ -35,6 +36,9 @@ export function useGraphPathStartState({
     [classStartOptions, selectedClassStartId],
   );
   const selectedAscendancy = selectedClassStartOption?.ascendancy;
+  const graph = useMemo(() =>
+    withPassiveOverrides(baseGraph, passiveOverridesFor(baseGraph, selectedClassStartOption)),
+  [baseGraph, selectedClassStartOption]);
 
   useLayoutEffect(() => {
     const currentOption = selectedClassStartId
@@ -73,6 +77,7 @@ export function useGraphPathStartState({
   }, [initialGraph, loadGraph]);
 
   return {
+    baseGraph,
     graph,
     graphLoadStatus,
     classStartOptions,

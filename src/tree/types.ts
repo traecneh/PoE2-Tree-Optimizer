@@ -68,6 +68,12 @@ export type TreeEdge = {
   connectionOrbit?: number;
 };
 
+export type TreePassiveOverride = Pick<TreeNode, "name" | "stats" | "flags" | "art" | "masteryEffects"> & {
+  passiveId: NodeId;
+};
+
+export type TreePassiveOverrides = Record<string, Record<NodeId, TreePassiveOverride>>;
+
 export type TreeGraph = {
   schemaVersion: 1;
   gameVersion: string;
@@ -80,6 +86,8 @@ export type TreeGraph = {
   groups: Record<GroupId, TreeGroup>;
   edges: TreeEdge[];
   classStarts: Record<ClassId, NodeId>;
+  classPassiveOverrides?: TreePassiveOverrides;
+  ascendancyPassiveOverrides?: TreePassiveOverrides;
   bounds: {
     minX: number;
     maxX: number;

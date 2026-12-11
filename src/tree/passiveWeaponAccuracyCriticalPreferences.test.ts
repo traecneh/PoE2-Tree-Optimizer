@@ -1,13 +1,13 @@
+import { readReviewedPassiveTree } from "./fixtures/readReviewedPassiveTree";
 import { attackClosureSpearIds } from "./attackClosureSkills.fixtures";
 import { monkPrimaryIds, monkPrimaryAlwaysHitIds } from "./monkPrimarySkills.fixtures";
 import { spearPrimaryIds } from "./spearPrimarySkills.fixtures";
 import { bowPrimaryHitIds } from "./bowPrimarySkills.fixtures";
 import { quarterstaffPrimaryIds } from "./quarterstaffPrimarySkills.fixtures";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizePassiveOptimizationSettings, passivePreferenceValues, scorePassiveNode } from "./passivePreferences";
 import { addSkillPresetPreferences, skillPreferencePresets } from "./skillPreferencePresets";
-import type { TreeGraph, TreeNode } from "./types";
+import type { TreeNode } from "./types";
 import { plantBowHitIds } from "./plantBowSkills.fixtures";
 
 const node = (...stats: string[]): TreeNode => ({ id: "test", stats, flags: {}, position: { x: 0, y: 0 } });
@@ -96,7 +96,7 @@ describe("reviewed weapon Accuracy Rating and Critical Damage Bonus", () => {
     }
   });
   it("covers 11 native occurrences and eight wordings while preserving other real node effects", () => {
-    const graph = JSON.parse(readFileSync("data/tree-graph.json", "utf8")) as TreeGraph;
+    const graph = readReviewedPassiveTree();
     const totals = { accuracy: 0, criticalDamageBonus: 0 };
     const wordings = new Set<string>();
     for (const n of Object.values(graph.nodes).filter((n) => !n.flags.ascendancy && !n.flags.classStart && !n.flags.mastery)) {
