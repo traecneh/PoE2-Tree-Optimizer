@@ -224,7 +224,7 @@ export function Monsters() {
         Life and damage are base multipliers. Listed movement is a data tag.</p>
       <p>{number.format(catalog.coverage.sourceForms)} source forms matched to Steam build {catalog.steamBuild}.
         Bind Spectre eligibility is checked on the wild form. Forms that bind to the same summon share a row.
-        Base Spirit comes from PoE2DB or a documented capture.</p>
+        Base Spirit uses the reservation formula from the installed Steam client.</p>
       <p>Skill details use the summoned form’s game data. They cover named and reviewed skills.
         Damage ranges estimate one base hit before supports, combat modifiers, and target mitigation.</p>
       <p>Community-reported locations link to their sources.</p>
@@ -440,6 +440,7 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
     skill.oilMovementPercent && ["Oil movement speed", `${skill.oilMovementPercent}%`],
     skill.oilExposurePercent && ["Elemental Exposure", `−${skill.oilExposurePercent}% resistances`],
     skill.corruptedBloodStacks && ["Corrupted Blood on hit", `${skill.corruptedBloodStacks} ${skill.corruptedBloodStacks === 1 ? "stack" : "stacks"}`],
+    skill.corruptedBloodDamagePercent && ["Corrupted Blood on hit", `${skill.corruptedBloodDamagePercent}% of hit damage`],
     skill.corruptedBloodDurationMs && ["Corrupted Blood duration", seconds(skill.corruptedBloodDurationMs)],
     ...(skill.conversion?.map(({ from, to, percent }) => ["Damage conversion", `${percent}% ${from} to ${to}`]) ?? []),
   ].filter((value): value is [string, string | number] => Array.isArray(value));

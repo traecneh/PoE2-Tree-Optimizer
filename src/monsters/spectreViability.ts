@@ -304,7 +304,7 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
   const moving = active.some(skill => skill.tags.includes("Movement"));
   const leech = Boolean(spectre.kit?.physicalAttackLifeLeechPercent);
   const exposure = active.some(skill => skill.oilExposurePercent);
-  const corruptedBlood = active.some(skill => skill.corruptedBloodStacks);
+  const corruptedBlood = active.some(skill => skill.corruptedBloodStacks || skill.corruptedBloodDamagePercent);
   // Per-copy Spirit is already accounted for in lineup damage. Only count its effect once.
   const shared = [
     category("Mobility", 15, activeLineup ? (spectre.movementSpeed + (moving ? 6 : 0)) / 60 : 0,

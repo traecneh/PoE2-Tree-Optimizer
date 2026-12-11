@@ -59,6 +59,9 @@ const reviewed = {
   MPSVaalZealotFireProjectile: { name: "Fire Projectile" },
   EDSVaalZealotFireStorm: { name: "Fire Storm" },
   GPSTwilightOrderOverseerRock: { name: "Rock Projectile" },
+  GSTwilightOverseerDomesStaffBlast: { name: "Staff Blast" },
+  GSTwilightOverseerHolyFireRain: { name: "Holy Fire Rain" },
+  EASTwilightOverseerHolyFireRain: { name: "Holy Fire Rain (action)" },
   // Two launch contacts in attack_02 establish separate releases. Same-target damage is unverified.
   MPSCorruptedCourtGuardFireball: { name: "Fireball", bossAdditionalContactsUnverified: true },
   MPSVaalHumanoidCannonNapalm: { name: "Napalm Mortar" },
@@ -73,6 +76,9 @@ const reviewed = {
   DeathKnightSlamEAA: { name: "Overhead Slam", featured: true, useActionTime: true },
   GADeathKnightOverheadslam: { name: "Overhead Slam (follow-up)" },
   GADeathKnightOverheadslamforward: { name: "Overhead Slam (forward follow-up)" },
+  // The Officer carries separate wild and Spectre Smite effects in the same actor kit.
+  GATwilightOfficerSmite: { secondaryAction: true },
+  GATwilightOfficerSmiteSpectre: { name: "Spectre Smite", attackHit: true, featured: true, tags: ["Melee", "Lightning"] },
   MutewindWomanWhirlingBlades: { name: "Whirling Blades", attackHit: true, featured: true },
   KinahraShuriken: { name: "Shuriken", attackHit: true, featured: true },
   MPWKinahraChargedProjectile: { name: "Charged Throw", minimumActionMs: 1492 },
@@ -198,6 +204,7 @@ const statFields = {
   "skill_base_oil_movement_speed_+%_final_to_apply": "oilMovementPercent",
   "skill_base_oil_exposure_-_to_total_elemental_resistance": "oilExposurePercent",
   corrupted_blood_on_hit_num_stacks: "corruptedBloodStacks",
+  "inflict_%_of_damage_as_corrupted_blood_on_hit": "corruptedBloodDamagePercent",
   corrupted_blood_on_hit_duration: "corruptedBloodDurationMs",
   "base_projectile_speed_+%": "projectileSpeedPercent",
   "active_skill_attack_speed_+%_final": "attackSpeedPercent",

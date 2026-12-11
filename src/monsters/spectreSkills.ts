@@ -57,6 +57,7 @@ export type CombatSkill = {
   oilMovementPercent?: number;
   oilExposurePercent?: number;
   corruptedBloodStacks?: number;
+  corruptedBloodDamagePercent?: number;
   corruptedBloodDurationMs?: number;
 };
 

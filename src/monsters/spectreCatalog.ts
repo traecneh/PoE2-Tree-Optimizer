@@ -5,7 +5,7 @@ import { scoreSpectre, type SpectreViability } from "./spectreViability";
 export type Encounter = {
   name: string;
   act?: number;
-  stage?: "interlude" | "endgame" | "encounter";
+  stage?: "endgame" | "encounter";
   areaLevel?: number;
   encounter?: string;
   sourceUrl?: string;
@@ -53,7 +53,7 @@ export const catalog: {
 };
 
 function encounterStage(value: string | undefined): Encounter["stage"] {
-  if (value === undefined || value === "interlude" || value === "endgame" || value === "encounter") return value;
+  if (value === undefined || value === "endgame" || value === "encounter") return value;
   throw new Error(`Unknown spectre encounter stage: ${value}`);
 }
 
@@ -85,7 +85,8 @@ export const availabilityOptions = {
   act2: "Through Act 2",
   act3: "Through Act 3",
   act4: "Through Act 4",
-  interludes: "Interludes",
+  act5: "Through Act 5",
+  act6: "Through Act 6",
   endgame: "Maps and endgame",
   encounter: "Special encounters",
 } as const;
@@ -126,10 +127,10 @@ export function spiritCapacity(budget: number, cost: number) {
   return { copies: Math.floor(budget / cost), forNext: cost - budget % cost };
 }
 
-const stageRanks = { interlude: 5, endgame: 6, encounter: 7 };
+const stageRanks = { endgame: 7, encounter: 8 };
 
 function encounterRank(area: Encounter | undefined) {
-  return area?.act ?? (area?.stage ? stageRanks[area.stage] : 8);
+  return area?.act ?? (area?.stage ? stageRanks[area.stage] : 9);
 }
 
 function compareEncounters(a: Encounter | undefined, b: Encounter | undefined) {
@@ -149,7 +150,6 @@ const comparators: Record<Exclude<SpectreFilters["sort"], "encounter">, (a: Spec
 
 export function encounterLabel(area: Encounter) {
   const stage = area.act ? `Act ${area.act}`
-    : area.stage === "interlude" ? "Interlude"
     : area.stage === "endgame" ? "Endgame"
     : "Special encounter";
   return [stage, area.areaLevel ? `area level ${area.areaLevel}` : "", area.encounter,
@@ -159,7 +159,6 @@ export function encounterLabel(area: Encounter) {
 export function visibleEncounters(entry: Spectre, availability: SpectreFilters["availability"]) {
   switch (availability) {
     case "all": return entry.encounters;
-    case "interludes": return entry.encounters.filter(area => area.stage === "interlude");
     case "endgame": return entry.encounters.filter(area => area.stage === "endgame");
     case "encounter": return entry.encounters.filter(area => area.stage === "encounter" || area.encounter);
     default: return entry.encounters.filter(area => area.act !== undefined && area.act <= Number(availability.slice(3)));
@@ -186,7 +185,7 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
     const haystack = [
       entry.name, entry.variant, entry.role, entry.skills, movementLabel(entry), ...entry.movementTags,
       ...(entry.kit?.skills.flatMap(skill => [skill.name, ...skill.tags,
-        ...(skill.conversion?.map(({ to }) => to) ?? []), skill.corruptedBloodStacks ? "Corrupted Blood" : "",
+        ...(skill.conversion?.map(({ to }) => to) ?? []), (skill.corruptedBloodStacks || skill.corruptedBloodDamagePercent) ? "Corrupted Blood" : "",
         skill.oilExposurePercent ? "Elemental Exposure" : ""]) ?? []),
       entry.kit?.physicalAttackLifeLeechPercent ? "Life Leech" : "",
       ...(searchIds ? [entry.monsterId, entry.spectreId, ...(entry.alternateMonsterIds ?? [])] : []),

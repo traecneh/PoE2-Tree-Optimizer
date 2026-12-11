@@ -47,6 +47,11 @@ tables from [the export config](tools/spectre-skills-export.config.json). Set
 run `pathofexile-dat@16.0.1`, and pass the output directory and matching catalog
 version and Steam build to `node scripts/build-spectre-skills.mjs <tables/English> <version> <steam-build>`.
 
+The 1.0.0 Spectre catalog uses the Steam client's XP-based reservation discount.
+To reproduce the base costs for Steam build 27312575, run
+`node scripts/reprice-spectres.mjs <tables/English/MonsterVarieties.json> 27312575`
+with the matching table export. The formula is verified for this build.
+
 Sort by **Highest viability**, **Highest Clear**, or **Highest Bossing** to
 compare the full catalog. Scores use raw client data at level 65 and a lineup
 of as many copies of the same variant as the Free Spirit budget allows. The

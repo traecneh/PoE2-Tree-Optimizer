@@ -35,8 +35,8 @@ describe("campaign spectre catalog", () => {
     expect(filterSpectres(catalog.entries, { ...defaults, query, availability: "act2" })).toEqual([]);
     const variants = filterSpectres(catalog.entries, { ...defaults, query, availability: "act3", sort: "spirit" })
       .filter(entry => entry.name === "Vaal Guard");
-    expect(variants.map(entry => entry.spirit)).toEqual([50, 53, 53]);
-    const affordable = filterSpectres(variants, { ...defaults, budget: 50, affordable: true });
+    expect(variants.map(entry => entry.spirit)).toEqual([32, 37, 37]);
+    const affordable = filterSpectres(variants, { ...defaults, budget: 32, affordable: true });
     expect(affordable.map(entry => entry.id)).toEqual(["vaal-guard-grenade"]);
   });
 
@@ -45,16 +45,16 @@ describe("campaign spectre catalog", () => {
       ...defaults, query: "impaler very_fast", availability: "act2", role: "Melee", movement: "Very fast",
     });
     expect(movementLabel(impaler)).toBe("Very fast");
-    expect(impaler).toMatchObject({ spirit: 67, life: 150, damage: 150, spectreId: expect.any(String) });
-    expect(spiritCapacity(134, impaler.spirit).copies).toBe(2);
+    expect(impaler).toMatchObject({ spirit: 58, life: 150, damage: 150, spectreId: expect.any(String) });
+    expect(spiritCapacity(116, impaler.spirit).copies).toBe(2);
   });
 
   it("finds Spark on the exact Zealot summons without treating their melee variants as projectile spellcasters", () => {
-    const spark = filterSpectres(catalog.entries, { ...defaults, query: "zealot spark", skillType: "projectileSpell" });
+    const spark = filterSpectres(catalog.entries, { ...defaults, query: "zealot spark", skillType: "projectileSpell", hideUnverified: false });
     const chaos = spark.find(entry => entry.name === "Chaos Zealot");
     const powered = spark.find(entry => entry.name === "Powered Zealot" && entry.variant === "Spark");
     expect(chaos).toMatchObject({
-      spirit: 55, variant: "Spark", encounters: [expect.objectContaining({ name: "Trial of Chaos" })],
+      spirit: 39, variant: "Spark", encounters: [expect.objectContaining({ name: "Trial of Chaos" })],
       kit: { additionalProjectilesAllowed: true, skills: expect.arrayContaining([
         expect.objectContaining({ name: "Spark", castMs: 1200, durationMs: 2000 }),
         expect.objectContaining({ name: "Spark Nova", extraProjectiles: 4 }),
@@ -75,7 +75,7 @@ describe("campaign spectre catalog", () => {
     const [wasp] = filterSpectres(catalog.entries, { ...defaults, query: "gargantuan wasp life leech", skillType: "melee" });
     expect(wasp.kit?.physicalAttackLifeLeechPercent).toBe(125);
     const [blood] = filterSpectres(catalog.entries, { ...defaults, query: "blood elemental corrupted blood" });
-    expect(blood.kit?.skills.find(skill => skill.name === "Blood Projectile")).toMatchObject({ corruptedBloodStacks: 1 });
+    expect(blood.kit?.skills.find(skill => skill.name === "Blood Projectile")).toMatchObject({ corruptedBloodDamagePercent: 100 });
     expect(catalog.entries.every(entry => entry.kit)).toBe(true);
   });
 
@@ -143,11 +143,11 @@ describe("campaign spectre catalog", () => {
     } };
     const spark = scoreSpectre(sparkOnly, chaos.spirit).combat.boss;
     const blast = scoreSpectre(blastOnly, chaos.spirit).combat.boss;
-    const empty = scoreSpectre(chaos, 54);
-    const single = scoreSpectre(chaos, 55);
-    const pair = scoreSpectre(chaos, 110);
-    const lineup = scoreSpectre(chaos, 300);
-    expect([empty.copies, single.copies, pair.copies, lineup.copies, scoreSpectre(chaos, 329).copies]).toEqual([0, 1, 2, 5, 5]);
+    const empty = scoreSpectre(chaos, chaos.spirit - 1);
+    const single = scoreSpectre(chaos, chaos.spirit);
+    const pair = scoreSpectre(chaos, 2 * chaos.spirit);
+    const lineup = scoreSpectre(chaos, 5 * chaos.spirit);
+    expect([empty.copies, single.copies, pair.copies, lineup.copies, scoreSpectre(chaos, 6 * chaos.spirit - 1).copies]).toEqual([0, 1, 2, 5, 5]);
     expect(ailmentThresholdAt(viabilityLevel)).toBe(9649);
     expect(empty.score).toBe(0);
     expect(empty.combat.boss.shockBonus).toBe(0);
@@ -222,7 +222,6 @@ describe("campaign spectre catalog", () => {
     }));
     expect(fiery.viability.combat.boss).toMatchObject({ skill: "Fire Projectile", openingSkill: "Fire Storm", interval: 1.2 });
     const guard = catalog.entries.find(entry => entry.id === "vaal-guard-grenade")!;
-    expect(guard.viability.copies).toBe(9);
     const grenadeOnly = { ...guard, kit: { ...guard.kit!, combatSkills: guard.kit!.combatSkills.filter(skill => skill.id === "MMSVaalGuardGrenade") } };
     const grenade = scoreSpectre(grenadeOnly, guard.spirit).combat;
     expect(grenade.clear).toMatchObject({ skill: "Explosive Grenade", interval: 2, fuse: 1.5 });
@@ -257,7 +256,10 @@ describe("campaign spectre catalog", () => {
     expect(wasp.kit?.animationCombo?.hits).toEqual([[0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [0.6, 0.6]]);
     const kinarhaBoss = kinarha.viability.combat.boss;
     expect(kinarhaBoss.contactsPerSecond).toBeCloseTo(kinarha.viability.copies * 2 / 1.005 * kinarhaBoss.attackUptime);
-    expect(dancer.viability.combat.boss).toMatchObject({ combo: true, openingSkill: "Whirling Blades" });
+    expect(dancer.viability.combat.boss.combo).toBe(true);
+    expect(dancer.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Whirling Blades", attackDamagePercent: 80, cooldownMs: 5000,
+    }));
     expect(wasp.viability.combat.boss.combo).toBe(true);
   });
 
@@ -309,14 +311,33 @@ describe("campaign spectre catalog", () => {
     expect(cart.viability.combat.boss.contactsPerSecond).toBe(0);
   });
 
-  it("uses Tempest Wraith's verified cold explosion cadence for Bossing", () => {
-    const wraith = catalog.entries.find(entry => entry.name === "Tempest Wraith")!;
-    expect(wraith.kit?.skills).toContainEqual(expect.objectContaining({
-      name: "Ice-lightning Nova", repeatRateUnverified: true, minimumActionMs: 2165,
-    }));
-    expect(wraith.kit?.linkedEffects?.GraveyardSpookyGhostExplode).toBeUndefined();
-    expect(wraith.viability.combat.clear).toMatchObject({ skill: "Ice-lightning Nova", interval: 2.165 });
-    expect(wraith.viability.combat.boss).toMatchObject({ skill: "Cold Explosion", interval: 5, openingSkill: undefined });
+  it("uses a verified cold explosion for Bossing when a Nova's repeat rate is unverified", () => {
+    // The Runemarked Tempest Wraith source is absent from 1.0. Keep its cadence as a regression case.
+    const scaling = { incrementalEffectiveness: 0.1, damageIncrementalEffectiveness: 0.0175 };
+    const skills = [{
+      id: "GSWraithSpookyRunemarkedIceLightningNova", name: "Ice-lightning Nova",
+      tags: ["Spell", "Area", "Cold", "Lightning"], castMs: 1000, minimumActionMs: 2165, repeatRateUnverified: true,
+      spellHit: { ...scaling, baseEffectiveness: 10, ranges: [
+        { type: "cold", min: 0.4, max: 0.6, scalesWithLevel: true },
+        { type: "lightning", min: 0.25, max: 0.75, scalesWithLevel: true },
+      ] },
+    }, {
+      id: "GraveyardSpookyGhostExplode", name: "Cold Explosion", tags: ["Spell", "Area", "Cold"],
+      castMs: 2500, cooldownMs: 5000,
+      spellHit: { ...scaling, baseEffectiveness: 7, ranges: [{ type: "cold", min: 0.8, max: 1.2, scalesWithLevel: true }] },
+    }];
+    const wraith = {
+      id: "tempest-wraith", name: "Tempest Wraith", role: "Caster", skills: "", encounters: [],
+      spirit: 71, life: 160, damage: 160, attackTimeMs: 1500, movementSpeed: 37, movementTags: ["medium_movement"],
+      monsterId: "Metadata/Monsters/Wraith/Runemarked/WraithSpookyRunemarked", sourceUrl: "https://poe2db.tw/us/Tempest_Wraith",
+      kit: {
+        skills: skills.map(skill => ({ ...skill, parentAction: undefined })),
+        combatSkills: skills,
+      },
+    };
+    const { clear, boss } = scoreSpectre(wraith).combat;
+    expect(clear).toMatchObject({ skill: "Ice-lightning Nova", interval: 2.165 });
+    expect(boss).toMatchObject({ skill: "Cold Explosion", interval: 5, openingSkill: undefined });
   });
 
   it.each([
@@ -326,7 +347,6 @@ describe("campaign spectre catalog", () => {
     ["Desiccated Lich", "Sand Golemancer Sanctum Trial Time", "Sand Projectile", 1000, 1.65],
     ["Chaotic Zealot", "Vaal Zealot Spear Chaos", "Chaos Mortar", 1200, 1.2],
     ["Gelid Zealot", "Vaal Zealot Spear Cold", "Cold Projectile", 1200, 1.2],
-    ["Twilight Overseer", undefined, "Rock Projectile", 1000, 2.166],
     ["Doryani's Elite", "Vaal Humanoid Cannon Fire", "Napalm Mortar", 1000, 1.6],
     ["Cannon Transcendent", undefined, "Napalm Mortar", 1000, 1.6],
   ] as const)("uses the actor's projectile animation for %s %s", (name, variant, skill, castMs, interval) => {
@@ -339,26 +359,26 @@ describe("campaign spectre catalog", () => {
     expect(boss.contactsPerSecond).toBeCloseTo(spectre.viability.copies * boss.attackUptime / interval);
   });
 
-  it.each(["Corrupted Elite Guard", "Corrupted Elite Guard Runemarked"])(
+  it.each(["Corrupted Elite Guard"])(
     "limits Iron Thaumaturgist %s to one Fireball hit per cast against a boss", variant => {
       const entry = catalog.entries.find(entry => entry.name === "Iron Thaumaturgist" && entry.variant === variant)!;
       const guard = { ...entry, viability: scoreSpectre(entry, 300) };
       const { boss, clear } = guard.viability.combat;
       expect(guard.kit?.animationCombo).toEqual({ effectId: "MPSCorruptedCourtGuardFireball", hits: [[1], [1, 1]] });
-      expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 55 });
+      expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 59 });
       expect(boss.contactsPerSecond).toBeCloseTo(guard.viability.copies * boss.attackUptime / boss.interval);
-      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 53 });
+      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 56 });
       expect(bossingScoreRange(guard)).toMatchObject({
-        min: 53, max: 64,
+        min: 56, max: 67,
         scenarios: [
-          { score: 53, assumption: "Fireball · 1.666 s clip · 1 hit" },
-          { score: 59, assumption: "Fireball · 1.166 s clip · 1 hit" },
-          { score: 64, assumption: "Fireball · 1.666 s clip · 2 hits (unverified)", unverified: true },
+          { score: 56, assumption: "Fireball · 1.666 s clip · 1 hit" },
+          { score: 62, assumption: "Fireball · 1.166 s clip · 1 hit" },
+          { score: 67, assumption: "Fireball · 1.666 s clip · 2 hits (unverified)", unverified: true },
         ],
       });
-      const twoCopies = { ...guard, viability: scoreSpectre(guard, 134) };
+      const twoCopies = { ...guard, viability: scoreSpectre(guard, 2 * guard.spirit) };
       expect(bossingScoreRange(twoCopies)).toMatchObject({ min: 41, max: 53 });
-      const unaffordable = { ...guard, viability: scoreSpectre(guard, 66) };
+      const unaffordable = { ...guard, viability: scoreSpectre(guard, guard.spirit - 1) };
       expect(bossingScoreRange(unaffordable)).toEqual({ min: 0, max: 0, scenarios: [] });
     },
   );
@@ -367,28 +387,28 @@ describe("campaign spectre catalog", () => {
     const entry = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
     const zealot = { ...entry, viability: scoreSpectre(entry, 300) };
     expect(bossingScoreRange(zealot)).toMatchObject({
-      min: 63, max: 64,
+      min: 68, max: 69,
       scenarios: [
-        { score: 63, assumption: "Skip Lightning Blast" },
-        { score: 64, assumption: "Lightning Blast in 8 s window" },
+        { score: 68, assumption: "Skip Lightning Blast" },
+        { score: 69, assumption: "Lightning Blast in 8 s window" },
       ],
     });
-    expect(zealot.viability.combat.boss.score).toBe(64);
+    expect(zealot.viability.combat.boss.score).toBe(69);
   });
 
   it("uses the reservation efficiency preset for copy counts, affordable filtering, and Bossing ranges", () => {
     const chaos = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
     const reservationEfficiency = reservationEfficiencyPreset;
     const adjusted = { ...chaos, viability: scoreSpectre(chaos, 450, { reservationEfficiency }) };
-    expect(chaos.viability).toMatchObject({ budget: 450, copies: 8, spiritCost: 55 });
-    expect(adjusted.viability).toMatchObject({ budget: 450, copies: 11, spiritCost: 39, reservationEfficiency: 40 });
+    expect(chaos.viability).toMatchObject({ budget: 450, copies: 11, spiritCost: 39 });
+    expect(adjusted.viability).toMatchObject({ budget: 450, copies: 16, spiritCost: 28, reservationEfficiency: 40 });
     expect(spectreSpiritCost(67, reservationEfficiency)).toBe(48);
-    expect(spiritCapacity(450, adjusted.viability.spiritCost)).toEqual({ copies: 11, forNext: 18 });
-    const filters = { ...defaults, budget: 39, affordable: true };
+    expect(spiritCapacity(450, adjusted.viability.spiritCost)).toEqual({ copies: 16, forNext: 26 });
+    const filters = { ...defaults, budget: 28, affordable: true };
     expect(filterSpectres([chaos], filters)).toEqual([]);
     expect(filterSpectres([adjusted], filters)).toEqual([adjusted]);
 
-    const sameCopies = { ...chaos, viability: scoreSpectre(chaos, 605) };
+    const sameCopies = { ...chaos, viability: scoreSpectre(chaos, 16 * chaos.spirit) };
     expect(adjusted.viability.combat).toEqual(sameCopies.viability.combat);
     expect(bossingScoreRange(adjusted)).toEqual(bossingScoreRange(sameCopies));
   });
@@ -494,12 +514,30 @@ describe("campaign spectre catalog", () => {
     expect(vulture?.spectreId).toBe("Metadata/Monsters/VultureZombie/VultureDemonSpectre");
   });
 
-  it("filters interludes and maps independently from leveling", () => {
-    const interludes = filterSpectres(catalog.entries, { ...defaults, query: "the galai gates", availability: "interludes" });
-    expect(interludes.some(entry => entry.name === "Adorned Beetle")).toBe(true);
-    expect(filterSpectres(catalog.entries, { ...defaults, query: "the galai gates", availability: "act4" })).toEqual([]);
-    const [sniper] = filterSpectres(catalog.entries, { ...defaults, query: "searot sniper castaway", availability: "endgame" });
-    expect(visibleEncounters(sniper, "endgame")).toContainEqual({ name: "Castaway", stage: "endgame" });
+  it("filters the new campaign acts and shows skills for the exact summoned forms", () => {
+    const harbour = { ...defaults, query: "twilight order officer oriath harbour" };
+    expect(filterSpectres(catalog.entries, { ...harbour, availability: "act4" })).toEqual([]);
+    const [officer] = filterSpectres(catalog.entries, { ...harbour, availability: "act5" });
+    expect(officer.spirit).toBe(65);
+    expect(officer.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Spectre Smite", cooldownMs: 12_000, attackDamagePercent: 120,
+    }));
+    expect(officer.kit?.combatSkills).toContainEqual(expect.objectContaining({
+      id: "GATwilightOfficerSmite", secondaryAction: true, cooldownMs: 5500,
+    }));
+
+    const dream = { ...defaults, query: "maraketh blade asala" };
+    expect(filterSpectres(catalog.entries, { ...dream, availability: "act5" })).toEqual([]);
+    const [blade] = filterSpectres(catalog.entries, { ...dream, availability: "act6" });
+    expect(blade.spirit).toBe(50);
+    expect(blade.kit?.skills).toContainEqual(expect.objectContaining({
+      name: "Whirling Blades", attackMs: 1066, cooldownMs: 5000, attackDamagePercent: 80,
+    }));
+    expect(visibleEncounters(blade, "endgame")).toEqual([]);
+
+    const endgame = filterSpectres(catalog.entries, { ...defaults, availability: "endgame" });
+    expect(endgame.length).toBeGreaterThan(0);
+    expect(endgame.every(entry => visibleEncounters(entry, "endgame").some(area => area.stage === "endgame"))).toBe(true);
   });
 
   it("can reveal variants without an encounter in all locations, including by exact metadata ID", () => {

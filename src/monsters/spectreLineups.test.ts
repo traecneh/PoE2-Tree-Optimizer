@@ -12,7 +12,7 @@ const frost = catalog.entries.find(e => e.name === "Frost Wraith" && e.variant =
 describe("mixed Spectre lineups", () => {
   it("matches the existing five-Spark model and applies the mixed lineup's Shock to all boss damage", () => {
     const baseline = scoreLineup([{ spectre: spark, copies: 5 }]);
-    const solo = scoreSpectre(spark, 300).combat;
+    const solo = scoreSpectre(spark, 5 * spark.spirit).combat;
     expect(baseline.clear.output).toBe(solo.clear.output);
     expect(baseline.boss.output).toBe(solo.boss.output);
     const fireOnly = scoreLineup([{ spectre: fiery, copies: 4 }]);
@@ -32,9 +32,9 @@ describe("mixed Spectre lineups", () => {
     const at300 = compareLineups(candidates, 300);
     expect(at300.complete).toBe(true);
     expect(at300.mixed.clear?.members.map(({ spectre, copies }) => [spectre.id, copies]))
-      .toEqual([[spark.id, 1], [lightning.id, 3]]);
+      .toEqual([[spark.id, 1], [lightning.id, 4]]);
     expect(at300.mixed.boss?.members.map(({ spectre, copies }) => [spectre.id, copies]))
-      .toEqual([[fiery.id, 4], [lightning.id, 1]]);
+      .toEqual([[fiery.id, 6], [lightning.id, 1]]);
     const at290 = compareLineups(candidates, 290);
     expect(lineupSpirit(at290.mixed.boss!.members)).toBeLessThanOrEqual(290);
     expect(at290.mixed.boss?.output.boss.output).toBeLessThan(at300.mixed.boss!.output.boss.output);
@@ -44,17 +44,17 @@ describe("mixed Spectre lineups", () => {
 
   it("rounds reservation per copy before spending Spirit and uses it for all lineup suggestions", () => {
     const efficiency = reservationEfficiencyPreset;
-    const elevenSparks = [{ spectre: spark, copies: 11 }];
-    expect(lineupSpirit(elevenSparks)).toBe(605);
-    expect(lineupSpirit(elevenSparks, efficiency)).toBe(429);
-    expect(compareLineups([spark], 428, efficiency).best.boss?.members[0].copies).toBe(10);
-    expect(compareLineups([spark], 450, efficiency).best.boss?.members[0].copies).toBe(11);
-    expect(compareLineups([spark, lightning], 90).mixed).toEqual({});
-    const result = compareLineups([spark, lightning], 90, efficiency);
+    const sixteenSparks = [{ spectre: spark, copies: 16 }];
+    expect(lineupSpirit(sixteenSparks)).toBe(624);
+    expect(lineupSpirit(sixteenSparks, efficiency)).toBe(448);
+    expect(compareLineups([spark], 447, efficiency).best.boss?.members[0].copies).toBe(15);
+    expect(compareLineups([spark], 450, efficiency).best.boss?.members[0].copies).toBe(16);
+    expect(compareLineups([spark, lightning], 74).mixed).toEqual({});
+    const result = compareLineups([spark, lightning], 74, efficiency);
     for (const suggestion of Object.values(result.mixed)) {
       expect(suggestion.members.map(({ copies }) => copies)).toEqual([1, 1]);
       expect(suggestion.spirit).toBe(lineupSpirit(suggestion.members, efficiency));
-      expect(suggestion.spirit).toBe(90);
+      expect(suggestion.spirit).toBe(74);
     }
     expect(result.mixed.boss).toBeDefined();
   });
@@ -66,8 +66,8 @@ describe("mixed Spectre lineups", () => {
     expect(result.eligible).toBe(4);
     expect(result.pairLimited).toBe(false);
     const expected = [
-      [result.mixed.clear!, [spark.id, fiery.id, iron.id], 447],
-      [result.mixed.boss!, [spark.id, fiery.id, wasp.id], 450],
+      [result.mixed.clear!, [spark.id, fiery.id], 448],
+      [result.mixed.boss!, [spark.id, fiery.id], 448],
     ] as const;
     for (const [lineup, ids, spirit] of expected) {
       expect(lineup.members.map(({ spectre }) => spectre.id).sort()).toEqual([...ids].sort());
@@ -78,8 +78,8 @@ describe("mixed Spectre lineups", () => {
     const overall = result.overall!;
     const bestClear = result.mixed.clear!.output.clear.output;
     const bestBoss = result.mixed.boss!.output.boss.output;
-    expect(overall.lineup.spirit).toBe(429);
-    expect(overall.lineup.members).toEqual([{ spectre: fiery, copies: 10 }, { spectre: spark, copies: 1 }]);
+    expect(overall.lineup.spirit).toBe(448);
+    expect(overall.lineup.members).toEqual([{ spectre: fiery, copies: 14 }, { spectre: spark, copies: 2 }]);
     expect(overall.clearShare).toBeCloseTo(overall.lineup.output.clear.output / bestClear);
     expect(overall.bossShare).toBeCloseTo(overall.lineup.output.boss.output / bestBoss);
     expect(Math.min(overall.clearShare!, overall.bossShare!)).toBeGreaterThan(Math.max(
@@ -90,11 +90,11 @@ describe("mixed Spectre lineups", () => {
 
   it("uses the budget and efficiency to decide whether a filtered pool can make a mix", () => {
     const candidates = [spark, lightning];
-    expect(findBestLineups(candidates, 90).mixed).toEqual({});
-    expect(findBestLineups(candidates, 89, reservationEfficiencyPreset).mixed).toEqual({});
-    const adjusted = findBestLineups(candidates, 90, reservationEfficiencyPreset);
-    expect(adjusted.mixed.boss?.spirit).toBe(90);
-    const oneCandidate = findBestLineups([lightning], 51, reservationEfficiencyPreset);
+    expect(findBestLineups(candidates, 74).mixed).toEqual({});
+    expect(findBestLineups(candidates, 73, reservationEfficiencyPreset).mixed).toEqual({});
+    const adjusted = findBestLineups(candidates, 74, reservationEfficiencyPreset);
+    expect(adjusted.mixed.boss?.spirit).toBe(74);
+    const oneCandidate = findBestLineups([lightning], 46, reservationEfficiencyPreset);
     expect(oneCandidate.mixed).toEqual({});
     expect(oneCandidate.solo.clear?.members).toEqual([{ spectre: lightning, copies: 1 }]);
     expect(oneCandidate.overall).toEqual({ lineup: oneCandidate.solo.clear, clearShare: 1, bossShare: 1 });

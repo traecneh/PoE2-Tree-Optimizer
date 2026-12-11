@@ -2,7 +2,7 @@
   "steam": "",
   "translations": ["English"],
   "tables": [
-    { "name": "MonsterVarieties", "columns": ["Id", "ACTFiles", "GrantedEffects", "Mods", "Mods2", "Tags"] },
+    { "name": "MonsterVarieties", "columns": ["Id", "ACTFiles", "GrantedEffects", "Mods", "Mods2", "Tags", "ExperienceMultiplier", "LifeMultiplier", "DamageMultiplier"] },
     { "name": "ActiveSkills", "columns": ["Id", "DisplayedName", "ActiveSkillTypes"] },
     { "name": "ActiveSkillType", "columns": ["Id"] },
     { "name": "GrantedEffects", "columns": ["Id", "ActiveSkill", "CastTime", "IsSupport", "StatSet", "AdditionalStatSets", "Animation"] },
