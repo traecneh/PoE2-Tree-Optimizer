@@ -1,4 +1,5 @@
 import type {
+  TreeAscendancyChoice,
   TreeEdge,
   TreeGraph,
   TreeGroup,
@@ -73,6 +74,8 @@ export type Poe2PassiveSkillRow = {
   WeaponPointsGranted?: number;
   IsFree?: boolean;
   VisibleForAscendancy?: number | string | null;
+  UnlockedBy?: number[];
+  VariantType?: number | null;
   MasteryGroup?: number | string | null;
   NodeFrameArt?: unknown;
 };
@@ -207,6 +210,7 @@ export function normalizePoe2PassiveTreeData(input: {
   sourcePath: string;
   graph: ParsedPassiveSkillGraph;
   passiveSkills: Poe2PassiveSkillRow[];
+  passiveSkillVariants?: { Type: number; Variant: number }[];
   masteryGroups?: Poe2PassiveSkillMasteryGroupRow[];
   masteryEffects?: Poe2PassiveSkillMasteryEffectRow[];
   ascendancies?: Poe2AscendancyRow[];
@@ -280,6 +284,43 @@ export function normalizePoe2PassiveTreeData(input: {
   const filteredGraph = filterDisconnectedNonStartNodes(nodes, groups, normalizedEdges);
   const passiveRows = indexRows(input.passiveSkills);
   const characters = indexRows(input.characters ?? []);
+  const ascendancyChoices: Record<string, TreeAscendancyChoice> = {};
+  const warbandParent = input.passiveSkills.find(row => row.Id === "AscendancyDuelist1StyleSelection2");
+  if (warbandParent?.VariantType != null && warbandParent.PassiveSkillGraphId != null) {
+    const parentNodeId = String(warbandParent.PassiveSkillGraphId);
+    const parent = filteredGraph.nodes[parentNodeId];
+    const location = nodeLocations.get(parentNodeId);
+    if (parent?.ascendancy && location) {
+      const { id, name, className } = parent.ascendancy;
+      const choiceIdsByRow = new Map<number, string>();
+      for (const variant of input.passiveSkillVariants ?? []) {
+        if (variant.Type !== warbandParent.VariantType) continue;
+        const row = passiveRows.get(String(variant.Variant));
+        if (row?.PassiveSkillGraphId == null || !row.Name || row.Ascendancy !== warbandParent.Ascendancy) continue;
+        const choiceId = String(row.PassiveSkillGraphId);
+        choiceIdsByRow.set(variant.Variant, choiceId);
+        ascendancyChoices[choiceId] = { parentNodeId, name: row.Name, stats: makeNode(...location, row).stats };
+      }
+      if (choiceIdsByRow.size) {
+        for (const row of input.passiveSkills) {
+          if (row.Ascendancy !== warbandParent.Ascendancy || row.PassiveSkillGraphId == null) continue;
+          const node = filteredGraph.nodes[String(row.PassiveSkillGraphId)];
+          if (!node) continue;
+          const unlockNodeId = row.UnlockedBy?.length === 1 ? choiceIdsByRow.get(row.UnlockedBy[0]) : undefined;
+          if (unlockNodeId) {
+            node.visibility = {
+              requiredAscendancy: { id, name, className },
+              unlockNodeId,
+              unlockNodeName: ascendancyChoices[unlockNodeId].name,
+            };
+          }
+          if (row.Id?.startsWith("AscendancyDuelist1BlankNotable")) {
+            node.ascendancyChoicePlaceholderFor = parentNodeId;
+          }
+        }
+      }
+    }
+  }
   function passiveOverrides(rows: { owner?: string; SkillToOverride?: number; Override?: number }[]) {
     const overrides: TreePassiveOverrides = {};
     for (const { owner, SkillToOverride, Override } of rows) {
@@ -297,6 +338,7 @@ export function normalizePoe2PassiveTreeData(input: {
 
   return {
     schemaVersion: 1,
+    ascendancyChoices: Object.keys(ascendancyChoices).length ? ascendancyChoices : undefined,
     gameVersion: input.gameVersion,
     extractedAt: new Date().toISOString(),
     source: { kind: "local-game-data", path: input.sourcePath },

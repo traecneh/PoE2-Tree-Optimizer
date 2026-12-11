@@ -10,11 +10,18 @@ export function filterVisibleTreeGraph(
   state: TreeVisibilityState,
 ): TreeGraph {
   const allocatedAscendancyNodeIds = toReadonlySet(state.allocatedAscendancyNodeIds);
+  const chosenByParent = new Map(
+    Object.entries(graph.ascendancyChoices ?? {})
+      .filter(([id, choice]) => allocatedAscendancyNodeIds.has(id) && allocatedAscendancyNodeIds.has(choice.parentNodeId))
+      .map(([, choice]) => [choice.parentNodeId, choice]),
+  );
   const nodes = Object.fromEntries(
-    Object.entries(graph.nodes).filter(([, node]) => isTreeNodeVisible(node, {
-      selectedAscendancyId: state.selectedAscendancyId,
-      allocatedAscendancyNodeIds,
-    })),
+    Object.entries(graph.nodes).flatMap(([id, node]) => {
+      if (node.ascendancyChoicePlaceholderFor && chosenByParent.has(node.ascendancyChoicePlaceholderFor)) return [];
+      if (!isTreeNodeVisible(node, { selectedAscendancyId: state.selectedAscendancyId, allocatedAscendancyNodeIds })) return [];
+      const choice = chosenByParent.get(id);
+      return [[id, choice ? { ...node, stats: [...choice.stats, ...node.stats] } : node] as const];
+    }),
   );
   const visibleNodeIds = new Set(Object.keys(nodes));
   const groups = Object.fromEntries(

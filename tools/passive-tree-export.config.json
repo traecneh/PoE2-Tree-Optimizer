@@ -13,9 +13,10 @@
         "IsKeystone", "IsNotable", "IsJewelSocket", "IsAscendancyStartingNode", "IsJustIcon",
         "ReminderStrings", "SkillPointsGranted", "IsMultipleChoice", "IsMultipleChoiceOption",
         "PassiveSkillBuffs", "SkillType", "GrantedSkill", "WeaponPointsGranted", "IsFree",
-        "VisibleForAscendancy", "IsAttribute", "NodeFrameArt", "IsAnointmentOnly", "IsExpansion", "IsProxyPassive"
+        "VisibleForAscendancy", "UnlockedBy", "VariantType", "IsAttribute", "NodeFrameArt", "IsAnointmentOnly", "IsExpansion", "IsProxyPassive"
       ]
     },
+    { "name": "PassiveSkillVariants", "columns": ["Type", "Variant"] },
     { "name": "Ascendancy", "columns": ["Id", "Name", "Disabled"] },
     { "name": "Characters", "columns": ["Id", "Name"] },
     { "name": "ClassPassiveSkillOverrides", "columns": ["CharacterToOverrideFor", "SkillToOverride", "Override"] },

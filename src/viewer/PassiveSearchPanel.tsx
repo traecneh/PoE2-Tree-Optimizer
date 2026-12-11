@@ -22,7 +22,7 @@ type PassiveSearchPanelProps = {
   onAddMatchingBuildGoals?: (nodeIds: string[]) => void;
 };
 
-export const passiveSearchCommitDelayMs = 1000;
+export const passiveSearchCommitDelayMs = 250;
 
 export function PassiveSearchPanel({
   query,
@@ -97,7 +97,7 @@ export function PassiveSearchPanel({
                 <li key={node.id} className="search-result-row">
                   <ControlTooltip
                     id={tooltipId("search-result-tooltip", node.id)}
-                    text="Select this passive on the tree and focus its details."
+                    text="Center this passive on the tree and show its details."
                     block
                   >
                     <button

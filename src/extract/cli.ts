@@ -212,6 +212,8 @@ function normalizeFromPsg(input: {
     Parameters<typeof normalizePoe2PassiveTreeData>[0]["characters"];
   const classPassiveOverrides = readOptionalJsonArray(join(dirname(input.skillsPath), "ClassPassiveSkillOverrides.json")) as
     Parameters<typeof normalizePoe2PassiveTreeData>[0]["classPassiveOverrides"];
+  const passiveSkillVariants = readOptionalJsonArray(join(dirname(input.skillsPath), "PassiveSkillVariants.json")) as
+    Parameters<typeof normalizePoe2PassiveTreeData>[0]["passiveSkillVariants"];
   const ascendancyPassiveOverrides = readOptionalJsonArray(join(dirname(input.skillsPath), "AscendancyPassiveSkillOverrides.json")) as
     Parameters<typeof normalizePoe2PassiveTreeData>[0]["ascendancyPassiveOverrides"];
   const grantedEffects = readOptionalJsonArray(join(dirname(input.skillsPath), "GrantedEffects.json")) as
@@ -266,6 +268,7 @@ function normalizeFromPsg(input: {
     characters,
     classPassiveOverrides,
     ascendancyPassiveOverrides,
+    passiveSkillVariants,
     grantedEffects,
     skillGems,
     gemEffects,

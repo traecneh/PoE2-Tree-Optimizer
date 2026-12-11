@@ -4,6 +4,7 @@ import {
   createSavedBuildState,
   isBuildGoalableNode,
 } from "./app/buildWorkflow";
+import { chooseAscendancyVariant } from "./app/ascendancyAllocation";
 import { useAscendancyAllocationState } from "./app/useAscendancyAllocationState";
 import { useAllocationDisplayViewModel } from "./app/useAllocationDisplayViewModel";
 import { useAllocationPlanState } from "./app/useAllocationPlanState";
@@ -46,6 +47,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
   const [nodeVisualScale, setNodeVisualScale] = useState<number>(defaultNodeVisualScale);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocusedNodeId, setSearchFocusedNodeId] = useState<string | undefined>();
+  const [searchedPassive, setSearchedPassive] = useState<{ id: string; origin?: { id: string } }>();
   const {
     pobImportCode,
     setPobImportCode,
@@ -97,6 +99,11 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     importSavedBuildsJson,
     clearSavedBuildStatus,
   } = useSavedBuildState({ getCurrentState: currentSavedBuildState });
+  const warbandChoices = useMemo(() => Object.entries(graph.ascendancyChoices ?? {})
+    .filter(([, choice]) => graph.nodes[choice.parentNodeId]?.ascendancy?.id === selectedAscendancy?.id),
+  [graph, selectedAscendancy?.id]);
+  const warbandParentId = warbandChoices[0]?.[1].parentNodeId;
+  const warbandChoiceId = warbandChoices.find(([id]) => activeAscendancyAllocationNodeIds.includes(id))?.[0] ?? "";
   const sourceVisibleGraph = useMemo(
     () => filterVisibleTreeGraph(graph, {
       selectedAscendancyId: selectedAscendancy?.id,
@@ -227,11 +234,13 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     ascendancyAllocationNodeIds: activeAscendancyAllocationNodeIds,
     toggleAscendancyAllocationNode,
   });
-  const passiveToLocate = graphLoadStatus === "loaded" && requestedPassive && Object.hasOwn(visibleGraph.nodes, requestedPassive.id)
+  const atlasPassive = graphLoadStatus === "loaded" && requestedPassive && Object.hasOwn(visibleGraph.nodes, requestedPassive.id)
     ? requestedPassive : undefined;
+  const passiveToLocate = searchedPassive && searchedPassive.origin === requestedPassive && visibleGraph.nodes[searchedPassive.id]
+    ? searchedPassive : atlasPassive;
   useEffect(() => {
-    if (passiveToLocate) inspectPassiveNode(passiveToLocate.id);
-  }, [inspectPassiveNode, passiveToLocate]);
+    if (atlasPassive) inspectPassiveNode(atlasPassive.id);
+  }, [inspectPassiveNode, atlasPassive]);
 
   const {
     buildGoalPanelGoals,
@@ -392,6 +401,16 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
         weaponSet2PointCount={weaponSet2PointCount}
         activeAscendancyPointCount={activeAscendancyPointCount}
         hasSelectedAscendancy={Boolean(selectedAscendancy)}
+        warband={warbandParentId ? {
+          options: warbandChoices,
+          value: warbandChoiceId,
+          onChange: choiceId => {
+            clearOptimizedRouteState();
+            setAscendancyAllocationNodeIds(current => chooseAscendancyVariant(
+              graph, selectedAscendancy, current, warbandParentId, choiceId,
+            ));
+          },
+        } : undefined}
         canResetAllocation={canResetAllocation}
         onLoadSavedBuild={loadSavedBuild}
         onNewUnsavedBuild={newUnsavedBuild}
@@ -464,7 +483,11 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           selectedNodeId={selectedNodeId}
           buildGoalNodeIds={buildGoalNodeIdSet}
           onSearchQueryChange={updateSearchQuery}
-          onSelectNode={selectTreeNode}
+          onSelectNode={id => {
+            inspectPassiveNode(id);
+            setSearchFocusedNodeId(id);
+            setSearchedPassive({ id, origin: requestedPassive });
+          }}
           onHoverSearchNode={setSearchFocusedNodeId}
           canAddSearchBuildGoal={isBuildGoalableNode}
           onAddBuildGoal={addBuildGoal}

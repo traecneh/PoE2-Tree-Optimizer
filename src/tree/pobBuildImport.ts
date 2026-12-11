@@ -1,4 +1,5 @@
 import { decompressSync, strFromU8 } from "fflate";
+import { resolveAscendancyChoiceIds } from "./ascendancyChoices";
 import { buildClassStartOptions, resolveClassStartOptionFromPobMetadata } from "./classStartAliases";
 import { passiveOverridesFor, withPassiveOverrides } from "./passiveOverrides";
 import { isAllocatableTreeEdge } from "./pathAllocation";
@@ -39,7 +40,7 @@ export type PobIgnoredNodeDetail = {
 type PobSpecElement = {
   getAttribute: (name: string) => string | null;
   getChildAttributes: (elementNamePattern: RegExp, attributeName: string) => string[];
-  getAttributeOverrides: () => Map<string, string>[];
+  getOverrides: (tag: "AttributeOverride" | "VariantOverride") => Map<string, string>[];
 };
 
 export function importBuildGoalsFromPobCode(code: string, graph: TreeGraph): PobBuildGoalImportResult {
@@ -56,8 +57,15 @@ export function decodePobBuildCode(code: string): string {
 
 export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph): PobBuildGoalImportResult {
   const spec = findActiveTreeSpec(xmlText);
-  const metadata = { ...findBuildMetadata(xmlText), treeVersion: meaningfulValue(spec.getAttribute("treeVersion")) };
-  const resolution = resolveClassStartOptionFromPobMetadata(buildClassStartOptions(baseGraph), metadata);
+  const options = buildClassStartOptions(baseGraph);
+  const specAscendancyId = meaningfulValue(spec.getAttribute("ascendancyInternalId"));
+  const specOption = specAscendancyId ? options.find(option => option.ascendancy?.id === specAscendancyId) : undefined;
+  const metadata = {
+    ...findBuildMetadata(xmlText),
+    ...(specOption ? { className: specOption.className, ascendClassName: specOption.ascendancy?.name } : {}),
+    treeVersion: meaningfulValue(spec.getAttribute("treeVersion")),
+  };
+  const resolution = resolveClassStartOptionFromPobMetadata(options, metadata);
   const overrides = passiveOverridesFor(baseGraph, resolution.kind === "matched" ? resolution.option : undefined);
   const graph = withPassiveOverrides(baseGraph, overrides);
   const anchorIds = new Map(Object.entries(overrides).map(([anchorId, variant]) => [variant.passiveId, anchorId]));
@@ -72,6 +80,12 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
   const weaponSetNodeIds = rawAllocatedNodeIds.filter((nodeId) => weaponSetNodeIdSet.has(nodeId));
   const allocatedNodeIds = rawAllocatedNodeIds.filter((nodeId) => !weaponSetNodeIdSet.has(nodeId));
   const ascendancyNodeIds = rawAllocatedNodeIds.filter((nodeId) => isPobCountedAscendancyPassive(graph.nodes[nodeId]));
+  const selectedAscendancyId = resolution.kind === "matched" ? resolution.option.ascendancy?.id : undefined;
+  const variantOverrides = new Map(spec.getOverrides("VariantOverride").flatMap(override => {
+    const parentId = override.get("nodeId");
+    return parentId ? [[parentId, override.get("effectId") ?? ""] as const] : [];
+  }));
+  ascendancyNodeIds.push(...resolveAscendancyChoiceIds(graph, ascendancyNodeIds, selectedAscendancyId, variantOverrides));
   const pobBasePassivePointCount = countPobBasePassivePoints(
     rawAllocatedNodeIds,
     weaponSet1NodeIds,
@@ -124,7 +138,7 @@ function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph, resolveNod
   const nodeOverrides: Record<string, TravelAttribute> = {};
   const attributeKeys = [["strNodes", "strength"], ["dexNodes", "dexterity"], ["intNodes", "intelligence"]] as const;
   // Mirror PoB's per-record Strength/Dexterity/Intelligence application order.
-  for (const record of spec.getAttributeOverrides()) {
+  for (const record of spec.getOverrides("AttributeOverride")) {
     for (const [key, attribute] of attributeKeys) {
       for (const token of (record.get(key) ?? "").split(",")) {
         const nodeId = token.trim();
@@ -265,8 +279,8 @@ function findActiveTreeSpecWithoutDomParser(xmlText: string): PobSpecElement {
         .map((match) => parseXmlAttributes(match[2]).get(attributeName))
         .filter((value): value is string => value !== undefined)
     ),
-    getAttributeOverrides: () => Array.from(spec.innerXml.matchAll(/<Overrides\b[^>]*?(?<!\/)>([\s\S]*?)<\/Overrides>/g))
-      .flatMap((container) => Array.from(container[1].matchAll(/<AttributeOverride\b([^>]*?)(?:\/>|>[\s\S]*?<\/AttributeOverride>)/g),
+    getOverrides: (tag) => Array.from(spec.innerXml.matchAll(/<Overrides\b[^>]*?(?<!\/)>([\s\S]*?)<\/Overrides>/g))
+      .flatMap((container) => Array.from(container[1].matchAll(new RegExp(`<${tag}\\b([^>]*)>`, "g")),
         (match) => parseXmlAttributes(match[1]))),
   };
 }
@@ -280,10 +294,10 @@ function pobSpecElementFromDomElement(element: Element): PobSpecElement {
         .map((child) => child.getAttribute(attributeName))
         .filter((value): value is string => value !== null)
     ),
-    getAttributeOverrides: () => Array.from(element.children)
+    getOverrides: (tag) => Array.from(element.children)
       .filter((child) => child.nodeName === "Overrides")
       .flatMap((container) => Array.from(container.children)
-        .filter((child) => child.nodeName === "AttributeOverride")
+        .filter((child) => child.nodeName === tag)
         .map((child) => new Map(Array.from(child.attributes, (attribute) => [attribute.name, attribute.value])))),
   };
 }

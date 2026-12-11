@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { importBuildGoalsFromPobCode, importBuildGoalsFromPobXml } from "./pobBuildImport";
 import type { TreeGraph } from "./types";
 import { applyTravelAttributes } from "./travelAttributes";
+import { buildClassStartOptions } from "./classStartAliases";
+import { filterVisibleTreeGraph } from "./treeVisibility";
+import { ascendancyAllocatedPointCount, chooseAscendancyVariant, sanitizeAscendancyAllocationNodeIds } from "../app/ascendancyAllocation";
 
 describe("PoB build import", () => {
   afterEach(() => {
@@ -26,6 +29,58 @@ describe("PoB build import", () => {
     expect(result).toMatchObject({ className, treeVersion: "1_0", allocatedNodeIds: ["100", "101"],
       goalNodeIds: ["101"], missingNodeIds: [], pobBasePassivePointCount: 1,
     });
+  });
+
+  it.each([
+    ["19007", "52449", "Redblade"],
+    ["19993", "40578", "Mutewind"],
+    ["20051", "2349", "Brinerot"],
+  ])("imports the active PoB spec's %s Warband", (effectId, notableId, warband) => {
+    const graph = JSON.parse(readFileSync(new URL("../../data/tree-graph.json", import.meta.url), "utf8")) as TreeGraph;
+    const ascendancy = buildClassStartOptions(graph).find(option => option.ascendancy?.id === "Duelist1")?.ascendancy;
+    expect(ascendancy).toBeDefined();
+    const code = encodePobXml(`
+      <PathOfBuilding2>
+        <Build className="Duelist" ascendClassName="Knight" />
+        <Tree activeSpec="2">
+          <Spec treeVersion="1_0" nodes="635,42459"><Overrides><VariantOverride nodeId="635" effectId="20051"/></Overrides></Spec>
+          <Spec ascendancyInternalId="Duelist1" treeVersion="1_0" nodes="635,${notableId},42459">
+            <Overrides><VariantOverride nodeId="635" effectId="${effectId}"/></Overrides>
+          </Spec>
+        </Tree>
+      </PathOfBuilding2>
+    `);
+    const result = importBuildGoalsFromPobCode(code, graph);
+    const allocated = sanitizeAscendancyAllocationNodeIds(result.ascendancyNodeIds, graph, ascendancy);
+    expect(result).toMatchObject({ ascendClassName: "Master at Arms", missingNodeIds: [] });
+    expect(new Set(allocated)).toEqual(new Set(["635", effectId, notableId, "42459"]));
+    expect(ascendancyAllocatedPointCount(graph, ascendancy, allocated)).toBe(3);
+    expect(graph.ascendancyChoices?.[effectId]?.name).toBe(warband);
+
+    const visible = filterVisibleTreeGraph(graph, { selectedAscendancyId: "Duelist1", allocatedAscendancyNodeIds: allocated });
+    const branch = Object.values(visible.nodes).filter(node => node.visibility?.unlockNodeId === effectId);
+    expect(branch).toHaveLength(4);
+    expect(visible.nodes[notableId]).toBeDefined();
+    expect(visible.nodes["65349"]).toBeUndefined();
+
+    const otherChoice = effectId === "19993" ? "20051" : "19993";
+    const switched = chooseAscendancyVariant(graph, ascendancy, allocated, "635", otherChoice);
+    expect(new Set(switched)).toEqual(new Set(["635", otherChoice, "42459"]));
+    expect(ascendancyAllocatedPointCount(graph, ascendancy, switched)).toBe(2);
+  });
+
+  it("infers one early PoB Warband and clears conflicting branch allocations", () => {
+    const graph = JSON.parse(readFileSync(new URL("../../data/tree-graph.json", import.meta.url), "utf8")) as TreeGraph;
+    const ascendancy = buildClassStartOptions(graph).find(option => option.ascendancy?.id === "Duelist1")?.ascendancy;
+    const importNodes = (nodes: string) => importBuildGoalsFromPobXml(`
+      <PathOfBuilding2>
+        <Build className="Duelist" ascendClassName="Master at Arms"/>
+        <Tree><Spec treeVersion="1_0" nodes="${nodes}"/></Tree>
+      </PathOfBuilding2>
+    `, graph).ascendancyNodeIds;
+    expect(importNodes("635,52449,42459")).toContain("19007");
+    expect(sanitizeAscendancyAllocationNodeIds(importNodes("635,52449,40578,42459"), graph, ascendancy)).toEqual(["635", "42459"]);
+    expect(sanitizeAscendancyAllocationNodeIds(importNodes("52449"), graph, ascendancy)).toEqual([]);
   });
 
   it("decodes a PoB build code and extracts eligible goals from the active tree spec", () => {

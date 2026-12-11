@@ -62,6 +62,6 @@ export function buildPobImportReportDetails(
 }
 
 function pobImportNodeReference(graph: TreeGraph, nodeId: string): { nodeId: string; label?: string } {
-  const label = graph.nodes[nodeId]?.name?.trim();
+  const label = graph.nodes[nodeId]?.name?.trim() ?? graph.ascendancyChoices?.[nodeId]?.name;
   return label ? { nodeId, label } : { nodeId };
 }

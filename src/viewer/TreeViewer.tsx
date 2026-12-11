@@ -261,11 +261,16 @@ export function TreeViewer({
     const svg = svgRef.current;
     if (!svg || locatedX === undefined || locatedY === undefined) return;
     const rect = svg.getBoundingClientRect();
-    const center = clientPointToSvg(svg, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const centerY = rect.top + rect.height / 2;
+    const center = clientPointToSvg(svg, rect.left + rect.width / 2, centerY);
     const scale = Math.max(3, viewportTransform.current.scale);
     const nextTransform = { x: center.x - locatedX * scale, y: center.y - locatedY * scale, scale };
     viewportTransform.current = nextTransform;
     applyViewportTransform(viewportRef.current, nextTransform);
+    const scrollBounds = svg.closest(".workspace")?.getBoundingClientRect();
+    const visibleTop = Math.max(0, scrollBounds?.top ?? 0);
+    const visibleBottom = Math.min(window.innerHeight, scrollBounds?.bottom ?? window.innerHeight);
+    if (centerY < visibleTop || centerY > visibleBottom) svg.scrollIntoView?.({ block: "center" });
   }, [locatedX, locatedY, passiveToLocate]);
 
   useEffect(() => () => {

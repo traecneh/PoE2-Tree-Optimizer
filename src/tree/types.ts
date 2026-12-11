@@ -36,6 +36,12 @@ export type TreeNodeVisibility = {
   unlockNodeName?: string;
 };
 
+export type TreeAscendancyChoice = {
+  parentNodeId: NodeId;
+  name: string;
+  stats: string[];
+};
+
 export type TreeNode = {
   id: NodeId;
   groupId?: GroupId;
@@ -50,6 +56,7 @@ export type TreeNode = {
   masteryEffects?: TreeNodeMasteryEffect[];
   ascendancy?: TreeNodeAscendancy;
   visibility?: TreeNodeVisibility;
+  ascendancyChoicePlaceholderFor?: NodeId;
   art?: {
     icon?: string;
     assetKey?: string;
@@ -88,6 +95,7 @@ export type TreeGraph = {
   classStarts: Record<ClassId, NodeId>;
   classPassiveOverrides?: TreePassiveOverrides;
   ascendancyPassiveOverrides?: TreePassiveOverrides;
+  ascendancyChoices?: Record<NodeId, TreeAscendancyChoice>;
   bounds: {
     minX: number;
     maxX: number;

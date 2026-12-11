@@ -48,6 +48,13 @@ export function sanitizeAscendancyAllocationNodeIds(
   selectedAscendancy: SelectedAscendancy,
 ): string[] {
   if (!selectedAscendancy) return [];
+  const requested = new Set(nodeIds);
+  const choiceByParent = new Map<string, string>();
+  for (const id of nodeIds) {
+    const choice = graph.ascendancyChoices?.[id];
+    if (choice && requested.has(choice.parentNodeId)) choiceByParent.set(choice.parentNodeId, id);
+  }
+
   let sanitized: string[] = [];
   const seen = new Set<string>();
 
@@ -57,6 +64,7 @@ export function sanitizeAscendancyAllocationNodeIds(
       !node
       || !isSelectableAscendancyNode(node, selectedAscendancy)
       || seen.has(nodeId)
+      || !hasRequiredAscendancyChoice(graph, node, choiceByParent)
     ) {
       continue;
     }
@@ -78,7 +86,45 @@ export function sanitizeAscendancyAllocationNodeIds(
     }
   }
 
-  return sanitized;
+  const accepted = new Set(sanitized);
+  return sanitized.flatMap(id => {
+    const requiredChoice = graph.ascendancyChoices?.[graph.nodes[id]?.visibility?.unlockNodeId ?? ""];
+    if (requiredChoice && !accepted.has(requiredChoice.parentNodeId)) return [];
+    const choiceId = choiceByParent.get(id);
+    return choiceId ? [id, choiceId] : [id];
+  });
+}
+
+function hasRequiredAscendancyChoice(
+  graph: TreeGraph,
+  node: TreeNode,
+  choiceByParent: ReadonlyMap<string, string>,
+): boolean {
+  const choiceId = node.visibility?.unlockNodeId;
+  const choice = choiceId ? graph.ascendancyChoices?.[choiceId] : undefined;
+  return !choice || choiceByParent.get(choice.parentNodeId) === choiceId;
+}
+
+export function chooseAscendancyVariant(
+  graph: TreeGraph,
+  selectedAscendancy: SelectedAscendancy,
+  nodeIds: string[],
+  parentNodeId: string,
+  choiceId: string,
+): string[] {
+  const parent = graph.nodes[parentNodeId];
+  if (!parent || !isSelectableAscendancyNode(parent, selectedAscendancy)) return nodeIds;
+  if (choiceId && graph.ascendancyChoices?.[choiceId]?.parentNodeId !== parentNodeId) return nodeIds;
+  const next = choiceId && !nodeIds.includes(parentNodeId)
+    ? toggleAscendancyAllocationNodeIds(parent, nodeIds, graph, selectedAscendancy)
+    : nodeIds;
+  if (!next.includes(parentNodeId)) return nodeIds;
+  const withoutPreviousChoice = next.filter(id => graph.ascendancyChoices?.[id]?.parentNodeId !== parentNodeId);
+  return sanitizeAscendancyAllocationNodeIds(
+    choiceId ? [...withoutPreviousChoice, choiceId] : withoutPreviousChoice,
+    graph,
+    selectedAscendancy,
+  );
 }
 
 export function ascendancyAllocationEdgeKeys(
@@ -106,6 +152,8 @@ export function toggleAscendancyAllocationNodeIds(
 ): string[] {
   if (!isSelectableAscendancyNode(node, selectedAscendancy)) return nodeIds;
 
+  const requiredChoiceId = node.visibility?.unlockNodeId;
+  if (requiredChoiceId && graph.ascendancyChoices?.[requiredChoiceId] && !nodeIds.includes(requiredChoiceId)) return nodeIds;
   const validCurrent = sanitizeAscendancyAllocationNodeIds(nodeIds, graph, selectedAscendancy);
   const allocatedNodeIndex = validCurrent.indexOf(node.id);
   if (allocatedNodeIndex !== -1) {
@@ -136,6 +184,7 @@ export function isSelectableAscendancyNode(
     selectedAscendancy
     && node.ascendancy?.id === selectedAscendancy.id
     && !node.ascendancy.startNode
+    && !node.ascendancyChoicePlaceholderFor
   );
 }
 

@@ -5979,6 +5979,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "20051",
+        "unlockNodeName": "Brinerot"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot2.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot2"
@@ -6841,7 +6850,8 @@
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasteryBlank.dds",
         "assetKey": "art-2dart-skillicons-passives-masteryblank"
-      }
+      },
+      "ascendancyChoicePlaceholderFor": "635"
     },
     "2732": {
       "id": "2732",
@@ -13474,6 +13484,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "20051",
+        "unlockNodeName": "Brinerot"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot3.dds",
@@ -22132,6 +22151,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "20051",
+        "unlockNodeName": "Brinerot"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot1.dds",
@@ -38002,6 +38030,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19007",
+        "unlockNodeName": "Redblade"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade4.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade4"
@@ -38571,6 +38608,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19007",
+        "unlockNodeName": "Redblade"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade3.dds",
@@ -65735,6 +65781,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19993",
+        "unlockNodeName": "Mutewind"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind3.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind3"
@@ -70747,6 +70802,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19007",
+        "unlockNodeName": "Redblade"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade2.dds",
@@ -89429,7 +89493,8 @@
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasteryBlank.dds",
         "assetKey": "art-2dart-skillicons-passives-masteryblank"
-      }
+      },
+      "ascendancyChoicePlaceholderFor": "635"
     },
     "36100": {
       "id": "36100",
@@ -95120,6 +95185,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19993",
+        "unlockNodeName": "Mutewind"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind4.dds",
@@ -100839,6 +100913,15 @@
         "className": "Duelist",
         "disabled": false,
         "startNode": false
+      },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19993",
+        "unlockNodeName": "Mutewind"
       },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind1.dds",
@@ -130134,6 +130217,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19007",
+        "unlockNodeName": "Redblade"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade1.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsredblade1"
@@ -136027,6 +136119,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "19993",
+        "unlockNodeName": "Mutewind"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsMutewind2.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsmutewind2"
@@ -139301,7 +139402,8 @@
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasteryBlank.dds",
         "assetKey": "art-2dart-skillicons-passives-masteryblank"
-      }
+      },
+      "ascendancyChoicePlaceholderFor": "635"
     },
     "56156": {
       "id": "56156",
@@ -153879,6 +153981,15 @@
         "disabled": false,
         "startNode": false
       },
+      "visibility": {
+        "requiredAscendancy": {
+          "id": "Duelist1",
+          "name": "Master at Arms",
+          "className": "Duelist"
+        },
+        "unlockNodeId": "20051",
+        "unlockNodeName": "Brinerot"
+      },
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsBrinerot4.dds",
         "assetKey": "art-2dart-skillicons-passives-masteratarms-masteratarmsbrinerot4"
@@ -161267,7 +161378,8 @@
       "art": {
         "icon": "Art/2DArt/SkillIcons/passives/MasteryBlank.dds",
         "assetKey": "art-2dart-skillicons-passives-masteryblank"
-      }
+      },
+      "ascendancyChoicePlaceholderFor": "635"
     },
     "65393": {
       "id": "65393",
@@ -218428,5 +218540,31 @@
     "maxX": 21814.265625,
     "minY": -18893.216797,
     "maxY": 20076.476563
+  },
+  "ascendancyChoices": {
+    "19007": {
+      "parentNodeId": "635",
+      "name": "Redblade",
+      "stats": [
+        "Grants Skill: Forge of the Molten One",
+        "Superheat your weapon and hurl it at the target location, encapsulating it in a molten sphere. Standing near the sphere periodically grants you Redblade-Forged, which is Consumed by your Strikes to unleash a fiery flare. Slams that hit the sphere cause an eruption of lava. Reusing this Skill recalls your weapon."
+      ]
+    },
+    "19993": {
+      "parentNodeId": "635",
+      "name": "Mutewind",
+      "stats": [
+        "Grants Skill: Tempest of the Snowy Peaks",
+        "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Projectiles that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon."
+      ]
+    },
+    "20051": {
+      "parentNodeId": "635",
+      "name": "Brinerot",
+      "stats": [
+        "Grants Skill: Conduit of the Stormy Seas",
+        "Charge your weapon and hurl it at the target location, creating an electrified Conduit. Striking the Conduit Triggers Living Conduits to emerge and fire lightning bolts at enemies. Projectiles that pass through the Conduit cause it to Trigger deadly Brinerot Arcs. Reusing this Skill recalls your weapon."
+      ]
+    }
   }
 }

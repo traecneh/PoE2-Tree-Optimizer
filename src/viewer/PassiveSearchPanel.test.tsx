@@ -21,7 +21,7 @@ describe("PassiveSearchPanel", () => {
       />,
     );
 
-    expect(passiveSearchCommitDelayMs).toBe(1000);
+    expect(passiveSearchCommitDelayMs).toBe(250);
 
     const input = screen.getByLabelText("Passive search") as HTMLInputElement;
 
@@ -134,7 +134,7 @@ describe("PassiveSearchPanel", () => {
     expect(passiveSearchTooltip).toContain("Minion Attack Speed - minion attack speed");
     expect(passiveSearchTooltip).toContain("\"Stun Threshold\" \"Energy Shield\" - exact ES stun-threshold wording");
     expect(passiveSearchTooltip).toContain("Flask Charges -Life -Mana - flask charge nodes excluding Life/Mana flask nodes");
-    expectTooltipText(screen.getAllByRole("button", { name: "Minion Damage One 15% increased Minion Damage" })[0], "Select this passive");
+    expectTooltipText(screen.getAllByRole("button", { name: "Minion Damage One 15% increased Minion Damage" })[0], "Center this passive");
     expectTooltipText(screen.getByRole("button", { name: "Add Minion Damage One to build goals" }), "Add this passive");
     expectTooltipText(screen.getAllByRole("button", {
       name: "Add all 2 nodes matching 15% increased Minion Damage to build goals",

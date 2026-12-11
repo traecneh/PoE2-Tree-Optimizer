@@ -14,6 +14,7 @@ import { normalizeAttributeBaseline, normalizeAttributeTargets, type AttributeBa
 import { cloneAllocationPlan, sanitizeSavedAllocationPlan, type AllocationPlan } from "./allocationPlan";
 import { deriveWeaponAttachments } from "../tree/allocationConstraints";
 import { sanitizeAscendancyAllocationNodeIds } from "./ascendancyAllocation";
+import { resolveAscendancyChoiceIds } from "../tree/ascendancyChoices";
 import {
   canAddBuildGoal,
   resolveSavedClassStartOption,
@@ -156,10 +157,13 @@ export function useSavedBuildWorkflow({
     setSelectedClassStartId(nextClassStartOption?.id);
     setPathStartNodeId(nextPathStartNodeId);
     setAllocationPlan(sanitizeSavedAllocationPlan(build.state.allocationPlan, graph, nextPathStartNodeId));
+    const savedAscendancyNodeIds = build.state.ascendancyAllocationNodeIds;
+    const selectedAscendancy = nextClassStartOption?.ascendancy;
+    const restoredChoiceIds = resolveAscendancyChoiceIds(graph, savedAscendancyNodeIds, selectedAscendancy?.id);
     setAscendancyAllocationNodeIds(sanitizeAscendancyAllocationNodeIds(
-      build.state.ascendancyAllocationNodeIds,
+      [...savedAscendancyNodeIds, ...restoredChoiceIds],
       graph,
-      nextClassStartOption?.ascendancy,
+      selectedAscendancy,
     ));
     setNodeVisualScale(validNodeVisualScale(build.state.nodeVisualScale, nodeVisualScaleOptions, defaultNodeVisualScale));
     setActiveAllocationMode(build.state.activeAllocationMode);

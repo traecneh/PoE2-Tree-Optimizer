@@ -533,6 +533,10 @@ button {
   width: 180px;
 }
 
+.warband-choice-control select {
+  width: 128px;
+}
+
 @media (max-width: 1000px) {
   .header-control-group + .header-control-group {
     padding-left: 0;
@@ -572,6 +576,10 @@ button {
   .path-start-control select {
     width: 100%;
     min-width: 0;
+  }
+
+  .has-warband-control > .path-start-control:first-child {
+    flex-basis: 100%;
   }
 
   .allocation-control { margin-left: 0; }

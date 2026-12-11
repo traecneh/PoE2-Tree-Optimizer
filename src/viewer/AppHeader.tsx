@@ -2,6 +2,7 @@ import { CircleHelp } from "lucide-react";
 import { maxAscendancyAllocationCount } from "../app/ascendancyAllocation";
 import { defaultWeaponSetPointLimit, type AllocationMode } from "../app/weaponSetAllocation";
 import type { ClassStartOption } from "../tree/classStartAliases";
+import type { TreeAscendancyChoice } from "../tree/types";
 import type { SavedBuild } from "../tree/savedBuilds";
 import { maxPassiveAllocationPointCount } from "../tree/passivePointBudget";
 import { BuildControls } from "./BuildControls";
@@ -25,6 +26,7 @@ type AppHeaderProps = {
   weaponSet2PointCount: number;
   activeAscendancyPointCount: number;
   hasSelectedAscendancy: boolean;
+  warband?: { options: [string, TreeAscendancyChoice][]; value: string; onChange: (id: string) => void };
   canResetAllocation: boolean;
   onLoadSavedBuild: (buildId: string) => void;
   onNewUnsavedBuild: () => void;
@@ -41,7 +43,7 @@ type AppHeaderProps = {
 export function AppHeader(props: AppHeaderProps) {
   const { treeDataVersionLabel, classStartOptions, selectedClassStartId, activeAllocationMode,
     allocatedPointCount, mainPassivePointCount, weaponSet1PointCount, weaponSet2PointCount,
-    activeAscendancyPointCount, hasSelectedAscendancy, canResetAllocation,
+    activeAscendancyPointCount, hasSelectedAscendancy, warband, canResetAllocation,
     onChangeSelectedClassStart, onChangeActiveAllocationMode, onResetAllocation,
     savedBuildStatus, savedBuildStatusFeedbackKey } = props;
   const showWeaponCounts = weaponSet1PointCount > 0 || weaponSet2PointCount > 0 || activeAllocationMode !== "main";
@@ -74,7 +76,7 @@ export function AppHeader(props: AppHeaderProps) {
     </div>
     <div className="optimizer-controls">
       <BuildControls {...props} />
-      <div className="header-control-group tree-setup-control" role="group" aria-label="Tree setup">
+      <div className={`header-control-group tree-setup-control${warband ? " has-warband-control" : ""}`} role="group" aria-label="Tree setup">
         <label className="path-start-control">Path start
           <ControlTooltip id="path-start-tooltip" text="Choose the class or ascendancy start used for pathing.">
             <select aria-label="Path start" aria-describedby="path-start-tooltip" value={selectedClassStartId ?? ""}
@@ -83,6 +85,15 @@ export function AppHeader(props: AppHeaderProps) {
             </select>
           </ControlTooltip>
         </label>
+        {warband ? <label className="path-start-control warband-choice-control">Warband
+          <ControlTooltip id="warband-choice-tooltip" text="Choose the skill granted by Lessons in War. Changing Warbands refunds passives from the previous Warband.">
+            <select aria-label="Warband" aria-describedby="warband-choice-tooltip" value={warband.value}
+              onChange={event => warband.onChange(event.currentTarget.value)}>
+              <option value="">Choose Warband</option>
+              {warband.options.map(([id, choice]) => <option key={id} value={id}>{choice.name}</option>)}
+            </select>
+          </ControlTooltip>
+        </label> : null}
         <div className="allocation-mode-control" role="group" aria-label="Allocation mode">
           <span className="allocation-mode-label">Mode</span>
           <div className="allocation-mode-buttons">
