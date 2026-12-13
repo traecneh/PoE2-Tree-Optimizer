@@ -7,13 +7,13 @@ import { atlasPages, gameVersion, overviewHref } from "./atlasContent";
 import { AtlasSearch } from "./AtlasSearch";
 
 type Props = {
-  page: "overview" | "optimizer" | "monsters" | "lore";
+  page: "overview" | "optimizer" | "monsters" | "puzzles" | "lore";
   onLocatePassive?: (id: string) => void;
   children: ReactNode;
 };
 
 const navPages = atlasPages.filter(item =>
-  item.id === "optimizer" || item.id === "monsters" || item.id === "lore");
+  item.id === "optimizer" || item.id === "monsters" || item.id === "puzzles" || item.id === "lore");
 const supportUrl = "https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E";
 const gameAtlasUrl = "https://gameatlas.games/";
 
