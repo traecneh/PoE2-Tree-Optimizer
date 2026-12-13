@@ -47,6 +47,7 @@ export default defineConfig(({ command }) => ({
         overview: fileURLToPath(new URL("./index.html", import.meta.url)),
         optimizer: fileURLToPath(new URL("./skill-tree/index.html", import.meta.url)),
         monsters: fileURLToPath(new URL("./monsters/index.html", import.meta.url)),
+        lore: fileURLToPath(new URL("./lore/index.html", import.meta.url)),
       },
     },
   },
