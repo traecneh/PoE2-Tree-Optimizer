@@ -1,5 +1,6 @@
 import snapshot from "../../data/spectres.json";
 import { skillDataVersion, skillTypes, spectreKit, type SpectreKit } from "./spectreSkills";
+import { spectreEvidence, type MovementMode, type SpectreEvidence } from "./spectreEvidence";
 import { scoreSpectre, type SpectreViability } from "./spectreViability";
 
 export type Encounter = {
@@ -29,6 +30,8 @@ export type Spectre = {
   alternateMonsterIds?: string[];
   sourceUrl: string;
   kit?: SpectreKit;
+  evidence?: SpectreEvidence;
+  movementMode?: MovementMode;
   viability: SpectreViability;
 };
 
@@ -43,9 +46,12 @@ export const catalog: {
 } = {
   ...snapshot,
   entries: snapshot.entries.map(entry => {
+    const id = entry.spectreId ?? entry.monsterId;
+    const evidence = matchingSkillSnapshot ? spectreEvidence(id) : undefined;
     const spectre = {
       ...entry,
-      kit: matchingSkillSnapshot ? spectreKit(entry.spectreId ?? entry.monsterId) : undefined,
+      evidence,
+      kit: matchingSkillSnapshot ? spectreKit(id, evidence) : undefined,
       encounters: entry.encounters.map(area => ({ ...area, stage: encounterStage("stage" in area ? area.stage : undefined) })),
     };
     return { ...spectre, viability: scoreSpectre(spectre) };

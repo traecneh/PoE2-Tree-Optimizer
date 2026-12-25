@@ -501,6 +501,31 @@
 }
 .monsters-hit-damage strong { color: var(--atlas-brass); font-size: .83rem; }
 .monsters-skill-card .monsters-values > div + div { border-top: 1px solid #ffffff0a; }
+.monsters-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+  padding: 12px 15px;
+  background: var(--atlas-panel);
+  border: 1px solid var(--atlas-border);
+  border-radius: 7px;
+  font-size: .79rem;
+}
+.monsters-evidence > div { min-width: 0; flex: 1 1 300px; }
+.monsters-evidence h3 { margin-bottom: 7px; }
+.monsters-evidence h3 > span { margin-left: 4px; font-size: .78rem; }
+.monsters-evidence[data-confidence="High"] h3 > span { color: #8cd0c5; }
+.monsters-evidence[data-confidence="Low"] h3 > span { color: #edada0; }
+.monsters-scenarios table { width: 100%; border-collapse: collapse; }
+.monsters-scenarios caption { text-align: left; font-size: .91rem; font-weight: 600; color: var(--atlas-ink); }
+.monsters-scenarios :is(td,th) { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--atlas-border); }
+.monsters-scenarios th:first-child { text-align: left; }
+.monsters-scenarios tbody :is(th,td) { font-weight: 500; color: var(--atlas-ink); }
+.monsters-scenarios small { display: block; font-size: .72rem; color: var(--atlas-muted); }
+.monsters-scenarios [aria-current="true"] :is(th,td) { color: var(--atlas-brass); font-weight: 700; }
+.monsters-scenarios p { font-size: .72rem; }
+
 .monsters-combat-notes { font-size: .77rem; }
 .monsters-combat-notes > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 155px),1fr)); gap: 10px 16px; margin: 10px 0; }
 .monsters-combat-notes strong { color: var(--atlas-ink); }
@@ -591,5 +616,7 @@
   .monsters-query > span > svg { top: 13px; }
   .monsters-budget { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .monsters-presets { grid-row: 2; grid-column: 1 / -1; }
-  .monsters-budget p, .monsters-reservation { grid-column: 1 / -1; margin: 0; }
+  .monsters-evidence { padding: 10px; }
+  .monsters-scenarios :is(td,th) { padding: 5px 2px; font-size: .74rem; }
+  .monsters-budget p, .monsters-stance, .monsters-reservation { grid-column: 1 / -1; margin: 0; }
 }

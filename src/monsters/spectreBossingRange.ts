@@ -51,6 +51,15 @@ function hitScenarios(spectre: Spectre): HitScenario[] {
       assumption: "First combo hit lands",
     });
   }
+  for (const action of kit.combatSkills) {
+    if (!action.bossAdditionalContactsUnverified || !action.animationHits?.some(h => h.length > 1)) continue;
+    scenarios.push({
+      spectre: { ...spectre, kit: { ...kit, combatSkills: kit.combatSkills.map(skill => skill === action
+        ? { ...skill, bossAdditionalContactsUnverified: false } : skill) } },
+      assumption: (action.name ?? "Attack") + " · all contact windows hit (unverified)",
+      unverified: true,
+    });
+  }
   return scenarios;
 }
 

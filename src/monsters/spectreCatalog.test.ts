@@ -247,6 +247,27 @@ describe("campaign spectre catalog", () => {
     }
   });
 
+  it("keeps each action's clip weights separate and limits unverified boss contacts", () => {
+    const siren = catalog.entries.find(entry => entry.name === "Ghastly Siren")!;
+    const common = { tags: ["Attack", "Melee"], attackHit: true, animationCastMs: 1000 };
+    const basic = { ...common, id: "swing", name: "Swing", animationHits: [[1]] };
+    const whip = { ...common, id: "whip", name: "Whip", animationHits: [[0.4, 0.4, 0.4, 0.4, 0.4]],
+      bossAdditionalContactsUnverified: true };
+    const score = (combatSkills: NonNullable<typeof siren.kit>["combatSkills"]) => scoreSpectre({
+      ...siren, kit: { ...siren.kit!, combatSkills },
+    }, 450, { reservationEfficiency: 40 }).combat;
+
+    const solo = score([basic]);
+    const conservative = score([basic, whip]);
+    expect(conservative.clear.skill).toBe("Whip");
+    expect(conservative.clear.output).toBeCloseTo(2 * solo.clear.output);
+    expect(conservative.boss.skill).toBe("Swing");
+    expect(score([whip]).boss.output).toBeCloseTo(0.4 * solo.boss.output);
+    const repeats = score([basic, { ...whip, bossAdditionalContactsUnverified: false }]);
+    expect(repeats.boss.output).toBeCloseTo(2 * solo.boss.output);
+    expect(repeats.clear.output).toBe(conservative.clear.output);
+  });
+
   it("uses animation hit windows with the actual damage multipliers", () => {
     const kinarha = catalog.entries.find(entry => entry.name === "Kinarha")!;
     const dancer = catalog.entries.find(entry => entry.name === "Faridun Bladedancer" && entry.variant === "Mutewind Woman Dual Sword")!;
@@ -443,8 +464,13 @@ describe("campaign spectre catalog", () => {
     expect(shaman.viability.basis).toBe("Extracted skill model");
     expect(shaman.viability.categories[0].reason).toContain("Unnamed fire projectile spell");
     const sapling = catalog.entries.find(entry => entry.name === "Bane Sapling")!;
-    expect(sapling.viability.basis).toBe("Base damage estimate");
-    expect(sapling.viability.combat.boss.skill).toBe("Base attack estimate");
+    expect(sapling.viability.basis).toBe("Extracted skill model");
+    expect(sapling.viability.combat.boss).toMatchObject({ skill: "Mortar impact", interval: 2 });
+    const knight = catalog.entries.find(entry => entry.name === "Runed Knight")!;
+    expect(knight.viability.combat.boss).toMatchObject({ skill: "Lightning projectile", interval: 1.233 });
+    const unresolved = catalog.entries.find(entry => entry.name === "Precursor Relocater")!;
+    expect(unresolved.viability.basis).toBe("Base damage estimate");
+    expect(unresolved.viability.combat.boss.skill).toBe("Base attack estimate");
   });
 
   it("excludes follow-up and non-damaging carrier effects from repeatable-hit scoring", () => {

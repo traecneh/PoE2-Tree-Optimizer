@@ -4,6 +4,7 @@ import { catalog, filterSpectres, isSpectreVisible, parseSpirit, type Spectre, t
 import { compareLineups, lineupSpirit, scoreLineup, type LineupMember, type LineupResult, type OverallLineup } from "./spectreLineups";
 import type { LineupSearchRequest, LineupSearchResult } from "./spectreLineupSearch.worker";
 import { spectreSpiritCost } from "./spectreSpirit";
+import type { MovementMode } from "./spectreEvidence";
 import { viabilityLevel } from "./spectreViability";
 
 type DraftMember = { spectre: Spectre; count: string };
@@ -42,30 +43,32 @@ function versusSpark(value: number, baseline: number) {
   return baseline > 0 ? `${percentage.format(100 * (value / baseline - 1))}% vs. Spark` : undefined;
 }
 
-export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, searchKey, hideUnverified, hideSlower }: {
+export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, searchKey, hideUnverified, hideSlower, movementMode }: {
   budget: number | undefined; reservationEfficiency: number;
-  filteredEntries: Spectre[]; searchKey: string;
+  filteredEntries: Spectre[]; searchKey: string; movementMode: MovementMode;
 } & SpectreVisibility) {
   const [draft, setDraft] = useState(() => starterLineup(budget, reservationEfficiency, { hideUnverified, hideSlower }));
   const [query, setQuery] = useState("");
   const [comparison, setComparison] = useState<Comparison>();
   const searchBox = useRef<HTMLInputElement>(null);
   const costOf = (spectre: Spectre) => spectreSpiritCost(spectre.spirit, reservationEfficiency);
-  const pool = draft.map(({ spectre }) => spectre.id).join("|");
+  const pool = movementMode + "|" + draft.map(({ spectre }) => spectre.id).join("|");
   const matches = useMemo(() => query.trim() ? filterSpectres(catalog.entries, {
     query, sort: "name", availability: "all", role: "", movement: "", skillType: "", affordable: false, budget,
     hideUnverified, hideSlower,
   }).filter(spectre => !draft.some(member => member.spectre.id === spectre.id)).slice(0, 6) : [],
   [query, draft, budget, hideUnverified, hideSlower]);
-  const members = useMemo(() => draft.map(({ spectre, count }) => ({ spectre, copies: parseSpirit(count) ?? 0 })), [draft]);
+  const members = useMemo(() => draft.map(({ spectre, count }) => ({
+    spectre: { ...spectre, movementMode }, copies: parseSpirit(count) ?? 0,
+  })), [draft, movementMode]);
   const spent = lineupSpirit(members, reservationEfficiency);
   const invalidCounts = draft.some(({ count }) => parseSpirit(count) === undefined);
   const fits = budget !== undefined && Number.isSafeInteger(spent) && spent <= budget;
   const valid = fits && !invalidCounts && spent > 0;
   const current = useMemo(() => valid ? scoreLineup(members) : undefined, [members, valid]);
   const sparkCopies = reference && budget !== undefined ? Math.floor(budget / costOf(reference)) : 0;
-  const baseline = useMemo(() => reference && sparkCopies ? scoreLineup([{ spectre: reference, copies: sparkCopies }]) : undefined,
-    [sparkCopies]);
+  const baseline = useMemo(() => reference && sparkCopies ? scoreLineup([{ spectre: { ...reference, movementMode }, copies: sparkCopies }]) : undefined,
+    [sparkCopies, movementMode]);
   const results = comparison?.budget === budget && comparison?.reservationEfficiency === reservationEfficiency
     && comparison?.pool === pool ? comparison.result : undefined;
 
@@ -153,6 +156,7 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
                 : "Add at least one copy to score your lineup."}
         </p>}
         <p className="monsters-lineup-note">Modeled output at level {viabilityLevel}.
+          {movementMode !== "base" && (movementMode === "run" ? " Faster" : " Slower") + " stance where available."}
           {baseline ? ` Compared with ${sparkCopies} × Chaos Zealot Spark at this budget.` : ""}</p>
         <AutomaticMixSearch key={searchKey} candidates={filteredEntries} budget={budget}
           reservationEfficiency={reservationEfficiency} baseline={baseline} onApply={members => {
@@ -164,7 +168,7 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
             if (budget !== undefined) {
               setComparison({
                 budget, reservationEfficiency, pool,
-                result: compareLineups(draft.map(member => member.spectre), budget, reservationEfficiency),
+                result: compareLineups(members.map(member => member.spectre), budget, reservationEfficiency),
               });
             }
           }}>Compare mixes</button>

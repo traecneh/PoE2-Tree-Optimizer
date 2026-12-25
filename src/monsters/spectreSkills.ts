@@ -1,5 +1,7 @@
 import snapshot from "../../data/spectre-skills.json";
 
+import type { ActionEvidence, SpectreEvidence } from "./spectreEvidence";
+
 type SkillConversion = { from: string; to: string; percent: number };
 type HitRange = { type: string; min: number; max: number };
 
@@ -20,6 +22,9 @@ export type CombatSkill = {
   projectileNova?: boolean;
   animationTiming?: boolean;
   animationCastMs?: number;
+  // One multiplier per contact per clip. Some kits have two distinct combo effects.
+  animationHits?: number[][];
+  evidence?: ActionEvidence;
   animationCastChoicesMs?: number[];
   castMs?: number;
   attackMs?: number;
@@ -90,14 +95,34 @@ export const skillTypes = {
   movement: { label: "Movement skill", tags: ["Movement"] },
 };
 
-export function spectreKit(monsterId: string) {
+export function spectreKit(monsterId: string, evidence?: SpectreEvidence) {
   const kit = kits[monsterId.toLowerCase()];
   if (!kit) return;
   const { effectIds, animationCastMs, animationCastChoicesMs, ...modifiers } = kit;
-  const combatSkills: CombatSkillEntry[] = effectIds.map(id => ({
-    id, ...skills[id], animationCastMs: animationCastMs?.[id], animationCastChoicesMs: animationCastChoicesMs?.[id],
-  }));
-  const parents = new Map(Object.entries(kit.linkedEffects ?? {}).map(([parent, effect]) =>
+  const combatSkills: CombatSkillEntry[] = effectIds.map(id => {
+    const record = evidence?.actions?.[id];
+    const skill = skills[id];
+    return {
+      id, ...skill, animationCastMs: animationCastMs?.[id] ?? record?.ms,
+      animationCastChoicesMs: animationCastChoicesMs?.[id],
+      ...(record && { evidence: record }),
+      ...(id === "RiptideColdCombo" && record?.contacts && { name: "Cold combo" }),
+      ...(record?.standalone && { secondaryAction: false, name: record.name }),
+      ...(record?.weapon && { attackHit: true, name: record.name }),
+      ...(record?.contacts && { animationHits: [record.contacts], bossAdditionalContactsUnverified: true }),
+      ...(record?.castSpeed && skill.castMs && { castMs: Math.round(skill.castMs / (1 + record.castSpeed / 100)) }),
+    };
+  });
+  for (const action of combatSkills) {
+    const target = action.evidence?.payload;
+    const payload = target && combatSkills.find(skill => skill.id === target);
+    if (!payload) continue;
+    modifiers.linkedEffects = { ...modifiers.linkedEffects, [action.id]: payload.id };
+    payload.name = action.evidence?.label;
+    if (payload.tags.includes("Attack") && payload.attackDamagePercent) payload.attackHit = true;
+    if (action.evidence?.launches) payload.projectileOverride = action.evidence.launches;
+  }
+  const parents = new Map(Object.entries(modifiers.linkedEffects ?? {}).map(([parent, effect]) =>
     [effect, combatSkills.find(skill => skill.id === parent)]));
   const skillDetails = combatSkills.filter((skill): skill is CombatSkillEntry & SpectreSkill => Boolean(skill.name))
     .map(skill => ({ ...skill, parentAction: parents.get(skill.id) }));

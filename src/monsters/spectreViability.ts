@@ -13,6 +13,11 @@ const defaultBossCadence = { windowSeconds: bossWindowSeconds, burstUse: 1 };
 const spectreDamageMultiplier = 1.25;
 
 const actionLabels: Record<string, string> = {
+  MPSBeastHellscapeDemonBossSpray: "Projectile spray",
+  GABruteSpearThrust: "Spear thrust",
+  GSShrikeScreech: "Screech",
+  MPACannibalSpearThrow: "Spear throw",
+  MPSBloodfeverBloodPustule: "Blood pustule",
   MPWAzmeriPictBowSnipe: "Piercing Shot",
   AzmeriPictBowRainOfSpores: "Rain of Spores",
 };
@@ -29,9 +34,19 @@ const movementPressure = {
 };
 const inRangeFloor = { clear: 0.05, boss: 0.15 };
 
-function movementUptime(speed: number, reach: Reach, clear: boolean) {
+export function movementScenario(spectre: ScoreInput) {
+  const mode = spectre.movementMode ?? "base";
+  const stance = mode === "base" ? undefined : spectre.evidence?.[mode];
+  return { speed: stance?.speed ?? spectre.movementSpeed, transition: (stance?.transitionMs ?? 0) / 1000 };
+}
+
+function movementUptime(speed: number, reach: Reach, clear: boolean, extraReach: number) {
   const scenario = clear ? "clear" : "boss";
-  const pace = Math.max(0, speed) / movementPressure[scenario][reach];
+  // Interpolate from close to ranged over two metres of additional melee reach.
+  // A percentage without an absolute base cannot establish a distance.
+  const pressure = movementPressure[scenario];
+  const reachShare = reach === "close" ? Math.min(1, Math.max(0, extraReach / 20)) : 0;
+  const pace = Math.max(0, speed) / (pressure[reach] - reachShare * (pressure.close - pressure.ranged));
   const floor = inRangeFloor[scenario];
   return 1 - (1 - floor) / (1 + pace ** 4);
 }
@@ -79,15 +94,24 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
     damageSkill.projectileChains ?? 0,
     damageSkill.projectileAlwaysPierces ? clearPackSize - 1 : (damageSkill.projectilePierces ?? 0),
   )) : 0;
-  const projectileTargets = projectiles * (2 - 0.5 ** followUps);
-  // Radius is in decimetres. Use one enemy per four square metres in the pack scenario.
-  const radius = (damageSkill.areaRadiusDecimetres ?? 0) / 10;
-  const footprint = Math.PI * radius ** 2 / 4;
-  const packTargets = Math.min(clearPackSize, Math.max(1, footprint, projectileTargets));
+  const pathTargets = 2 - 0.5 ** followUps;
+  // A targeted impact starts with one enemy. At one enemy per four square
+  // metres, splash can reach the remaining seven. Separate projectiles can
+  // cover some of the same enemies, including when contact events distribute
+  // a single volley over time. These are unique pack targets, never boss hits.
+  const radius = (damageSkill.areaRadiusDecimetres ?? 0) / 10
+    * Math.max(0, 1 + (damageSkill.evidence?.radiusPercent ?? 0) / 100);
+  const area = Math.PI * radius ** 2;
+  const neighbours = clearPackSize - 1;
+  const footprint = 1 + neighbours * -Math.expm1(-area / (4 * neighbours));
+  const perPath = Math.min(clearPackSize, pathTargets * footprint);
+  const packTargets = clearPackSize * (1 - (1 - perPath / clearPackSize) ** projectiles);
+  const extraReach = damageSkill.tags.includes("Attack") && !projectile
+    ? (damageSkill.extraReachDecimetres ?? 0) + Math.max(0, (damageSkill.evidence?.baseReach ?? 0) - 10) : 0;
   const rehit = damageSkill.sameTargetIntervalMs && damageSkill.durationMs
     ? Math.min(projectiles, Math.max(1, Math.ceil(damageSkill.durationMs / damageSkill.sameTargetIntervalMs))) : 1;
   const combo = spectre.kit?.animationCombo;
-  const animations = combo?.effectId === skill.id ? combo.hits : [];
+  const animations = skill.animationHits ?? (combo?.effectId === skill.id ? combo.hits : []);
   const meanContacts = animations.length ? animations.flat().length / animations.length : 1;
   const damagePerUse = animations.length ? animations.flat().reduce((sum, multiplier) => sum + multiplier, 0) / animations.length : 1;
   const firstContactDamage = damageSkill.bossAdditionalContactsUnverified && animations.length
@@ -103,8 +127,10 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
     shockMagnitudeBonus: damageSkill.increasedShockMagnitudePercent ?? 0,
     packTargets, bossHits: rehit, meanContacts, damagePerUse, firstContactDamage,
     combo: animations.length > 0,
-    reach: attackReach(skill, damageSkill),
-    footprintNote: followUps ? "Pack coverage discounts each additional chain or pierce contact" : undefined,
+    reach: attackReach(skill, damageSkill), extraReach,
+    footprintNote: followUps ? "Pack coverage discounts each additional chain or pierce contact"
+      : projectiles > 1 ? "Overlapping projectiles count each pack target once per volley"
+      : radius ? "Splash coverage uses the impact radius and estimated pack density" : undefined,
   };
 }
 
@@ -121,14 +147,14 @@ function attackProfile(skill: CandidateSkill, spectre: ScoreInput, payload?: Can
   // The parent can have its own hit. Both hits use a single action interval and reserve animation time once.
   const parentHit = payload ? hitProfile(skill, skill, spectre) : undefined;
   return {
-    name: damage.name,
+    actionId: skill.id as string | undefined, name: damage.name,
     hits: parentHit ? [damage, parentHit] : [damage],
     actionTime: Math.max(500, action, skill.minimumActionMs ?? 0, payload?.minimumActionMs ?? 0) / 1000,
     cooldown: (skill.cooldownMs ?? 0) / 1000,
     fuse: (skill.fuseMs ?? 0) / 1000,
     endsSummon: Boolean(skill.endsSummon || payload?.endsSummon),
     repeatRateUnverified: Boolean(skill.repeatRateUnverified || payload?.repeatRateUnverified),
-    animationTiming: Boolean(skill.animationTiming),
+    animationTiming: Boolean(skill.animationTiming || skill.animationCastMs),
     reach: damage.reach,
     packTargets: Math.max(damage.packTargets, parentHit?.packTargets ?? 0),
     combo: damage.combo,
@@ -139,14 +165,15 @@ function attackProfile(skill: CandidateSkill, spectre: ScoreInput, payload?: Can
 type AttackProfile = NonNullable<ReturnType<typeof attackProfile>>;
 
 function baseDamageProfile(spectre: ScoreInput): AttackProfile {
+  const name = spectre.evidence?.noHit ? "No supported hit" : "Base attack estimate";
   return {
-    name: "Base attack estimate",
+    name, actionId: undefined,
     actionTime: Math.max(500, spectre.attackTimeMs || 1500) / 1000, cooldown: 0,
     fuse: 0,
     endsSummon: false, animationTiming: false, repeatRateUnverified: false,
     packTargets: 1, combo: false, reach: "close", footprintNote: undefined,
-    hits: [{
-      name: "Base attack estimate", normalizedHit: spectre.damage / 100,
+    hits: spectre.evidence?.noHit ? [] : [{
+      name, extraReach: 0, normalizedHit: spectre.damage / 100,
       lightning: 0, shockChanceMultiplier: 0, shockMagnitudeBonus: 0,
       packTargets: 1, bossHits: 1, meanContacts: 1, damagePerUse: 1, firstContactDamage: undefined,
       combo: false, reach: "close", footprintNote: undefined,
@@ -173,13 +200,17 @@ function shockUptime(rate: number, packWindow: boolean) {
   return Math.max(0, (ramp + sustained) / clearWindowSeconds);
 }
 
-function actionDelivery(skill: AttackProfile, copies: number, movementSpeed: number, clear: boolean, windowSeconds: number) {
+function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnType<typeof movementScenario>, clear: boolean, windowSeconds: number) {
   const interval = Math.max(skill.actionTime, Math.min(skill.cooldown, windowSeconds));
   const arrival = clear ? Math.max(0, 1 - skill.fuse / clearWindowSeconds) : 1;
-  const landsInWindow = skill.actionTime + skill.fuse <= windowSeconds;
+  // In a stance scenario pay a single switch at the start of the encounter.
+  const available = Math.max(0, windowSeconds - movement.transition);
+  const landsInWindow = skill.actionTime + skill.fuse <= available;
   const useRate = skill.endsSummon ? Number(clear && landsInWindow) / clearWindowSeconds
     : Number(landsInWindow) * arrival / interval;
-  const attackUptime = movementUptime(movementSpeed, skill.reach, clear);
+  const uptime = (hit: HitProfile) => movementUptime(movement.speed, hit.reach, clear, hit.extraReach)
+    * (skill.endsSummon ? 1 : Math.max(0, 1 - movement.transition / windowSeconds));
+  const attackUptime = skill.hits.length ? uptime(skill.hits[0]) : 0;
   const delivery = { contactsPerSecond: 0, damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
   for (const hit of skill.hits) {
     const firstContactDamage = clear ? undefined : hit.firstContactDamage;
@@ -187,7 +218,7 @@ function actionDelivery(skill: AttackProfile, copies: number, movementSpeed: num
     const damagePerUse = firstContactDamage ?? hit.damagePerUse;
     const bossHits = firstContactDamage === undefined ? hit.bossHits : 1;
     const cover = clear ? clearPackSize * (1 - (1 - hit.packTargets / clearPackSize) ** copies) : copies * bossHits;
-    const baseHitRate = cover * useRate * movementUptime(movementSpeed, hit.reach, clear);
+    const baseHitRate = cover * useRate * uptime(hit);
     const damageWeightedHitRate = baseHitRate * damagePerUse;
     const rate = shockRate(hit, damageWeightedHitRate / (clear ? clearPackSize : 1));
     delivery.contactsPerSecond += baseHitRate * contacts;
@@ -197,7 +228,7 @@ function actionDelivery(skill: AttackProfile, copies: number, movementSpeed: num
   }
   return {
     ...delivery,
-    skill: skill.name,
+    actionId: skill.actionId, skill: skill.name,
     packTargets: skill.packTargets, interval, fuse: skill.fuse, attackUptime,
     endsSummon: skill.endsSummon, animationTiming: skill.animationTiming,
     combo: skill.combo, footprintNote: clear ? skill.footprintNote : undefined,
@@ -230,7 +261,7 @@ function rotationDelivery(main: ReturnType<typeof actionDelivery>, clear: boolea
     attackUptime: main.attackUptime * mainShare + (burst?.attackUptime ?? 0) * burstShare,
     ...sharedShockOutput(totals, clear),
     bossFirstContactOnly: main.bossFirstContactOnly || (burst?.bossFirstContactOnly ?? false),
-    openingSkill: burst?.skill,
+    openingActionId: burst?.actionId, openingSkill: burst?.skill,
     footprintNote: burst?.footprintNote ?? main.footprintNote,
   };
   return { result, totals, main, burst, burstShare };
@@ -257,12 +288,13 @@ function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof 
     const profile = attackProfile(skill, spectre, link ? active.find(effect => effect.id === link) : undefined);
     return profile ? [profile] : [];
   });
-  const basis = profiles.length ? "Extracted skill model" : "Base damage estimate";
+  const basis = profiles.length ? "Extracted skill model" : spectre.evidence?.noHit ? "No supported hit" : "Base damage estimate";
+  const movement = movementScenario(spectre);
   const best = (clear: boolean) => {
     const eligible = clear ? profiles : profiles.filter(profile => !profile.repeatRateUnverified);
     const candidates = eligible.length ? eligible : [baseDamageProfile(spectre)];
     const windowSeconds = clear ? clearWindowSeconds : bossCadence.windowSeconds;
-    const actions = candidates.map(skill => actionDelivery(skill, copies, spectre.movementSpeed, clear, windowSeconds));
+    const actions = candidates.map(skill => actionDelivery(skill, copies, movement, clear, windowSeconds));
     const repeatable = actions.filter((action, index) => {
       const { cooldown, actionTime } = candidates[index];
       return cooldown <= actionTime && !action.endsSummon;
@@ -301,14 +333,15 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
   const boss = combat.boss.result;
 
   const activeLineup = copies > 0;
+  const movement = movementScenario(spectre);
   const moving = active.some(skill => skill.tags.includes("Movement"));
   const leech = Boolean(spectre.kit?.physicalAttackLifeLeechPercent);
   const exposure = active.some(skill => skill.oilExposurePercent);
   const corruptedBlood = active.some(skill => skill.corruptedBloodStacks || skill.corruptedBloodDamagePercent);
   // Per-copy Spirit is already accounted for in lineup damage. Only count its effect once.
   const shared = [
-    category("Mobility", 15, activeLineup ? (spectre.movementSpeed + (moving ? 6 : 0)) / 60 : 0,
-      `Base movement ${spectre.movementSpeed}${moving ? " · movement skill" : ""}`),
+    category("Mobility", 15, activeLineup ? (movement.speed + (moving ? 6 : 0)) / 60 : 0,
+      `${movement.speed === spectre.movementSpeed ? "Base" : "Stance"} movement ${movement.speed}${moving ? " · movement skill" : ""}`),
     category("Survivability", 10, activeLineup ? spectre.life / 350 + (leech ? 0.1 : 0) : 0,
       `${spectre.life}% base life${leech ? " · life leech" : ""}`),
     category("Utility", 5, activeLineup ? (exposure ? 0.7 : 0) + (corruptedBlood ? 0.35 : 0) : 0,

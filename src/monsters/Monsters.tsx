@@ -9,6 +9,8 @@ import { parseSpectreLevel, skillHitRanges, skillTypes, type SpectreSkill } from
 import { reservationEfficiencyPreset } from "./spectreSpirit";
 import { defaultSpiritBudget, scoreSpectre, viabilityLevel, type SpectreViability } from "./spectreViability";
 import { bossingScoreRange } from "./spectreBossingRange";
+import { ScoringEvidence } from "./ScoringEvidence";
+import type { MovementMode } from "./spectreEvidence";
 import { SpectreLineup } from "./SpectreLineup";
 
 const number = new Intl.NumberFormat("en");
@@ -36,6 +38,7 @@ const initialFilters = {
 export function Monsters() {
   const [spirit, setSpirit] = useState(String(defaultSpiritBudget));
   const [useEfficiencyPreset, setUseEfficiencyPreset] = useState(false);
+  const [movementMode, setMovementMode] = useState<MovementMode>("base");
   const [levelInput, setLevelInput] = useState("65");
   const [filters, setFilters] = useState<Omit<SpectreFilters, "budget">>(initialFilters);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -45,9 +48,13 @@ export function Monsters() {
   const scoreBudget = budget ?? defaultSpiritBudget;
   const reservationEfficiency = useEfficiencyPreset ? reservationEfficiencyPreset : 0;
   const spectreLevel = parseSpectreLevel(levelInput);
-  const allEntries = useMemo(() => scoreBudget === defaultSpiritBudget && !reservationEfficiency ? catalog.entries
-    : catalog.entries.map(entry => ({ ...entry, viability: scoreSpectre(entry, scoreBudget, { reservationEfficiency }) })),
-  [scoreBudget, reservationEfficiency]);
+  const allEntries = useMemo(() => {
+    if (scoreBudget === defaultSpiritBudget && !reservationEfficiency && movementMode === "base") return catalog.entries;
+    return catalog.entries.map(entry => {
+      const candidate = { ...entry, movementMode };
+      return { ...candidate, viability: scoreSpectre(candidate, scoreBudget, { reservationEfficiency }) };
+    });
+  }, [scoreBudget, reservationEfficiency, movementMode]);
   const entries = useMemo(() => filterSpectres(allEntries, { ...filters, budget }), [allEntries, filters, budget]);
   const affordableCount = entries.filter(entry => budget !== undefined && entry.viability.spiritCost <= budget).length;
   const activeOptions = [filters.availability !== initialFilters.availability, filters.role,
@@ -100,6 +107,17 @@ export function Monsters() {
             value={levelInput} onChange={event => setLevelInput(event.currentTarget.value)}
             aria-describedby="monsters-budget-note" aria-invalid={spectreLevel === undefined} />
         </div>
+        <label className="monsters-budget-field monsters-stance">
+          Movement model
+          <select value={movementMode} onChange={event => {
+            setMovementMode(event.currentTarget.value as MovementMode);
+            setPage(1);
+          }}>
+            <option value="base">Base speed</option>
+            <option value="run">Faster stance</option>
+            <option value="walk">Slower stance</option>
+          </select>
+        </label>
         <div className="monsters-quick-filters monsters-reservation">
           <label title="Models 22% from passives, 8% from a helmet suffix, and 10% from a belt suffix">
             <input type="checkbox" checked={useEfficiencyPreset} onChange={event => {
@@ -118,7 +136,7 @@ export function Monsters() {
     </section>
 
     <SpectreLineup budget={budget} reservationEfficiency={reservationEfficiency} filteredEntries={entries}
-      searchKey={JSON.stringify([budget, reservationEfficiency, filters])}
+      movementMode={movementMode} searchKey={JSON.stringify([budget, reservationEfficiency, movementMode, filters])}
       hideUnverified={filters.hideUnverified} hideSlower={filters.hideSlower} />
 
     <section className="atlas-overview-panel monsters-controls" aria-label="Spectre catalog filters">
@@ -205,6 +223,8 @@ export function Monsters() {
       <p className="monsters-score-note">
         Scores out of 100 for a single variant at level {viabilityLevel} with {scoreBudget} free Spirit
         {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}. Overall averages Clear and Bossing.
+        {movementMode !== "base" && <> Testing the {movementMode === "run" ? "faster" : "slower"} stance where supported.
+          Speed filters still use base tags{filters.hideSlower ? " · uncheck Hide medium and slower to see slow starters" : ""}.</>}
       </p>
 
       {entries.length ? <>
@@ -333,6 +353,19 @@ function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps)
   const skills = entry.kit?.skills ?? [];
   const cards = skills.filter(action => !skills.some(effect =>
     effect.parentAction?.name === action.name && action.name === `${effect.name} (related action)`));
+  // Some scored grants have no display name. Surface the selected attack
+  // without making generic labels searchable as official skill names.
+  for (const scene of [entry.viability.combat.clear, entry.viability.combat.boss]) {
+    for (const [id, label] of [[scene.actionId, scene.skill], [scene.openingActionId, scene.openingSkill]]) {
+      if (!id || !label || !entry.kit) continue;
+      const target = entry.kit.linkedEffects?.[id] ?? id;
+      const action = entry.kit.combatSkills.find(s => s.id === target);
+      if (!action || action.name || cards.some(s => s.id === target)) continue;
+      const parentAction = id === target ? undefined : entry.kit.combatSkills.find(s => s.id === id);
+      cards.push({ ...action, parentAction, name: label, attackHit: action.attackHit
+        || (action.tags.includes("Attack") && (action.attackDamagePercent ?? 0) > 0) });
+    }
+  }
   return <>
     <div className="monsters-detail-overview">
       <section className="monsters-profile">
@@ -342,7 +375,7 @@ function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps)
           <div><dt>Life</dt><dd>{entry.life}%</dd></div>
           <div><dt>Damage</dt><dd>{entry.damage}%</dd></div>
           <div><dt>Movement</dt><dd>{movementLabel(entry)} · {entry.movementSpeed}</dd></div>
-          <div><dt>Attack time</dt><dd>{seconds(entry.attackTimeMs)}</dd></div>
+          <div><dt>Base attack time</dt><dd>{entry.attackTimeMs ? seconds(entry.attackTimeMs) : "Unavailable"}</dd></div>
         </dl>
         {entry.kit?.physicalAttackLifeLeechPercent ? <p>
           Leeches {entry.kit.physicalAttackLifeLeechPercent}% of physical attack damage as life
@@ -372,6 +405,7 @@ function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps)
       </section>
       <OverallBreakdown viability={entry.viability} />
     </div>
+    <ScoringEvidence entry={entry} />
     <section className="monsters-skills">
       <h3><Swords size={16} aria-hidden="true" /> Skills
         {spectreLevel !== undefined && <span>Level {spectreLevel}</span>}
@@ -467,17 +501,20 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
   const ranges = skillHitRanges(skill, monsterDamagePercent, spectreLevel);
   const attackMs = skill.attackMs ?? (skill.attackHit && !skill.onDeath ? baseAttackMs : undefined);
   const animationCastMs = (skill.parentAction ?? skill).animationCastMs;
-  const castMs = animationCastMs ?? (skill.parentAction ? undefined : skill.castMs);
+  const castMs = animationCastMs ?? skill.parentAction?.castMs ?? (skill.parentAction ? undefined : skill.castMs);
   const cooldown = skill.parentAction?.cooldownMs ?? skill.cooldownMs;
   const metrics = [
     skill.attackDamagePercent !== undefined && ["Attack damage", `${skill.attackDamagePercent}%`],
     !skill.unverifiedCadence && castMs
-      && [animationCastMs ? "Animation cast time" : "Base cast time",
+      && [animationCastMs ? "Animation time" : skill.evidence?.castSpeed ? "Adjusted cast time" : "Base cast time",
         seconds(castMs) + (skill.animationTiming && !animationCastMs ? " · by animation" : "")],
-    !skill.parentAction && attackMs && ["Base attack time", seconds(attackMs)],
+    !skill.parentAction && !animationCastMs && attackMs && ["Base attack time", seconds(attackMs)],
+    skill.evidence?.contacts && ["Clear contacts", skill.evidence.contacts.length],
+    skill.evidence?.contacts && ["Boss hits counted", 1],
     cooldown && [skill.parentAction ? "Shared cooldown" : "Cooldown", seconds(cooldown)],
     skill.repeatRateUnverified && skill.minimumActionMs && ["Animation contact", seconds(skill.minimumActionMs)],
     skill.storedUses && ["Stored uses", skill.storedUses],
+    skill.parentAction?.evidence?.launches && ["Projectiles per action", skill.parentAction.evidence.launches],
     skill.extraProjectiles && ["Additional projectiles", `+${skill.extraProjectiles}`],
     skill.projectileChains && ["Projectile chains", skill.projectileChains],
     skill.projectileBounces && ["Ballistic bounce limit", skill.projectileBounces],
@@ -504,6 +541,7 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
       {(skill.tags.length > 0 || skill.onDeath) && <p>{[...skill.tags, ...(skill.onDeath ? ["On death"] : [])].join(" · ")}</p>}
       {skill.parentAction?.name && skill.parentAction.name !== `${skill.name} (related action)` &&
         <p>Triggered by {skill.parentAction.name}</p>}
+      {(skill.parentAction ?? skill).evidence?.inferred && <p>Inferred action · one boss hit</p>}
       {skill.unverifiedCadence && <p>Independent cast unverified · Excluded from scores</p>}
       {skill.repeatRateUnverified && <p>AI recast timing unverified · Clear estimate only</p>}
       {skill.endsSummon && <p>Clear counts one detonation per copy · Excluded from sustained Bossing</p>}
