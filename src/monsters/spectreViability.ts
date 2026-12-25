@@ -316,17 +316,23 @@ export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, 
   ];
   const clearStrength = clear.output / (10 + clear.output);
   const bossStrength = boss.output / (8 + boss.output);
-  const categories = [
-    category("Clear delivery", 35, clearStrength, `${actionNames(clear)} · ${clear.contactsPerSecond.toFixed(2)} pack contacts/s`),
-    category("Boss delivery", 35, bossStrength, `${actionNames(boss)} · ${boss.contactsPerSecond.toFixed(2)} hits/s`),
-    ...shared,
-  ];
+  const clearDelivery = category("Clear delivery", 70, clearStrength,
+    `${actionNames(clear)} · ${clear.contactsPerSecond.toFixed(2)} pack contacts/s`);
+  const bossDelivery = category("Boss delivery", 70, bossStrength,
+    `${actionNames(boss)} · ${boss.contactsPerSecond.toFixed(2)} hits/s`);
   const sharedPoints = shared.reduce((sum, item) => sum + item.points, 0);
+  const clearScore = sharedPoints + clearDelivery.points;
+  const bossScore = sharedPoints + bossDelivery.points;
+  // Keep half-points in the breakdown until the two displayed scores are averaged.
+  const weighted = [clearDelivery, bossDelivery].map(item => ({
+    ...item, max: item.max / 2, points: item.points / 2,
+  }));
   return {
-    score: categories.reduce((sum, item) => sum + item.points, 0), categories, basis, copies, budget, spiritCost, reservationEfficiency,
+    score: Math.round((clearScore + bossScore) / 2),
+    categories: [...weighted, ...shared], basis, copies, budget, spiritCost, reservationEfficiency,
     combat: {
-      clear: { ...clear, score: sharedPoints + Math.round(70 * clearStrength) },
-      boss: { ...boss, score: sharedPoints + Math.round(70 * bossStrength) },
+      clear: { ...clear, score: clearScore },
+      boss: { ...boss, score: bossScore },
     },
   };
 }

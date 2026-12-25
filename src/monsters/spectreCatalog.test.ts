@@ -454,11 +454,20 @@ describe("campaign spectre catalog", () => {
     expect(serpent.viability.categories[0].reason).toContain("Basic Attack");
   });
 
-  it("explains viability as bounded component points and responds to changes in stats", () => {
+  it("uses the rounded mean of displayed Clear and Bossing scores for Overall", () => {
+    for (const entry of catalog.entries) {
+      const adjusted = scoreSpectre(entry, 450, { reservationEfficiency: reservationEfficiencyPreset });
+      for (const { score, combat, categories } of [entry.viability, adjusted]) {
+        expect(score).toBe(Math.round((combat.clear.score + combat.boss.score) / 2));
+        expect(score).toBe(Math.round(categories.reduce((sum, part) => sum + part.points, 0)));
+      }
+    }
+  });
+
+  it("explains Overall as bounded component points and responds to changes in stats", () => {
     const zealot = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
     const score = scoreSpectre(zealot)!;
     expect(score.categories.reduce((sum, category) => sum + category.max, 0)).toBe(100);
-    expect(score.score).toBe(score.categories.reduce((sum, category) => sum + category.points, 0));
     expect(score.categories.every(category => category.points >= 0 && category.points <= category.max)).toBe(true);
     const slower = scoreSpectre({ ...zealot, movementSpeed: 20 })!;
     expect(slower.score).toBeLessThan(score.score);

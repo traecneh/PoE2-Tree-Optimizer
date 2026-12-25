@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ChevronDown, CircleGauge, Heart, MapPin, Minus, Plus, Search, Sparkles, Swords } from "lucide-react";
 import { ControlTooltip } from "../viewer/ControlTooltip";
 import {
   availabilityOptions, catalog, defaultSpectreVisibility, encounterLabel, filterSpectres, movementLabel, movementLabels,
@@ -16,6 +16,11 @@ const hitDamageNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1 }
 const uptimePercent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 const spiritPresets = [100, 150, 200, 300, defaultSpiritBudget];
 const pageSize = 40;
+const scoreColumns = [
+  { key: "clear", label: "Clear" },
+  { key: "boss", label: "Bossing" },
+  { key: "viability", label: "Overall" },
+] as const;
 
 const initialFilters = {
   ...defaultSpectreVisibility,
@@ -174,7 +179,7 @@ export function Monsters() {
     <section className="atlas-overview-panel monsters-results" aria-labelledby="spectres-title">
       <div className="monsters-results-heading">
         <div>
-          <h2 id="spectres-title" ref={resultsTitle} tabIndex={-1}>Spectre catalog</h2>
+          <h2 id="spectres-title" ref={resultsTitle} tabIndex={-1}>Spectre rankings</h2>
           <p role="status">{number.format(entries.length)} of {number.format(catalog.entries.length)} variants
             {budget !== undefined ? ` · ${number.format(affordableCount)} fit your budget` : ""}</p>
         </div>
@@ -198,15 +203,20 @@ export function Monsters() {
       </div>
 
       <p className="monsters-score-note">
-        Scores compare same-variant lineups at level {viabilityLevel} and {scoreBudget} free Spirit
-        {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}.
+        Scores out of 100 for a single variant at level {viabilityLevel} with {scoreBudget} free Spirit
+        {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}. Overall averages Clear and Bossing.
       </p>
 
       {entries.length ? <>
         {pageCount > 1 && <PageControls page={page} pageCount={pageCount} location="top" onChange={goToPage} />}
-        <div className="monsters-row-grid monsters-column-labels" aria-hidden="true">
-          <span>Spectre</span><span>Encounter</span><span>Spirit</span><span>Life</span>
-          <span>Damage</span><span>Budget fits</span><span>Viability</span><span>Clear</span><span>Bossing</span><span />
+        <div className="monsters-row-grid monsters-column-labels">
+          <span>Spectre</span><span>Encounter</span>
+          {scoreColumns.map(({ key, label }) => <button type="button" key={key}
+            aria-label={`Sort by highest ${label} score`} aria-pressed={filters.sort === key}
+            onClick={() => setFilter("sort", key)}>
+            {label}
+            {filters.sort === key ? <ArrowDown size={13} aria-hidden="true" /> : <ArrowDownUp size={12} aria-hidden="true" />}
+          </button>)}
         </div>
         <ul className="monsters-list">
           {entries.slice(offset, offset + pageSize).map(entry => <SpectreRow key={entry.id}
@@ -246,164 +256,207 @@ function PageControls({ page, pageCount, location, onChange }: {
   </nav>;
 }
 
-function SpectreRow({ entry, budget, availability, spectreLevel }: {
-  entry: Spectre; budget: number | undefined; availability: SpectreFilters["availability"];
+type RowProps = {
+  entry: Spectre;
+  budget: number | undefined;
+  availability: SpectreFilters["availability"];
   spectreLevel: number | undefined;
-}) {
-  const [first, ...otherAreas] = visibleEncounters(entry, availability);
-  const { spiritCost } = entry.viability;
-  const capacity = budget === undefined ? undefined : spiritCapacity(budget, spiritCost);
-  const speed = movementLabel(entry);
-  const featuredSkill = entry.kit?.skills.find(skill => skill.featured);
-  const shownSkill = featuredSkill?.name === entry.variant ? undefined : featuredSkill?.name;
-  return <li className="monsters-row">
-    <details>
-      <summary className="monsters-row-grid">
-        <span className="monsters-name">
-          <strong>{entry.name}{entry.variant ? <span className="monsters-variant"> · {entry.variant}</span> : null}</strong>
-          <small>{entry.role} · {speed}{shownSkill ? ` · ${shownSkill}` : ""}</small>
-        </span>
-        <span className="monsters-encounter">
-          <span>{first?.name ?? "Location unverified"}</span>
-          {first && <small>{encounterLabel(first)}</small>}
-        </span>
-        <span className="monsters-metric monsters-spirit">
-          <span className="monsters-metric-label">Spirit</span><strong>{spiritCost}</strong>
-        </span>
-        <span className="monsters-metric">
-          <span className="monsters-metric-label">Base life</span><strong>{entry.life}%</strong>
-        </span>
-        <span className="monsters-metric">
-          <span className="monsters-metric-label">Base damage</span><strong>{entry.damage}%</strong>
-        </span>
-        <span className="monsters-metric monsters-fit" data-fits={capacity !== undefined && capacity.copies > 0}>
-          <span className="monsters-metric-label">Budget fits</span>
-          <strong>{capacity ? `${number.format(capacity.copies)} ×` : "—"}</strong>
-          {capacity ? <small>{number.format(capacity.forNext)} more for +1</small> : null}
-        </span>
-        <span className="monsters-metric monsters-lineup-viability">
-          <span className="monsters-metric-label" aria-hidden="true">Viability</span>
-          <ViabilityScore viability={entry.viability} />
-        </span>
-        <span className="monsters-metric">
-          <span className="monsters-metric-label">Clear</span><strong>{entry.viability.combat.clear.score}</strong>
-        </span>
-        <span className="monsters-metric">
-          <span className="monsters-metric-label" aria-hidden="true">Bossing</span>
-          <BossingScore entry={entry} />
-        </span>
-        <ChevronDown className="monsters-expand" size={17} aria-hidden="true" />
-      </summary>
-      <div className="monsters-detail">
-        <div>
-          <h3>Base stats</h3>
-          <p>Base movement {entry.movementSpeed} · Base attack time {entry.attackTimeMs / 1000} s</p>
-          {entry.kit?.physicalAttackLifeLeechPercent ? <p>
-            Leeches {entry.kit.physicalAttackLifeLeechPercent}% of physical attack damage as life
-          </p> : null}
-          {entry.movementTags.length ? <p className="monsters-movement-tags">
-            {entry.movementTags.map(tag => <code key={tag}>{tag}</code>)}
-          </p> : null}
-        </div>
-        <div>
-          <h3>Spirit thresholds</h3>
-          {spiritCost !== entry.spirit && <p>Base reservation {entry.spirit} Spirit per copy</p>}
-          <dl className="monsters-thresholds">
-            {[1, 2, 3].map(count => <div key={count}>
-              <dt>{count} {count === 1 ? "copy" : "copies"}</dt>
-              <dd>{count * spiritCost} Spirit</dd>
-            </div>)}
-          </dl>
-        </div>
-        {otherAreas.length ? <div>
-          <h3>Also found in</h3>
-          <ul>{otherAreas.map(area => <li key={`${area.name}/${encounterLabel(area)}`}>
-            {area.sourceUrl ? <a href={area.sourceUrl} target="_blank" rel="noopener noreferrer">{area.name} ↗</a> : area.name}
-            {" · "}{encounterLabel(area)}
-          </li>)}</ul>
-        </div> : null}
-        <div className="monsters-reference">
-          {first?.sourceUrl && first.sourceUrl !== entry.sourceUrl ? <p>
-            <a href={first.sourceUrl} target="_blank" rel="noopener noreferrer">Encounter report ↗</a>
-          </p> : null}
-          <a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">Variant reference ↗</a>
-        </div>
-        <ViabilityBreakdown viability={entry.viability} />
-        <div className="monsters-skills">
-          <h3>Skills</h3>
-          {(entry.kit?.additionalProjectilesAllowed || entry.kit?.increasedAreaAllowed) && <p className="monsters-scaling">
-            {[entry.kit.additionalProjectilesAllowed && "Can gain additional projectiles",
-              entry.kit.increasedAreaAllowed && "Can gain increased area of effect"].filter(Boolean).join(" · ")}
-          </p>}
-          {entry.kit?.skills.length
-            ? <ul className="monsters-skill-list">{entry.kit.skills.map(skill => <SkillCard key={skill.id} skill={skill}
-              spectreLevel={spectreLevel} monsterDamagePercent={entry.damage} baseAttackMs={entry.attackTimeMs} />)}</ul>
-            : <p>{entry.skills || "Skill details are unavailable for this variant."}</p>}
-        </div>
-      </div>
-    </details>
+};
+
+function SpectreRow(props: RowProps) {
+  const { entry, availability } = props;
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const [first] = visibleEncounters(entry, availability);
+  const { combat, score } = entry.viability;
+  const name = [entry.name, entry.variant].filter(Boolean).join(" · ");
+  return <li className="monsters-row" data-open={open}>
+    <div className="monsters-row-grid">
+      <span className="monsters-name">
+        <strong>{entry.name}</strong>
+        {entry.variant && <small>{entry.variant}</small>}
+      </span>
+      <span className="monsters-encounter">
+        <span>{first?.name ?? "Location unverified"}</span>
+        {first && <small>{encounterLabel(first)}</small>}
+      </span>
+      {scoreColumns.map(({ key, label }) => <ScoreCell key={key} label={label}
+        score={key === "viability" ? score : combat[key].score} entry={entry} />)}
+      <button type="button" className="monsters-expand" aria-label={`${name} details`}
+        aria-expanded={open} aria-controls={open ? detailsId : undefined} onClick={() => setOpen(value => !value)}>
+        {open ? <Minus size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
+      </button>
+    </div>
+    {open && <div id={detailsId} className="monsters-detail"><SpectreDetails {...props} /></div>}
   </li>;
 }
 
-function attackUptimeSummary({ combat }: SpectreViability) {
-  return `Clear ${uptimePercent.format(combat.clear.attackUptime)} · Bossing ${uptimePercent.format(combat.boss.attackUptime)}`;
+function ScoreCell({ entry, label, score }: {
+  entry: Spectre; label: (typeof scoreColumns)[number]["label"]; score: number;
+}) {
+  const id = useId();
+  const { viability } = entry;
+  const { clear, boss } = viability.combat;
+  return <span className="monsters-metric" data-score={label}>
+    <span className="monsters-metric-label" aria-hidden="true">{label}</span>
+    <ControlTooltip id={id} detailsLabel={`${label} ${score}/100`} deferContent
+      className={label === "Bossing" ? "monsters-bossing-tip" : "monsters-rating-tip"}
+      triggerClassName="monsters-score-trigger" text={
+        label === "Bossing" ? <BossingScoreDetails entry={entry} /> :
+          <span className="monsters-rating-summary">
+            {label === "Overall" ? <>
+              <span><span>Clear · 50%</span><strong>{clear.score}</strong></span>
+              <span><span>Bossing · 50%</span><strong>{boss.score}</strong></span>
+              <span>Rounded average of both scores</span>
+              {viability.categories.map(({ label, points, max }) => <span key={label}>
+                <span>{label}</span><strong>{points}/{max}</strong>
+              </span>)}
+            </> : <>
+              <span>{[clear.skill, clear.openingSkill].filter(Boolean).join(" + ")}</span>
+              <span><span>Pack contacts/s</span><strong>{clear.contactsPerSecond.toFixed(2)}</strong></span>
+              <span><span>Attack uptime</span><strong>{uptimePercent.format(clear.attackUptime)}</strong></span>
+            </>}
+            <span className="monsters-rating-baseline">{viability.copies} fit · {number.format(viability.budget)} Spirit · level {viabilityLevel}</span>
+          </span>
+      }>
+      {score}
+      <span className="monsters-meter" aria-hidden="true"><span style={{ width: `${score}%` }} /></span>
+    </ControlTooltip>
+  </span>;
 }
 
-function ViabilityScore({ viability }: { viability: SpectreViability }) {
-  const id = useId();
-  return <ControlTooltip id={id} detailsLabel={`Viability ${viability.score}/100`} deferContent
-    className="monsters-viability-tip" triggerClassName="monsters-score-trigger" text={
-      <span className="monsters-viability-summary">
-        {viability.categories.map(({ label, points, max }) => <span key={label}>
-          <span>{label}</span><strong>{points}/{max}</strong>
-        </span>)}
-        <span><span>Uptime</span><strong>{attackUptimeSummary(viability)}</strong></span>
-        <span className="monsters-viability-baseline">{viability.copies} fit · {viability.budget} Spirit · level {viabilityLevel}</span>
-        <span>{viability.basis}</span>
-      </span>
-    }>{viability.score}</ControlTooltip>;
-}
-
-function BossingScore({ entry }: { entry: Spectre }) {
-  const id = useId();
-  const score = entry.viability.combat.boss.score;
-  return <ControlTooltip id={id} detailsLabel={`Bossing ${score}/100`} deferContent
-    className="monsters-bossing-tip" triggerClassName="monsters-score-trigger"
-    text={<BossingScoreDetails entry={entry} />}>{score}</ControlTooltip>;
+function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps) {
+  const [first, ...otherAreas] = visibleEncounters(entry, availability);
+  const { spiritCost } = entry.viability;
+  const capacity = budget === undefined ? undefined : spiritCapacity(budget, spiritCost);
+  // A timing-only action already appears on the damage card it triggers.
+  const skills = entry.kit?.skills ?? [];
+  const cards = skills.filter(action => !skills.some(effect =>
+    effect.parentAction?.name === action.name && action.name === `${effect.name} (related action)`));
+  return <>
+    <div className="monsters-detail-overview">
+      <section className="monsters-profile">
+        <h3><Heart size={15} aria-hidden="true" /> Base stats</h3>
+        <dl className="monsters-values">
+          <div><dt>Role</dt><dd>{entry.role}</dd></div>
+          <div><dt>Life</dt><dd>{entry.life}%</dd></div>
+          <div><dt>Damage</dt><dd>{entry.damage}%</dd></div>
+          <div><dt>Movement</dt><dd>{movementLabel(entry)} · {entry.movementSpeed}</dd></div>
+          <div><dt>Attack time</dt><dd>{seconds(entry.attackTimeMs)}</dd></div>
+        </dl>
+        {entry.kit?.physicalAttackLifeLeechPercent ? <p>
+          Leeches {entry.kit.physicalAttackLifeLeechPercent}% of physical attack damage as life
+        </p> : null}
+        {entry.movementTags.length > 0 && <p className="monsters-movement-tags">
+          {entry.movementTags.map(tag => <code key={tag}>{tag}</code>)}
+        </p>}
+      </section>
+      <section className="monsters-profile">
+        <h3><Sparkles size={15} aria-hidden="true" /> Spirit budget</h3>
+        <dl className="monsters-values">
+          <div><dt>Per copy</dt><dd>{entry.spirit !== spiritCost && <del>{entry.spirit}</del>} {spiritCost} Spirit</dd></div>
+          {capacity && budget !== undefined && <>
+            <div><dt>Copies that fit</dt><dd>{number.format(capacity.copies)}</dd></div>
+            <div><dt>Reserved</dt><dd>{number.format(capacity.copies * spiritCost)} / {number.format(budget)}</dd></div>
+            <div><dt>Spirit left</dt><dd>{number.format(budget - capacity.copies * spiritCost)}</dd></div>
+            <div><dt>For one more</dt><dd>+{number.format(capacity.forNext)} Spirit</dd></div>
+          </>}
+        </dl>
+        {!capacity && <p>Enter your free Spirit to see how many copies fit.</p>}
+        <dl className="monsters-thresholds">
+          {[1, 2, 3].map(count => <div key={count}>
+            <dt>{count} {count === 1 ? "copy" : "copies"}</dt>
+            <dd>{count * spiritCost} Spirit</dd>
+          </div>)}
+        </dl>
+      </section>
+      <OverallBreakdown viability={entry.viability} />
+    </div>
+    <section className="monsters-skills">
+      <h3><Swords size={16} aria-hidden="true" /> Skills
+        {spectreLevel !== undefined && <span>Level {spectreLevel}</span>}
+      </h3>
+      {(entry.kit?.additionalProjectilesAllowed || entry.kit?.increasedAreaAllowed) && <p className="monsters-scaling">
+        {[entry.kit.additionalProjectilesAllowed && "Can gain additional projectiles",
+          entry.kit.increasedAreaAllowed && "Can gain increased area of effect"].filter(Boolean).join(" · ")}
+      </p>}
+      {cards.length
+        ? <ul className="monsters-skill-list">{cards.map(skill => <SkillCard key={skill.id} skill={skill}
+          spectreLevel={spectreLevel} monsterDamagePercent={entry.damage}
+          baseAttackMs={entry.attackTimeMs} />)}</ul>
+        : <p>{entry.skills || "Skill details are unavailable for this variant."}</p>}
+    </section>
+    <CombatNotes viability={entry.viability} />
+    <div className="monsters-reference">
+      {otherAreas.length > 0 && <section>
+        <h3><MapPin size={15} aria-hidden="true" /> Also found in</h3>
+        <ul>{otherAreas.map(area => <li key={`${area.name}/${encounterLabel(area)}`}>
+          {area.sourceUrl ? <a href={area.sourceUrl} target="_blank" rel="noopener noreferrer">{area.name} ↗</a> : area.name}
+          {" · "}{encounterLabel(area)}
+        </li>)}</ul>
+      </section>}
+      <div>
+        {first?.sourceUrl && first.sourceUrl !== entry.sourceUrl &&
+          <a href={first.sourceUrl} target="_blank" rel="noopener noreferrer">Encounter report ↗</a>}
+        <a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">Variant reference ↗</a>
+      </div>
+    </div>
+  </>;
 }
 
 function BossingScoreDetails({ entry }: { entry: Spectre }) {
   const { budget, copies, spiritCost } = entry.viability;
   const { min, max, scenarios } = bossingScoreRange(entry);
-  return <span className="monsters-viability-summary">
+  return <span className="monsters-rating-summary">
     <span><span>Modeled range</span><strong>{min === max ? min : `${min}–${max}`}</strong></span>
     {scenarios.map(({ assumption, score }) => <span key={score}>
       <span>{assumption}</span><strong>{score}</strong>
     </span>)}
     {!copies ? <span>Requires {spiritCost} Spirit per copy.</span>
       : scenarios.length === 0 && <span>Same score across the tested assumptions.</span>}
-    <span className="monsters-viability-baseline">{copies} fit · {number.format(budget)} Spirit · level {viabilityLevel}</span>
+    <span className="monsters-rating-baseline">{copies} fit · {number.format(budget)} Spirit · level {viabilityLevel}</span>
   </span>;
 }
 
-function ViabilityBreakdown({ viability }: { viability: SpectreViability }) {
-  return <div className="monsters-viability">
-    <h3>Viability breakdown <span>{viability.score}/100</span></h3>
-    <p>Level {viabilityLevel} · {viability.copies} copies · {viability.basis}.</p>
-    <p>Estimated attack uptime after travel · {attackUptimeSummary(viability)}.</p>
-    {viability.combat.clear.footprintNote && <p>{viability.combat.clear.footprintNote}.</p>}
-    {(viability.combat.clear.endsSummon || viability.combat.boss.endsSummon) && <p>Clear counts the detonation once per copy.</p>}
-    {(viability.combat.clear.combo || viability.combat.boss.combo) && <p>Combo damage uses distinct contact windows and their extracted damage multipliers.</p>}
-    {viability.combat.boss.bossFirstContactOnly && <p>Bossing counts one hit per cast when additional hits on the same target are unverified.</p>}
-    {(viability.combat.clear.animationTiming || viability.combat.boss.animationTiming) && <p>Animation-driven cadence uses the clip length when available.</p>}
-    {viability.combat.boss.shockBonus > 0 && <p>
-      Boss Shock estimate {hitDamageNumber.format(viability.combat.boss.shockUptime * 100)}% uptime · {hitDamageNumber.format(viability.combat.boss.shockBonus * 100)}% shared damage bonus.
-    </p>}
+function OverallBreakdown({ viability }: { viability: SpectreViability }) {
+  const { clear, boss } = viability.combat;
+  return <section className="monsters-profile monsters-breakdown">
+    <h3><CircleGauge size={16} aria-hidden="true" /> Overall breakdown <span>{viability.score}/100</span></h3>
+    <p>Clear {clear.score} · Bossing {boss.score} · Equal weight</p>
     <dl>{viability.categories.map(category => <div key={category.label}>
       <dt>{category.label}</dt>
-      <dd>{category.points}/{category.max} <span>{category.reason}</span></dd>
+      <dd>
+        <span className="monsters-meter" aria-hidden="true">
+          <span style={{ width: `${100 * category.points / category.max}%` }} />
+        </span>
+        {category.points}/{category.max}
+      </dd>
     </div>)}</dl>
-  </div>;
+    <p>Level {viabilityLevel} · {viability.copies} {viability.copies === 1 ? "copy" : "copies"} · {viability.basis}</p>
+  </section>;
+}
+
+function CombatNotes({ viability }: { viability: SpectreViability }) {
+  const { clear, boss } = viability.combat;
+  return <section className="monsters-combat-notes">
+    <h3>Combat estimates</h3>
+    <div>
+      {viability.categories.map(({ label, reason }) => <div key={label}>
+        <strong>{label}</strong>
+        <p>{reason}</p>
+        {label === "Clear delivery" && <p>{uptimePercent.format(clear.attackUptime)} attack uptime</p>}
+        {label === "Boss delivery" && <p>{uptimePercent.format(boss.attackUptime)} attack uptime</p>}
+      </div>)}
+    </div>
+    {clear.footprintNote && <p>{clear.footprintNote}.</p>}
+    {(clear.endsSummon || boss.endsSummon) && <p>Clear counts the detonation once per copy.</p>}
+    {(clear.combo || boss.combo) && <p>Combo damage uses distinct contact windows and their extracted damage multipliers.</p>}
+    {boss.bossFirstContactOnly && <p>Bossing counts one hit per cast when additional hits on the same target are unverified.</p>}
+    {(clear.animationTiming || boss.animationTiming) && <p>Animation-driven cadence uses the clip length when available.</p>}
+    {boss.shockBonus > 0 && <p>
+      Boss Shock estimate · {hitDamageNumber.format(boss.shockUptime * 100)}% uptime · {hitDamageNumber.format(boss.shockBonus * 100)}% shared damage bonus.
+    </p>}
+  </section>;
 }
 
 const seconds = (milliseconds: number) => `${number.format(milliseconds / 1000)} s`;
@@ -446,19 +499,22 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
   ].filter((value): value is [string, string | number] => Array.isArray(value));
 
   return <li className="monsters-skill-card">
-    <strong>{skill.name}</strong>
-    {(skill.tags.length > 0 || skill.onDeath) && <p>{[...skill.tags, ...(skill.onDeath ? ["On death"] : [])].join(" · ")}</p>}
-    {skill.parentAction?.name && <p>Triggered by {skill.parentAction.name}</p>}
-    {skill.unverifiedCadence && <p>Independent cast unverified · Excluded from viability</p>}
-    {skill.repeatRateUnverified && <p>AI recast timing unverified · Clear estimate only</p>}
-    {skill.endsSummon && <p>Clear counts one detonation per copy · Excluded from sustained Bossing</p>}
+    <div className="monsters-skill-identity">
+      <div className="monsters-skill-title"><strong>{skill.name}</strong>{skill.featured && <span>Featured</span>}</div>
+      {(skill.tags.length > 0 || skill.onDeath) && <p>{[...skill.tags, ...(skill.onDeath ? ["On death"] : [])].join(" · ")}</p>}
+      {skill.parentAction?.name && skill.parentAction.name !== `${skill.name} (related action)` &&
+        <p>Triggered by {skill.parentAction.name}</p>}
+      {skill.unverifiedCadence && <p>Independent cast unverified · Excluded from scores</p>}
+      {skill.repeatRateUnverified && <p>AI recast timing unverified · Clear estimate only</p>}
+      {skill.endsSummon && <p>Clear counts one detonation per copy · Excluded from sustained Bossing</p>}
+    </div>
     {ranges.length > 0 && <p className="monsters-hit-damage">
       <span>Base hit at level {spectreLevel}</span>
       {ranges.map(({ type, min, max }) => <strong key={type}>
         {`${hitDamageNumber.format(min)}–${hitDamageNumber.format(max)} ${type} damage`}
       </strong>)}
     </p>}
-    {metrics.length > 0 && <dl>{metrics.map(([label, value]) => <div key={`${label}/${value}`}>
+    {metrics.length > 0 && <dl className="monsters-values">{metrics.map(([label, value]) => <div key={`${label}/${value}`}>
       <dt>{label}</dt><dd>{value}</dd>
     </div>)}</dl>}
   </li>;

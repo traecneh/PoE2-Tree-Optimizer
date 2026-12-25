@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, Users, X } from "lucide-react";
 import { catalog, filterSpectres, isSpectreVisible, parseSpirit, type Spectre, type SpectreVisibility } from "./spectreCatalog";
 import { compareLineups, lineupSpirit, scoreLineup, type LineupMember, type LineupResult, type OverallLineup } from "./spectreLineups";
 import type { LineupSearchRequest, LineupSearchResult } from "./spectreLineupSearch.worker";
@@ -83,9 +83,14 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
     setDraft(previous => previous.map(member => ({ ...member, count: String(counts.get(member.spectre.id) ?? 0) })));
   }
 
-  return <section className="atlas-overview-panel monsters-controls monsters-lineup" aria-labelledby="lineup-title">
+  return <details className="atlas-overview-panel monsters-controls monsters-lineup">
+    <summary>
+      <Users size={17} aria-hidden="true" />
+      <span>Lineup builder</span>
+      <small>Find and compare mixes</small>
+      <ChevronDown size={17} aria-hidden="true" />
+    </summary>
     <div className="monsters-lineup-heading">
-      <h2 id="lineup-title">Lineup builder</h2>
       <p role="status" className="monsters-lineup-spend" data-over={budget !== undefined && !fits}>
         {number.format(spent)}{budget !== undefined && ` / ${number.format(budget)}`} Spirit
         {budget !== undefined && (fits ? ` · ${number.format(budget - spent)} free` : ` · ${number.format(spent - budget)} over`)}
@@ -179,7 +184,7 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
         </> : <p className="monsters-lineup-note">Compare tries different copy counts for every selected variant, including those set to zero.</p>}
       </div>
     </div>
-  </section>;
+  </details>;
 }
 
 type SearchState = { status: "running" | "failed" } | { status: "complete"; result: LineupSearchResult };

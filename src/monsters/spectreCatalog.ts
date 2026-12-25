@@ -69,7 +69,7 @@ export const movementLabels = speeds.map(([, label]) => label);
 export const roles = [...new Set(catalog.entries.map(entry => entry.role))].sort();
 export const sortOptions = {
   encounter: "Earliest encounter",
-  viability: "Highest viability",
+  viability: "Highest Overall score",
   clear: "Highest Clear score",
   boss: "Highest Bossing score",
   name: "Name (A–Z)",
