@@ -1,4 +1,5 @@
 import type { TreeGraph } from "../tree/types";
+import type { UpgradeHeatmap } from "../tree/recommendedUpgrades";
 import type { TreeInteractionNotice } from "../app/useTreeInteractionState";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import { TreeViewer, type DebugOverlayState } from "./TreeViewer";
@@ -22,6 +23,8 @@ type TreeViewerPanelProps = {
   searchMatchNodeIds: ReadonlySet<string>;
   searchFocusedNodeId: string | undefined;
   passiveToLocate?: { id: string };
+  upgradeHeatmap?: UpgradeHeatmap;
+  onReturnToUpgrade?: () => void;
   buildGoalNodeIds: ReadonlySet<string>;
   activeAllocationMode: AllocationMode;
   weaponSet1NodeIds: ReadonlySet<string>;
@@ -65,6 +68,8 @@ export function TreeViewerPanel({
   searchMatchNodeIds,
   searchFocusedNodeId,
   passiveToLocate,
+  upgradeHeatmap,
+  onReturnToUpgrade,
   buildGoalNodeIds,
   activeAllocationMode,
   weaponSet1NodeIds,
@@ -98,6 +103,8 @@ export function TreeViewerPanel({
           Loading passive tree...
         </div>
       ) : null}
+      {onReturnToUpgrade && <button type="button" className="tool-button upgrade-return"
+        onClick={onReturnToUpgrade}>Back to upgrades ↓</button>}
       {treeInteractionNotice ? (
         <div
           className={`tree-interaction-notice tree-interaction-notice-${treeInteractionNotice.tone}`}
@@ -118,6 +125,7 @@ export function TreeViewerPanel({
         searchMatchNodeIds={searchMatchNodeIds}
         searchFocusedNodeId={searchFocusedNodeId}
         passiveToLocate={passiveToLocate}
+        upgradeHeatmap={upgradeHeatmap}
         buildGoalNodeIds={buildGoalNodeIds}
         activeAllocationMode={activeAllocationMode}
         weaponSet1NodeIds={weaponSet1NodeIds}

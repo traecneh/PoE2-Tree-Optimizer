@@ -594,6 +594,11 @@ function buildMarginalGreedySolution(
   return pruneSolution(solution, terminals, indexedGraph);
 }
 
+export function shortestMetricSolution(terminals: Terminal[], graph: IndexedGraph) {
+  const edges = minimumSpanningMetricEdges(buildTerminalMetricEdges(terminals), terminals.length);
+  return edges.length === terminals.length - 1 ? materializeMetricEdges(edges, terminals, graph) : undefined;
+}
+
 function materializeMetricEdges(
   selectedMetricEdges: MetricEdge[],
   terminals: Terminal[],
@@ -828,20 +833,15 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function solveExactShortestTree(
-  graph: TreeGraph,
-  adjacencyById: Map<NodeId, NodeId[]>,
-  baseNodeIds: NodeId[],
-  baseEdgeKeys: string[],
-  goalNodeIds: NodeId[],
-): BuildGoalsOptimizeResult {
+// One table gives the cheapest tree for any subset of terminals ending at
+// any node. Split Personality queries many sockets against the same table.
+export function buildExactGoalTable(indexedGraph: IndexedGraph, goalNodeIds: NodeId[]) {
   const goalCount = goalNodeIds.length;
   if (goalCount > 30) {
     throw new Error("Too many goals for one exact shortest-route run.");
   }
 
   const maskCount = 2 ** goalCount;
-  const indexedGraph = buildIndexedGraph(graph, adjacencyById, baseNodeIds);
   const { nodeIds, nodeIndexById, adjacency, nodeCosts } = indexedGraph;
   const nodeCount = nodeIds.length;
   const costs = Array.from({ length: maskCount }, () => {
@@ -868,6 +868,20 @@ function solveExactShortestTree(
   }
 
   const fullMask = maskCount - 1;
+  const trace = (mask: number, index: number) => collectSolution(mask, index, parents, nodeIds);
+  return { fullMask, costs, trace };
+}
+
+function solveExactShortestTree(
+  graph: TreeGraph,
+  adjacencyById: Map<NodeId, NodeId[]>,
+  baseNodeIds: NodeId[],
+  baseEdgeKeys: string[],
+  goalNodeIds: NodeId[],
+): BuildGoalsOptimizeResult {
+  const indexedGraph = buildIndexedGraph(graph, adjacencyById, baseNodeIds);
+  const { nodeIndexById, nodeIds } = indexedGraph;
+  const { fullMask, costs, trace } = buildExactGoalTable(indexedGraph, goalNodeIds);
   const bestBaseNodeIndex = findBestBaseNodeIndex(baseNodeIds, nodeIndexById, costs[fullMask]);
   if (bestBaseNodeIndex === undefined) {
     return {
@@ -883,7 +897,7 @@ function solveExactShortestTree(
     };
   }
 
-  const solution = collectSolution(fullMask, bestBaseNodeIndex, parents, nodeIds);
+  const solution = trace(fullMask, bestBaseNodeIndex);
   const baseEdgeKeySet = new Set(baseEdgeKeys);
   const addedEdgeKeys = Array.from(solution.edgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey) && !indexedGraph.startLinks.has(edgeKey));
   const totalEdgeKeys = mergeOrdered(baseEdgeKeys, addedEdgeKeys);
@@ -1312,7 +1326,7 @@ function nodeIdsFromIndexes(nodeIds: NodeId[], nodeIndexes: ReadonlySet<number>)
     .sort(compareNodeIds);
 }
 
-function orderConnectedSolutionNodeIds(
+export function orderConnectedSolutionNodeIds(
   baseNodeIds: NodeId[],
   solutionNodeIds: NodeId[],
   totalEdgeKeys: string[],

@@ -138,6 +138,8 @@ type BuildGoalsPanelProps = {
   onImportPobBuildGoals: () => void;
   onRemoveGoal: (nodeId: string) => void;
   onClearGoals: () => void;
+  splitPlanner?: React.ReactNode;
+  recommendedUpgrades?: React.ReactNode;
   onOptimize: () => void;
   onCancel: () => void;
   onApplyOptimizedRoute: () => void;
@@ -178,6 +180,8 @@ export function BuildGoalsPanel({
   onImportPobBuildGoals,
   onRemoveGoal,
   onClearGoals,
+  splitPlanner,
+  recommendedUpgrades,
   onOptimize,
   onCancel,
   onApplyOptimizedRoute,
@@ -282,6 +286,7 @@ export function BuildGoalsPanel({
       {optimizerSettings && onOptimizerSettingsChange ? (
         <PassivePreferenceControls settings={optimizerSettings} onChange={onOptimizerSettingsChange} disabled={running} mainPointLimit={mainPointLimit} totalPointLimit={totalPointLimit} />
       ) : null}
+      {recommendedUpgrades}
       {onAttributeTargetsChange ? <AttributeTargetControls targets={attributeTargets} baseline={attributeBaseline} checks={attributeTargetChecks} preview={attributeTargetPreview} onChange={onAttributeTargetsChange} onBaselineChange={onAttributeBaselineChange} /> : null}
       <div className="build-goals-actions">
         <ControlTooltip
@@ -344,6 +349,7 @@ export function BuildGoalsPanel({
           </ControlTooltip> : null}
         </div>
       </div>
+      {splitPlanner}
       {optimizerSettings?.mode === "weighted" && onRefreshAllocationScore ? (
         <div className="allocated-tree-score">
           <span aria-live="polite">{allocationScore ? `Tree score: ${formatScore(allocationScore.score)}` : "Tree score"}</span>

@@ -61,6 +61,8 @@ type SidePanelProps = {
   onImportPobBuildGoals: () => void;
   onRemoveGoal: (nodeId: string) => void;
   onClearGoals: () => void;
+  splitPlanner?: React.ReactNode;
+  recommendedUpgrades?: React.ReactNode;
   onOptimize: () => void;
   onCancel: () => void;
   onApplyOptimizedRoute: () => void;
@@ -120,6 +122,8 @@ export function SidePanel({
   onImportPobBuildGoals,
   onRemoveGoal,
   onClearGoals,
+  splitPlanner,
+  recommendedUpgrades,
   onOptimize,
   onCancel,
   onApplyOptimizedRoute,
@@ -178,6 +182,8 @@ export function SidePanel({
         onImportPobBuildGoals={onImportPobBuildGoals}
         onRemoveGoal={onRemoveGoal}
         onClearGoals={onClearGoals}
+        splitPlanner={splitPlanner}
+        recommendedUpgrades={recommendedUpgrades}
         onOptimize={onOptimize}
         onCancel={onCancel}
         onApplyOptimizedRoute={onApplyOptimizedRoute}

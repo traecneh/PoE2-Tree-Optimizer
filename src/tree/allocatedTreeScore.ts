@@ -46,14 +46,13 @@ export function currentAllocatedTreeScore(score: AllocatedTreeScore | undefined,
     && score.contextKey === allocatedTreeScoreContextKey(input) ? score : undefined;
 }
 
-export function scoreAllocatedTree(input: AllocatedTreeScoreInputs):
-  { status: "success"; score: AllocatedTreeScore } | { status: "error"; message: string } {
+export function prepareAllocatedTreeScoring(input: AllocatedTreeScoreInputs) {
   const settings = normalizePassiveOptimizationSettings(input.settings);
   if (settings.mode !== "weighted" || !settings.preferences.length) {
-    return { status: "error", message: "Choose Build Focus and at least one effect before refreshing the tree score." };
+    return { status: "error" as const, message: "Choose Build Focus and at least one effect before refreshing the tree score." };
   }
   if (input.scoreVersion.treeVersion !== input.graph.gameVersion || input.scoreVersion.scoringVersion !== currentPassiveScoringVersion) {
-    return { status: "error", message: "The tree or scoring version changed. Refresh with the current data." };
+    return { status: "error" as const, message: "The tree or scoring version changed. Refresh with the current data." };
   }
   const nodeIds = [...new Set(input.nodeIds)];
   const root = input.rootNodeId ?? nodeIds[0];
@@ -67,7 +66,15 @@ export function scoreAllocatedTree(input: AllocatedTreeScoreInputs):
     socketedGrenadeId: settings.socketedGrenadeId, socketedProxySkillId: settings.socketedProxySkillId, attributeBaseline: baseline,
   };
   const validation = createBuildGoalsValidation(request);
-  if (validation.issues.length) return { status: "error", message: validation.issues[0].message };
+  if (validation.issues.length) return { status: "error" as const, message: validation.issues[0].message };
+  return { status: "success" as const, settings, request: validation.preparedRequest, nodeIds, root };
+}
+
+export function scoreAllocatedTree(input: AllocatedTreeScoreInputs):
+  { status: "success"; score: AllocatedTreeScore } | { status: "error"; message: string } {
+  const prepared = prepareAllocatedTreeScoring(input);
+  if (prepared.status === "error") return prepared;
+  const { request, nodeIds, root, settings } = prepared;
   // Class start and external attributes are context, not tree reward. No path search runs.
   const startIndexes = nodeIds.flatMap((id, index) => id === root || input.graph.nodes[id].flags.classStart ? [index] : []);
   const scorer = createPassiveRouteScoring(request, nodeIds, new Set(startIndexes), nodeIds.map(() => false), settings);

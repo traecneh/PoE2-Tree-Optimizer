@@ -7,6 +7,10 @@ import {
 import { chooseAscendancyVariant } from "./app/ascendancyAllocation";
 import { useAscendancyAllocationState } from "./app/useAscendancyAllocationState";
 import { useAllocationDisplayViewModel } from "./app/useAllocationDisplayViewModel";
+import { useSplitPlanner } from "./app/useSplitPlanner";
+import { SplitPlanner } from "./viewer/SplitPlanner";
+import { useRecommendedUpgrades } from "./app/useRecommendedUpgrades";
+import { RecommendedUpgrades } from "./viewer/RecommendedUpgrades";
 import { useAllocationPlanState } from "./app/useAllocationPlanState";
 import { useBuildGoalsState } from "./app/useBuildGoalsState";
 import { useBuildWorkflowActions } from "./app/useBuildWorkflowActions";
@@ -23,7 +27,7 @@ import {
 } from "./app/weaponSetAllocation";
 import { filterVisibleTreeGraph } from "./tree/treeVisibility";
 import { reachableAllocation } from "./tree/splitPersonality";
-import { discardAllocationPlanPreview, reconcileAllocationStarts } from "./app/allocationPlan";
+import { discardAllocationPlanPreview, mergeEdgeKeys, mergeNodeIds, reconcileAllocationStarts } from "./app/allocationPlan";
 import { maxPassiveAllocationPointCount, pathSeekerBenefits } from "./tree/passivePointBudget";
 import { applyTravelAttributes, isTravelAttributeNode, normalizeTravelAttributes, type TravelAttributeSettings } from "./tree/travelAttributes";
 import { attributeBaselineKey, evaluateAttributeTargets, normalizeAttributeBaseline, type AttributeBaseline, type AttributeTargets } from "./tree/attributeTargets";
@@ -158,6 +162,8 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     addBuildGoals: addBuildGoalNodeIds,
     removeBuildGoal: removeBuildGoalNodeId,
     clearBuildGoals: clearBuildGoalNodeIds,
+    splitRequest,
+    allocationScoreInputs,
     optimizeBuildGoalsRoute,
     cancelBuildGoalsOptimization,
     selectOptimizedRoute,
@@ -174,6 +180,18 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     allocationPlan,
     setAllocationPlan,
   });
+  const splitInput = activeAllocationMode === "main" ? splitRequest : undefined;
+  const splitPlanner = useSplitPlanner(splitInput);
+  const upgrades = useRecommendedUpgrades(allocationScoreInputs, optimizerMainPointLimit,
+    activeAllocationMode !== "main" ? "Switch to Main to see upgrades."
+      : canDiscardPreview ? "Apply or discard the pending route to see upgrades."
+      : splitPlanner.run ? "Finish the Split Personality comparison to see upgrades." : undefined);
+  function locatePassive(id: string) {
+    upgrades.setSelection(undefined);
+    inspectPassiveNode(id);
+    setSearchFocusedNodeId(id);
+    setSearchedPassive({ id, origin: requestedPassive });
+  }
   const {
     allocatedNodePath,
     allocatedPointCount,
@@ -475,6 +493,8 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           searchMatchNodeIds={searchMatchNodeIds}
           searchFocusedNodeId={searchFocusedNodeId}
           passiveToLocate={passiveToLocate}
+          upgradeHeatmap={upgrades.heatmap}
+          onReturnToUpgrade={upgrades.selected ? upgrades.returnToList : undefined}
           buildGoalNodeIds={buildGoalNodeIdSet}
           activeAllocationMode={activeAllocationMode}
           weaponSet1NodeIds={weaponSet1NodeIdSet}
@@ -483,8 +503,8 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           weaponSet2EdgeKeys={weaponSet2EdgeKeySet}
           allocatedNodeIds={displayAllocatedNodeIds}
           allocatedEdgeKeys={displayAllocatedEdgeKeys}
-          allocationPathNodeIds={allocationPathNodeIds}
-          allocationPathEdgeKeys={allocationPathEdgeKeys}
+          allocationPathNodeIds={upgrades.preview?.nodes ?? splitPlanner.preview?.nodes ?? allocationPathNodeIds}
+          allocationPathEdgeKeys={upgrades.preview?.edges ?? splitPlanner.preview?.edges ?? allocationPathEdgeKeys}
           hoverAllocationPathNodeIds={hoverAllocationPathNodeIds}
           hoverAllocationPathEdgeKeys={hoverAllocationPathEdgeKeys}
           treeInteractionNotice={treeInteractionNotice}
@@ -512,11 +532,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           selectedNodeId={selectedNodeId}
           buildGoalNodeIds={buildGoalNodeIdSet}
           onSearchQueryChange={updateSearchQuery}
-          onSelectNode={id => {
-            inspectPassiveNode(id);
-            setSearchFocusedNodeId(id);
-            setSearchedPassive({ id, origin: requestedPassive });
-          }}
+          onSelectNode={locatePassive}
           onHoverSearchNode={setSearchFocusedNodeId}
           canAddSearchBuildGoal={isBuildGoalableNode}
           onAddBuildGoal={addBuildGoal}
@@ -527,8 +543,11 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           pobImportCode={pobImportCode}
           pobImportStatus={pobImportStatus}
           canApplyOptimizedRoute={canApplyOptimizedRoute}
-          canDiscardPreview={canDiscardPreview}
-          onDiscardPreview={() => { if (discardPreview()) clearTreeInteractionState(); }}
+          canDiscardPreview={canDiscardPreview || !!upgrades.selected}
+          onDiscardPreview={() => {
+            if (upgrades.selected) upgrades.setSelection(undefined);
+            if (upgrades.selected || discardPreview()) clearTreeInteractionState();
+          }}
           routeCandidateSummaries={routeCandidateSummaries}
           selectedRouteDetails={selectedRouteDetails}
           appliedOptimizedRouteChoice={appliedOptimizedRouteChoice}
@@ -541,6 +560,42 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           onImportPobBuildGoals={importPobBuildGoals}
           onRemoveGoal={removeBuildGoal}
           onClearGoals={clearBuildGoals}
+          recommendedUpgrades={<RecommendedUpgrades planner={upgrades} graph={visibleGraph}
+            onPreview={item => {
+              upgrades.setSelection(item);
+              if (item) {
+                setSearchFocusedNodeId(undefined);
+                inspectPassiveNode(item.id);
+                setSearchedPassive({ id: item.id, origin: requestedPassive });
+              } else if (selectedNodeId === upgrades.selected?.id) clearTreeInteractionState();
+            }}
+            onApply={() => {
+              if (!upgrades.preview || !upgrades.selected) return;
+              clearOptimizedRouteState();
+              clearTreeInteractionState();
+              clearSavedBuildStatus();
+              setAllocationScore(undefined);
+              setAllocationPlan({
+                ...allocationPlan,
+                committedNodePath: mergeNodeIds(allocationPlan.committedNodePath, upgrades.selected.path),
+                committedEdgeKeys: mergeEdgeKeys(allocationPlan.committedEdgeKeys, [...upgrades.preview.edges]),
+              });
+            }}
+          />}
+          splitPlanner={splitInput && <SplitPlanner
+            planner={splitPlanner}
+            onLocate={locatePassive}
+            onApply={route => {
+              splitPlanner.cancel();
+              clearOptimizedRouteState({ kind: "already-reached" });
+              clearTreeInteractionState();
+              setAllocationScore(undefined);
+              setAllocationPlan({
+                committedNodePath: route.nodeIds, committedEdgeKeys: route.edges, splitPersonality: route.jewel,
+                previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [],
+              });
+            }}
+          />}
           onOptimize={optimizeBuildGoalsRoute}
           onCancel={cancelBuildGoalsOptimization}
           onApplyOptimizedRoute={applyOptimizedRoute}

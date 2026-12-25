@@ -2,6 +2,8 @@ import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, RefObject, ReactNode } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { passiveIconPublicPath } from "../tree/passiveIconAssets";
+import type { UpgradeHeatmap } from "../tree/recommendedUpgrades";
+import { formatGain } from "./RecommendedUpgrades";
 import { treeEdgeKey } from "../tree/pathAllocation";
 import { isTravelAttributeNode } from "../tree/travelAttributes";
 import type { TreeEdge, TreeGraph, TreeNode } from "../tree/types";
@@ -29,6 +31,7 @@ type TreeViewerProps = {
   searchMatchNodeIds?: ReadonlySet<string>;
   searchFocusedNodeId?: string;
   passiveToLocate?: { id: string };
+  upgradeHeatmap?: UpgradeHeatmap;
   buildGoalNodeIds?: ReadonlySet<string>;
   activeAllocationMode?: AllocationMode;
   weaponSet1NodeIds?: ReadonlySet<string>;
@@ -123,6 +126,7 @@ export function TreeViewer({
   searchMatchNodeIds,
   searchFocusedNodeId,
   passiveToLocate,
+  upgradeHeatmap,
   buildGoalNodeIds,
   activeAllocationMode = "main",
   weaponSet1NodeIds,
@@ -154,6 +158,11 @@ export function TreeViewer({
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const tooltipTitleRef = useRef<HTMLDivElement | null>(null);
   const tooltipStatsRef = useRef<HTMLDivElement | null>(null);
+  const heatmapRef = useRef(upgradeHeatmap);
+  useEffect(() => {
+    heatmapRef.current = upgradeHeatmap;
+    if (tooltipRef.current) tooltipRef.current.hidden = true;
+  }, [upgradeHeatmap]);
   const onSelectNodeRef = useRef(onSelectNode);
   const onInspectTravelNodeRef = useRef(onInspectTravelNode);
   onInspectTravelNodeRef.current = onInspectTravelNode;
@@ -444,6 +453,10 @@ export function TreeViewer({
 
     titleElement.textContent = node.name ?? node.id;
     statsElement.replaceChildren(...tooltipStatElements(node));
+    const upgrade = heatmapRef.current?.get(node.id);
+    if (upgrade) statsElement.append(tooltipLineElement(
+      "Build Focus +" + formatGain(upgrade.gain) + " · " + upgrade.cost + (upgrade.cost === 1 ? " pt" : " pts")
+        + " · " + formatGain(upgrade.perPoint) + "/pt", "upgrade-tooltip"));
     tooltip.style.left = `${position.x}px`;
     tooltip.style.top = `${position.y}px`;
     tooltip.hidden = false;
@@ -652,6 +665,17 @@ export function TreeViewer({
               <SearchFocusMarker renderedNode={searchFocusedNode} nodeVisualScale={nodeVisualScale} ascendancyClass={nodeAscendancyClass(searchFocusedNode.node, activeAscendancyId, pathStartClassName)} />
             ) : null}
           </g>
+          {upgradeHeatmap && <g className="upgrade-heatmap" aria-hidden="true" pointerEvents="none">
+            {Array.from(upgradeHeatmap, ([id, { intensity }]) => {
+              const target = renderedNodeById.get(id);
+              if (!target) return null;
+              const { x, y } = target.node.position;
+              return <circle key={id} data-upgrade-id={id} cx={x} cy={y}
+                r={target.visual.frameRadius + (14 + intensity * 5) * nodeVisualScale}
+                fill="none" stroke={intensity >= 0.8 ? "#ffd27b" : intensity >= 0.45 ? "#81edbe" : "#62b5db"}
+                strokeWidth={(8 + intensity * 9) * nodeVisualScale} opacity={0.65 + intensity * 0.35} />;
+            })}
+          </g>}
           <g className="node-layer">
             {renderedNodes.map((node) => (
               <ButtonNode

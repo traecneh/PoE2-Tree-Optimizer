@@ -433,7 +433,21 @@ export function useBuildGoalsState({
     optimizerRun.current?.cancel();
   }, []);
 
+  const splitRequest = useMemo<BuildGoalsOptimizeRequest | undefined>(() => {
+    if (!rootNodeId || !buildGoalNodeIds.length || canDiscardPreview) return;
+    const baseNodeIds = allocationPlan.committedNodePath;
+    return {
+      graph: visibleGraph, rootNodeId, mode: "shortest", goalNodeIds: buildGoalNodeIds,
+      treeFingerprint, totalPointLimit: mainPointLimit, visibility: { selectedAscendancyId, allocatedAscendancyNodeIds },
+      baseNodeIds, baseEdgeKeys: allocationPlan.committedEdgeKeys, splitPersonality: allocationPlan.splitPersonality,
+      weaponSets: fixedWeapons(visibleGraph, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, baseNodeIds, rootNodeId),
+    };
+  }, [rootNodeId, buildGoalNodeIds, canDiscardPreview, allocationPlan, visibleGraph, treeFingerprint,
+    mainPointLimit, selectedAscendancyId, allocatedAscendancyNodeIds, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds]);
+
   return {
+    splitRequest,
+    allocationScoreInputs,
     buildGoalNodeIds,
     optimizerSettings,
     updateOptimizerSettings,

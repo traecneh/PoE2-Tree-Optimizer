@@ -43,7 +43,7 @@ export function optimizerTreeFingerprint(graph: TreeGraph): string {
 export function createBuildGoalsValidation(request: BuildGoalsOptimizeRequest) {
   const shapeIssue = requestShapeIssue(request);
   if (shapeIssue) return {
-    issues: [shapeIssue], fingerprint: "", preparedRequest: request,
+    issues: [shapeIssue], fingerprint: "", preparedRequest: request, allowed: new Set<string>(),
     validateResult: (_result: BuildGoalsOptimizeResult, _requireFingerprint?: boolean) => [shapeIssue],
   };
   return createGraphValidation(request);
@@ -296,7 +296,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
     }
   }
 
-  return { issues, fingerprint, preparedRequest, validateResult };
+  return { issues, fingerprint, preparedRequest, validateResult, allowed };
 }
 
 export function buildGoalsValidationFailure(issues: BuildGoalsValidationIssue[]): BuildGoalsOptimizeResult {
