@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createUpgradeSession, type RankingReply } from "./upgradeSession";
 import { edgeKeysFromNodePath, importedJewelAllocation } from "../app/allocationPlan";
 import { scoreAllocatedTree, type AllocatedTreeScoreInputs } from "./allocatedTreeScore";
 import { optimizeBuildGoals } from "./buildGoalsOptimizer";
@@ -51,6 +52,34 @@ function score(input: AllocatedTreeScoreInputs) {
 }
 
 describe("recommended upgrades", () => {
+  it("returns the exact nearby rankings first, keeps the graph and supersedes stale background work", () => {
+    const input = setup(bundled, RANGER);
+    const { graph, ...build } = input;
+    const replies: RankingReply[] = [];
+    const rank = createUpgradeSession(reply => replies.push(reply));
+    const options = { input: build, mainLimit: 123, budget: 5 };
+    const full = rankUpgrades({ input, mainLimit: 123 });
+    vi.useFakeTimers();
+    try {
+      rank({ id: 1, ...options, graph });
+      expect(replies).toEqual([{ id: 1, through: 15, result: { upgrades: upgradesWithinBudget(full.upgrades, 15) } }]);
+      vi.runAllTimers();
+      expect(replies[1]).toEqual({ id: 1, through: Infinity, result: full });
+      rank({ id: 2, ...options });
+      const settings: typeof input.settings = { ...input.settings, preferences: [{ id: "attributes", weight: 3 }] };
+      rank({ id: 3, ...options, budget: 20, input: { ...build, settings } });
+      vi.runAllTimers();
+      const revised = rankUpgrades({ input: { ...input, settings }, mainLimit: 123 });
+      expect(replies.slice(2).map(r => r.id)).toEqual([2, 3, 3]);
+      expect(replies[3].result.upgrades).toEqual(upgradesWithinBudget(revised.upgrades, 20));
+      expect(replies[4].result).toEqual(revised);
+      rank({ id: 4, ...options, graph: { ...graph, gameVersion: "different" } });
+      expect(replies[5].result.error).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("includes travel gain on the better equal-length path, skipping neutral tails and blocked shortcuts", () => {
     const input = fixture();
     const before = structuredClone(input);

@@ -27,14 +27,18 @@ type ParsedPassiveSearchQuery = {
   excludePhrases: string[];
 };
 
+// Overrides produce new node objects. Only share text for identical nodes,
+// never by ID alone, so class and travel overrides stay searchable.
+const indexedNodes = new WeakMap<TreeNode, PassiveSearchIndexItem>();
+
 export function createPassiveSearchIndex(graph: TreeGraph): PassiveSearchIndex {
-  return {
-    items: Object.values(graph.nodes).map((node) => ({
-      node,
-      searchableText: searchableNodeText(node),
-      matchedLines: searchableNodeLines(node),
-    })),
-  };
+  return { items: Object.values(graph.nodes).map(node => {
+    const cached = indexedNodes.get(node);
+    if (cached) return cached;
+    const item = { node, searchableText: searchableNodeText(node), matchedLines: searchableNodeLines(node) };
+    indexedNodes.set(node, item);
+    return item;
+  }) };
 }
 
 export function searchPassiveTree(source: TreeGraph | PassiveSearchIndex, query: string): PassiveSearchResult[] {

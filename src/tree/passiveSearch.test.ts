@@ -3,6 +3,17 @@ import { createPassiveSearchIndex, searchPassiveTree } from "./passiveSearch";
 import type { TreeGraph, TreeNode } from "./types";
 
 describe("searchPassiveTree", () => {
+  it("shares unchanged search records but indexes an overridden node with the same ID separately", () => {
+    const graph = graphWithMatchingNodes(2);
+    const index = createPassiveSearchIndex(graph);
+    const [a, b] = Object.values(graph.nodes);
+    const changed = { ...graph, nodes: { [a.id]: a, [b.id]: { ...b, stats: ["+25 to Dexterity"] } } };
+    const next = createPassiveSearchIndex(changed);
+    expect(next.items[0]).toBe(index.items[0]);
+    expect(searchPassiveTree(next, "dexterity").map(row => row.node.id)).toEqual([b.id]);
+    expect(searchPassiveTree(index, "dexterity")).toEqual([]);
+  });
+
   it("returns every matching passive instead of capping results", () => {
     const graph = graphWithMatchingNodes(75);
 

@@ -9,6 +9,7 @@ import { AtlasSearch } from "./AtlasSearch";
 type Props = {
   page: "overview" | "optimizer" | "monsters" | "puzzles" | "lore";
   onLocatePassive?: (id: string) => void;
+  loadTree?: typeof import("../tree/loadPublicTreeGraph").loadPublicTreeGraph;
   children: ReactNode;
 };
 
@@ -17,7 +18,7 @@ const navPages = atlasPages.filter(item =>
 const supportUrl = "https://www.paypal.com/donate/?hosted_button_id=3TL24G7JQPK7E";
 const gameAtlasUrl = "https://gameatlas.games/";
 
-export function AtlasShell({ page, onLocatePassive, children }: Props) {
+export function AtlasShell({ page, onLocatePassive, loadTree, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toolPage = page === "optimizer";
   const pageTitle = atlasPages.find(item => item.id === page)?.title;
@@ -81,7 +82,7 @@ export function AtlasShell({ page, onLocatePassive, children }: Props) {
             <img src={gameAtlasMark} alt="" width="26" height="36" />
           </a>
         </div>
-        <AtlasSearch onLocatePassive={onLocatePassive} />
+        <AtlasSearch onLocatePassive={onLocatePassive} loadTree={loadTree} />
       </header>
       {children}
     </div>

@@ -1,9 +1,4 @@
-import { rankUpgrades, type UpgradeRequest } from "./recommendedUpgrades";
+import { createUpgradeSession, type RankMessage } from "./upgradeSession";
 
-self.onmessage = ({ data }: MessageEvent<UpgradeRequest>) => {
-  try {
-    self.postMessage(rankUpgrades(data));
-  } catch (error) {
-    self.postMessage({ upgrades: [], error: error instanceof Error ? error.message : "Could not rank upgrades." });
-  }
-};
+const rank = createUpgradeSession(reply => self.postMessage(reply));
+self.onmessage = ({ data }: MessageEvent<RankMessage>) => rank(data);

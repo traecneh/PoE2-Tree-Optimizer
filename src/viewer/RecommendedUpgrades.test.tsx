@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { rankUpgrades } from "../tree/recommendedUpgrades";
+import type { RankMessage, RankingReply } from "../tree/upgradeSession";
 import { describe, expect, it, vi } from "vitest";
 import { useRecommendedUpgrades } from "../app/useRecommendedUpgrades";
 import type { AllocatedTreeScoreInputs } from "../tree/allocatedTreeScore";
@@ -23,6 +25,48 @@ function Example({ paused, current = input, apply = vi.fn() }: { paused?: string
 }
 
 describe("recommended upgrades panel", () => {
+  it("ignores late worker messages, retains a preview through the full pass and reuses a finished ranking", () => {
+    const requests: RankMessage[] = [];
+    const stop = vi.fn();
+    class Channel {
+      static current: Channel;
+      constructor() { Channel.current = this; }
+      onmessage?: (event: { data: RankingReply }) => void;
+      postMessage(request: RankMessage) { requests.push(request); }
+      terminate = stop;
+    }
+    vi.stubGlobal("Worker", Channel);
+    try {
+      const { rerender, unmount } = render(<Example />);
+      const toggle = () => fireEvent.click(screen.getByRole("button", { name: /Top 5/ }));
+      const respond = (index: number, through = Infinity) => act(() => {
+        const { id, input: build, mainLimit } = requests[index];
+        const result = rankUpgrades({ input: { ...build, graph }, mainLimit });
+        Channel.current.onmessage?.({ data: { id, result, through } });
+      });
+      toggle();
+      expect(requests[0].graph).toBe(graph);
+      respond(0, 5);
+      fireEvent.click(screen.getByRole("button", { name: /Precise Shot/ }));
+      respond(0);
+      expect(screen.getByTestId("path").textContent).toBe("2");
+      rerender(<Example current={{ ...input, settings: { ...input.settings, preferences: [{ id: "projectileDamage", weight: 3 }] } }} />);
+      expect(requests[1].graph).toBeUndefined();
+      respond(0);
+      expect(screen.queryByRole("list")).toBeNull();
+      respond(1);
+      expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(1);
+      toggle();
+      toggle();
+      expect(requests).toHaveLength(2);
+      expect(screen.getByTestId("path").textContent).toBe("0");
+      unmount();
+      expect(stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps heat opt-in, filters paths when the budget changes and requires a separate apply", () => {
     const apply = vi.fn();
     render(<Example apply={apply} />);

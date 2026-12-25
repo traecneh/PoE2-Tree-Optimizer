@@ -1188,6 +1188,13 @@ button {
   fill: #755a91;
 }
 
+/* The transparent stroke preserves the detailed node's original hit area. */
+.tree-node .tree-dot { pointer-events: all; stroke: transparent; }
+.tree-node.notable .tree-dot { fill: #c9a35e; }
+.tree-node.keystone .tree-dot { fill: #db8a58; }
+.tree-node.jewel-socket .tree-dot { fill: #72bcad; }
+.tree-node:focus-visible .tree-dot { fill: white; outline: 2px solid white; outline-offset: 2px; }
+
 .tree-node.inactive-ascendancy {
   opacity: 0.14;
 }

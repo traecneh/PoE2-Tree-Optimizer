@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, RefObject, ReactNode } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { passiveIconPublicPath } from "../tree/passiveIconAssets";
@@ -10,6 +10,7 @@ import type { TreeEdge, TreeGraph, TreeNode } from "../tree/types";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import { buildTreeEdgePath } from "./treeEdgePath";
 import { buildFitViewBox, buildTreeFitBounds } from "./treeViewBox";
+import { visibleIconIds } from "./treeDetail";
 import { ascendancyIdFromTarget, useAscendancyInspection } from "./useAscendancyInspection";
 
 export type DebugOverlayState = {
@@ -111,6 +112,7 @@ const minViewportScale = 0.2;
 const viewportZoomStep = 1.5;
 const defaultNodeVisualScale = 2;
 const viewportMovingIdleMs = 180;
+const detailThreshold = 256;
 const nodeIconSizeMultiplier = 2.2;
 const nodeIconClipPathId = "tree-node-icon-clip";
 const nodeIconClipRadius = "0.454545";
@@ -252,6 +254,29 @@ export function TreeViewer({
     () => new Map(renderedNodes.map((node) => [node.node.id, node])),
     [renderedNodes],
   );
+  // The small fixture and debug views retain individual edge and icon detail.
+  const dense = renderedNodes.length > detailThreshold && !debug.showEdgeRoutes && !debug.showEdgeRouteLabels;
+  const [iconIds, setIconIds] = useState(() => new Set<string>());
+  const detailNodes = useRef(renderedNodes);
+  detailNodes.current = renderedNodes;
+  const refreshDetail = useCallback(() => {
+    const svg = svgRef.current;
+    const matrix = viewportRef.current?.getScreenCTM?.();
+    if (!svg || !matrix || !matrix.a || detailNodes.current.length <= detailThreshold) return;
+    const bounds = svg.getBoundingClientRect();
+    const next = visibleIconIds(detailNodes.current, {
+      scale: matrix.a, x: matrix.e - bounds.left, y: matrix.f - bounds.top,
+    }, bounds.width, bounds.height);
+    setIconIds(current => current.size === next.size && [...next].every(id => current.has(id)) ? current : next);
+  }, []);
+  useEffect(() => {
+    if (!dense || !svgRef.current) return;
+    refreshDetail();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(refreshDetail);
+    observer.observe(svgRef.current);
+    return () => observer.disconnect();
+  }, [dense, refreshDetail, renderedNodes, viewBox]);
   const inspectionRegions = useMemo(() => buildAscendancyInspectionRegions(renderedNodes, activeAscendancyId, nodeVisualScale), [renderedNodes, activeAscendancyId, nodeVisualScale]);
   const searchMatchNodes = useMemo(
     () => renderedNodesForIds(searchMatchNodeIds, renderedNodeById),
@@ -276,11 +301,12 @@ export function TreeViewer({
     const nextTransform = { x: center.x - locatedX * scale, y: center.y - locatedY * scale, scale };
     viewportTransform.current = nextTransform;
     applyViewportTransform(viewportRef.current, nextTransform);
+    refreshDetail();
     const scrollBounds = svg.closest(".workspace")?.getBoundingClientRect();
     const visibleTop = Math.max(0, scrollBounds?.top ?? 0);
     const visibleBottom = Math.min(window.innerHeight, scrollBounds?.bottom ?? window.innerHeight);
     if (centerY < visibleTop || centerY > visibleBottom) svg.scrollIntoView?.({ block: "center" });
-  }, [locatedX, locatedY, passiveToLocate]);
+  }, [locatedX, locatedY, passiveToLocate, refreshDetail]);
 
   useEffect(() => () => {
     if (viewportMovingTimer.current !== undefined) {
@@ -433,6 +459,7 @@ export function TreeViewer({
     viewportMovingTimer.current = window.setTimeout(() => {
       rootRef.current?.classList.remove("viewport-moving");
       viewportMovingTimer.current = undefined;
+      refreshDetail();
     }, viewportMovingIdleMs);
   }
 
@@ -455,8 +482,8 @@ export function TreeViewer({
     statsElement.replaceChildren(...tooltipStatElements(node));
     const upgrade = heatmapRef.current?.get(node.id);
     if (upgrade) statsElement.append(tooltipLineElement(
-      "Build Focus +" + formatGain(upgrade.gain) + " · " + upgrade.cost + (upgrade.cost === 1 ? " pt" : " pts")
-        + " · " + formatGain(upgrade.perPoint) + "/pt", "upgrade-tooltip"));
+      "Build Focus +" + formatGain(upgrade.gain) + " Â· " + upgrade.cost + (upgrade.cost === 1 ? " pt" : " pts")
+        + " Â· " + formatGain(upgrade.perPoint) + "/pt", "upgrade-tooltip"));
     tooltip.style.left = `${position.x}px`;
     tooltip.style.top = `${position.y}px`;
     tooltip.hidden = false;
@@ -498,6 +525,48 @@ export function TreeViewer({
     if (node?.flags.ascendancy && node.ascendancy?.id !== activeId) nodeId = undefined;
     onHoverNodeRef.current?.(nodeId);
   }, []);
+
+  // Search markers, heat rings and ranking updates can change independently
+  // of the thousands of interactive nodes underneath them.
+  const nodeLayer = useMemo(() => (
+    <g className="node-layer">
+      {renderedNodes.map((node) => (
+        <ButtonNode
+          key={node.node.id}
+          renderedNode={node}
+          compact={dense && !iconIds.has(node.node.id) && !node.node.flags.classStart}
+          selected={node.node.id === selectedNodeId}
+          pathStart={node.node.id === pathStartNodeId}
+          ascendancyClass={nodeAscendancyClass(node.node, activeAscendancyId, pathStartClassName)}
+          weaponSetClass={weaponSetNodeClass(
+            node.node.id,
+            weaponSet1NodeIds,
+            weaponSet2NodeIds,
+            activeAllocationMode,
+          )}
+          noAllocationPath={node.node.id === noAllocationPathNodeId}
+          nodeVisualScale={nodeVisualScale}
+          buildGoal={buildGoalNodeIds?.has(node.node.id) ?? false}
+          allocated={allocatedNodeIds?.has(node.node.id) ?? false}
+          allocationPath={allocationPathNodeIds?.has(node.node.id) ?? false}
+          hoverAllocationPath={hoverAllocationPathNodeIds?.has(node.node.id) ?? false}
+          debug={debug}
+          orphan={debug.highlightOrphans && !connectedNodeIds.has(node.node.id)}
+          onShowTooltipAtPointer={showTooltipAtPointer}
+          onShowTooltipAtElement={showTooltipAtElement}
+          onHideTooltip={hideTooltip}
+          onHoverNode={handleHoverNode}
+          onBeginNodePress={handleBeginNodePress}
+          onSelectNode={handleSelectNode}
+        />
+      ))}
+    </g>
+  ), [
+    renderedNodes, dense, iconIds, selectedNodeId, pathStartNodeId, activeAscendancyId, pathStartClassName,
+    weaponSet1NodeIds, weaponSet2NodeIds, activeAllocationMode, noAllocationPathNodeId, nodeVisualScale,
+    buildGoalNodeIds, allocatedNodeIds, allocationPathNodeIds, hoverAllocationPathNodeIds, debug, connectedNodeIds,
+    showTooltipAtPointer, showTooltipAtElement, hideTooltip, handleHoverNode, handleBeginNodePress, handleSelectNode,
+  ]);
 
   return (
     <div ref={rootRef} className={`tree-viewer${activeAscendancyId ? " has-active-ascendancy" : ""}`}
@@ -586,7 +655,7 @@ export function TreeViewer({
               role="button" tabIndex={0} aria-label={`Inspect ${region.name} ascendancy`} />)}
           </g>
           <g className="edge-layer">
-            {renderedEdges.map((edge) => (
+            {dense ? <BackgroundEdges edges={renderedEdges} /> : renderedEdges.map((edge) => (
               <path
                 key={edge.id}
                 className={edgeClassName(edge, allocatedEdgeKeys, allocationPathEdgeKeys, hoverAllocationPathEdgeKeys, debug)}
@@ -676,42 +745,29 @@ export function TreeViewer({
                 strokeWidth={(8 + intensity * 9) * nodeVisualScale} opacity={0.65 + intensity * 0.35} />;
             })}
           </g>}
-          <g className="node-layer">
-            {renderedNodes.map((node) => (
-              <ButtonNode
-                key={node.node.id}
-                renderedNode={node}
-                selected={node.node.id === selectedNodeId}
-                pathStart={node.node.id === pathStartNodeId}
-                ascendancyClass={nodeAscendancyClass(node.node, activeAscendancyId, pathStartClassName)}
-                weaponSetClass={weaponSetNodeClass(
-                  node.node.id,
-                  weaponSet1NodeIds,
-                  weaponSet2NodeIds,
-                  activeAllocationMode,
-                )}
-                noAllocationPath={node.node.id === noAllocationPathNodeId}
-                nodeVisualScale={nodeVisualScale}
-                buildGoal={buildGoalNodeIds?.has(node.node.id) ?? false}
-                allocated={allocatedNodeIds?.has(node.node.id) ?? false}
-                allocationPath={allocationPathNodeIds?.has(node.node.id) ?? false}
-                hoverAllocationPath={hoverAllocationPathNodeIds?.has(node.node.id) ?? false}
-                debug={debug}
-                orphan={debug.highlightOrphans && !connectedNodeIds.has(node.node.id)}
-                onShowTooltipAtPointer={showTooltipAtPointer}
-                onShowTooltipAtElement={showTooltipAtElement}
-                onHideTooltip={hideTooltip}
-                onHoverNode={handleHoverNode}
-                onBeginNodePress={handleBeginNodePress}
-                onSelectNode={handleSelectNode}
-              />
-            ))}
-          </g>
+          {nodeLayer}
         </g>
       </svg>
     </div>
   );
 }
+
+// Edge overlays above the background keep their individual keys for all
+// allocation modes. Batch only the static geometry, one path per ascendancy.
+const BackgroundEdges = memo(function BackgroundEdges({ edges }: { edges: RenderedTreeEdge[] }) {
+  const groups = new Map<string, { className: string; paths: string[] }>();
+  for (const edge of edges) {
+    const id = edge.ascendancyId ?? "";
+    let group = groups.get(id);
+    if (!group) {
+      group = { className: "tree-edge " + (edge.ascendancyClass ?? ""), paths: [] };
+      groups.set(id, group);
+    }
+    group.paths.push(edge.path);
+  }
+  return <>{Array.from(groups, ([id, group]) =>
+    <path key={id} className={group.className} data-ascendancy-id={id || undefined} d={group.paths.join(" ")} />)}</>;
+});
 
 function buildAscendancyInspectionRegions(nodes: RenderedTreeNode[], activeId: string | undefined, scale: number) {
   const regions = new Map<string, { id: string; name: string; minX: number; maxX: number; minY: number; maxY: number }>();
@@ -1076,6 +1132,7 @@ function clientPointToSvg(svg: SVGSVGElement, clientX: number, clientY: number):
 }
 
 type ButtonNodeProps = {
+  compact: boolean;
   renderedNode: RenderedTreeNode;
   selected: boolean;
   pathStart: boolean;
@@ -1099,6 +1156,7 @@ type ButtonNodeProps = {
 
 const ButtonNode = memo(function ButtonNode({
   renderedNode,
+  compact,
   selected,
   pathStart,
   ascendancyClass,
@@ -1120,6 +1178,8 @@ const ButtonNode = memo(function ButtonNode({
 }: ButtonNodeProps) {
   const { node, typeClass, visual, label, iconPath } = renderedNode;
   const radius = visual.coreRadius;
+  const dot = compact && !selected && !allocated && !allocationPath && !hoverAllocationPath && !buildGoal
+    && !weaponSetClass && !noAllocationPath && !pathStart && !orphan && !debug.highlightMissingStats && !debug.showNodeIds;
   const iconClipPathId = iconPath ? nodeIconClipPathId : undefined;
   const missingStats = debug.highlightMissingStats && node.stats.length === 0 && !isStatlessNodeAllowed(node);
   const handleSelect = () => onSelectNode(node.id);
@@ -1174,33 +1234,40 @@ const ButtonNode = memo(function ButtonNode({
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
-      <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
-      {orphan ? <circle className="debug-ring orphan-ring" r={radius + 14 * nodeVisualScale} /> : null}
-      {missingStats ? <circle className="debug-ring missing-stats-ring" r={radius + 8 * nodeVisualScale} /> : null}
-      {visual.haloRadius ? <circle className="node-halo" r={visual.haloRadius} /> : null}
-      {buildGoal ? <circle className="build-goal-marker" r={visual.frameRadius + 52 * nodeVisualScale} /> : null}
-      {pathStart ? <circle className="path-start-marker" r={visual.frameRadius + 44 * nodeVisualScale} /> : null}
-      {hoverAllocationPath ? <circle className="hover-path-marker" r={visual.frameRadius + 24 * nodeVisualScale} /> : null}
-      {noAllocationPath ? <circle className="no-path-marker" r={visual.frameRadius + 28 * nodeVisualScale} /> : null}
-      {selected ? <circle className="target-marker" r={visual.frameRadius + 34 * nodeVisualScale} /> : null}
-      <circle className="node-frame" r={visual.frameRadius} />
-      <circle className="node-core" r={radius}>
-        <title>{label}</title>
-      </circle>
-      {iconPath ? (
-        <image
-          className="node-icon"
-          href={iconPath}
-          x={-visual.iconSize / 2}
-          y={-visual.iconSize / 2}
-          width={visual.iconSize}
-          height={visual.iconSize}
-          clipPath={`url(#${iconClipPathId})`}
-          preserveAspectRatio="xMidYMid meet"
-          aria-hidden="true"
-        />
-      ) : renderNodeGlyph(visual)}
-      {debug.showNodeIds ? <text className="node-id-label" y={-radius - 8}>{node.id}</text> : null}
+      {dot ? (
+        <circle className="node-core tree-dot" r={visual.frameRadius}
+          style={{ strokeWidth: 32 * nodeVisualScale }} />
+      ) : (
+        <>
+          <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
+          {orphan ? <circle className="debug-ring orphan-ring" r={radius + 14 * nodeVisualScale} /> : null}
+          {missingStats ? <circle className="debug-ring missing-stats-ring" r={radius + 8 * nodeVisualScale} /> : null}
+          {visual.haloRadius ? <circle className="node-halo" r={visual.haloRadius} /> : null}
+          {buildGoal ? <circle className="build-goal-marker" r={visual.frameRadius + 52 * nodeVisualScale} /> : null}
+          {pathStart ? <circle className="path-start-marker" r={visual.frameRadius + 44 * nodeVisualScale} /> : null}
+          {hoverAllocationPath ? <circle className="hover-path-marker" r={visual.frameRadius + 24 * nodeVisualScale} /> : null}
+          {noAllocationPath ? <circle className="no-path-marker" r={visual.frameRadius + 28 * nodeVisualScale} /> : null}
+          {selected ? <circle className="target-marker" r={visual.frameRadius + 34 * nodeVisualScale} /> : null}
+          <circle className="node-frame" r={visual.frameRadius} />
+          <circle className="node-core" r={radius}>
+            <title>{label}</title>
+          </circle>
+          {iconPath && (!compact || selected || pathStart) ? (
+            <image
+              className="node-icon"
+              href={iconPath}
+              x={-visual.iconSize / 2}
+              y={-visual.iconSize / 2}
+              width={visual.iconSize}
+              height={visual.iconSize}
+              clipPath={`url(#${iconClipPathId})`}
+              preserveAspectRatio="xMidYMid meet"
+              aria-hidden="true"
+            />
+          ) : renderNodeGlyph(visual)}
+          {debug.showNodeIds ? <text className="node-id-label" y={-radius - 8}>{node.id}</text> : null}
+        </>
+      )}
     </g>
   );
 });

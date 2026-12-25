@@ -8,7 +8,7 @@ describe("PassiveSearchPanel", () => {
     vi.useRealTimers();
   });
 
-  it("keeps typing responsive and commits search changes after a full-second debounce", () => {
+  it("keeps typing responsive and commits search changes after a short debounce", () => {
     vi.useFakeTimers();
     const handleQueryChange = vi.fn();
 
@@ -21,7 +21,7 @@ describe("PassiveSearchPanel", () => {
       />,
     );
 
-    expect(passiveSearchCommitDelayMs).toBe(250);
+    expect(passiveSearchCommitDelayMs).toBe(60);
 
     const input = screen.getByLabelText("Passive search") as HTMLInputElement;
 
@@ -43,7 +43,17 @@ describe("PassiveSearchPanel", () => {
     expect(handleQueryChange).toHaveBeenCalledWith("critical");
   });
 
-  it("clears committed search after the same full-second debounce", () => {
+  it("commits immediately on Enter without waiting for the timer", () => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    render(<PassiveSearchPanel query="" results={[]} onQueryChange={commit} onSelectNode={() => undefined} />);
+    const input = screen.getByLabelText("Passive search");
+    fireEvent.change(input, { target: { value: "Blur" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(commit).toHaveBeenCalledWith("Blur");
+  });
+
+  it("clears committed search after the same short debounce", () => {
     vi.useFakeTimers();
     const handleQueryChange = vi.fn();
 

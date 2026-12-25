@@ -1,6 +1,7 @@
 import { prepareAllocatedTreeScoring, type AllocatedTreeScoreInputs } from "./allocatedTreeScore";
 import { createPassiveRouteScoring } from "./passiveRouteScoring";
 import { countMainPassivePoints, passivePointLimit } from "./passivePointBudget";
+import type { TreeGraph } from "./types";
 
 export type Upgrade = {
   id: string;
@@ -24,14 +25,12 @@ export function remainingPoints({ input, mainLimit }: UpgradeRequest) {
   return Math.max(0, Math.min(maximum, mainLimit) - countMainPassivePoints(input.graph, input.nodeIds));
 }
 
-// Rank once for the committed tree. Changing the display budget only filters
-// this list, so stepping between different radii doesn't rerun the scorer.
-export function rankUpgrades(options: UpgradeRequest): UpgradeResult {
-  const prepared = prepareAllocatedTreeScoring(options.input);
+// Validation and graph indexing are shared by the near and full passes.
+export function prepareUpgradeRanking(options: UpgradeRequest, snapshotHashes?: WeakMap<TreeGraph, string>) {
+  const prepared = prepareAllocatedTreeScoring(options.input, snapshotHashes);
   if (prepared.status === "error") return { upgrades: [], error: prepared.message };
   const { request, settings } = prepared;
   const remaining = remainingPoints(options);
-  if (!remaining) return { upgrades: [] };
 
   // The validated graph omits locked nodes, foreign starts and weapon passives.
   const neighbors = new Map<string, string[]>();
@@ -56,7 +55,16 @@ export function rankUpgrades(options: UpgradeRequest): UpgradeResult {
       distance.push(distance[i] + 1);
     }
   }
+  return { request, settings, ids, base, neighbors, byId, distance };
+}
 
+export function rankPreparedUpgrades(prepared: ReturnType<typeof prepareUpgradeRanking>, through = Infinity): UpgradeResult {
+  if ("error" in prepared) return { upgrades: [], error: prepared.error };
+  const { request, settings, base, neighbors, byId, distance } = prepared;
+  // BFS visits in cost order. Everything that can affect a shortest route
+  // through this radius, including all equal-cost predecessors, is in this prefix.
+  const end = distance.findIndex(cost => cost > through);
+  const ids = end === -1 ? prepared.ids : prepared.ids.slice(0, end);
   const scorer = createPassiveRouteScoring(request, ids, base, ids.map(() => false), settings);
   const current = scorer.state(base);
   const linear = scorer.dynamic ? undefined : scorer.marginals(base);
@@ -92,6 +100,10 @@ export function rankUpgrades(options: UpgradeRequest): UpgradeResult {
   upgrades.sort((a, b) => Math.abs(a.perPoint - b.perPoint) > 1e-9
     ? b.perPoint - a.perPoint : a.cost - b.cost || a.id.localeCompare(b.id));
   return { upgrades };
+}
+
+export function rankUpgrades(options: UpgradeRequest): UpgradeResult {
+  return rankPreparedUpgrades(prepareUpgradeRanking(options));
 }
 
 export function upgradesWithinBudget(upgrades: Upgrade[], budget: number) {

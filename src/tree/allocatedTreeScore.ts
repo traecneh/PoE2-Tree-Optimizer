@@ -46,7 +46,7 @@ export function currentAllocatedTreeScore(score: AllocatedTreeScore | undefined,
     && score.contextKey === allocatedTreeScoreContextKey(input) ? score : undefined;
 }
 
-export function prepareAllocatedTreeScoring(input: AllocatedTreeScoreInputs) {
+export function prepareAllocatedTreeScoring(input: AllocatedTreeScoreInputs, snapshotHashes?: WeakMap<TreeGraph, string>) {
   const settings = normalizePassiveOptimizationSettings(input.settings);
   if (settings.mode !== "weighted" || !settings.preferences.length) {
     return { status: "error" as const, message: "Choose Build Focus and at least one effect before refreshing the tree score." };
@@ -65,7 +65,7 @@ export function prepareAllocatedTreeScoring(input: AllocatedTreeScoreInputs) {
     excludedNodeIds: input.reservedNodeIds, focusSkillId: settings.focusSkillId, supportGemIds: settings.supportGemIds,
     socketedGrenadeId: settings.socketedGrenadeId, socketedProxySkillId: settings.socketedProxySkillId, attributeBaseline: baseline,
   };
-  const validation = createBuildGoalsValidation(request);
+  const validation = createBuildGoalsValidation(request, snapshotHashes);
   if (validation.issues.length) return { status: "error" as const, message: validation.issues[0].message };
   return { status: "success" as const, settings, request: validation.preparedRequest, nodeIds, root };
 }

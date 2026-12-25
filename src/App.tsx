@@ -39,7 +39,10 @@ import { TreeViewerPanel } from "./viewer/TreeViewerPanel";
 const nodeVisualScaleOptions = [1, 1.5, 2, 3] as const;
 const defaultNodeVisualScale = 3;
 
-export default function App({ requestedPassive }: { requestedPassive?: { id: string } } = {}) {
+export default function App({ requestedPassive, loadTree }: {
+  requestedPassive?: { id: string };
+  loadTree?: typeof import("./tree/loadPublicTreeGraph").loadPublicTreeGraph;
+} = {}) {
   const [travelAttributes, setTravelAttributes] = useState<TravelAttributeSettings | undefined>();
   const [attributeTargets, setAttributeTargets] = useState<AttributeTargets | undefined>();
   const [attributeBaseline, setAttributeBaseline] = useState<AttributeBaseline | undefined>();
@@ -72,7 +75,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     selectedAscendancy,
     pathStartNodeId,
     setPathStartNodeId,
-  } = useGraphPathStartState();
+  } = useGraphPathStartState({ loadGraph: loadTree });
   const hasTravelAttributes = useMemo(() => Object.values(graph.nodes).some(isTravelAttributeNode), [graph]);
   const treeDataVersionLabel = graphLoadStatus === "loaded"
     ? `PoE2 ${graph.gameVersion}`

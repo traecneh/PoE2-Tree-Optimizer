@@ -5,7 +5,9 @@ import { atlasPages, passiveHref } from "./atlasContent";
 
 type SearchHit = { href: string; title: string; detail: string; nodeId?: string };
 
-export function AtlasSearch({ onLocatePassive }: { onLocatePassive?: (id: string) => void }) {
+export function AtlasSearch({ onLocatePassive, loadTree = loadPublicTreeGraph }: {
+  onLocatePassive?: (id: string) => void; loadTree?: typeof loadPublicTreeGraph;
+}) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loadRequested, setLoadRequested] = useState(false);
@@ -36,13 +38,13 @@ export function AtlasSearch({ onLocatePassive }: { onLocatePassive?: (id: string
   useEffect(() => {
     if (!loadRequested) return;
     let active = true;
-    loadPublicTreeGraph().then(createPassiveSearchIndex).then(loaded => {
+    loadTree().then(createPassiveSearchIndex).then(loaded => {
       if (active) setIndex(loaded);
     }).catch(() => {
       if (active) setLoadFailed(true);
     });
     return () => { active = false; };
-  }, [loadRequested]);
+  }, [loadRequested, loadTree]);
 
   function locate(result: SearchHit) {
     if (!result.nodeId || !onLocatePassive) return false;

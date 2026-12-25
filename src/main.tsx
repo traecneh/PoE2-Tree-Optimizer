@@ -5,21 +5,23 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AtlasShell } from "./atlas/AtlasShell";
 import { passiveHref } from "./atlas/atlasContent";
+import { sharedTreeLoader } from "./tree/loadPublicTreeGraph";
 import "./styles.css";
 import "./atlas/atlas.css";
 
 function OptimizerPage() {
+  const [loadTree] = useState(() => sharedTreeLoader());
   const [requestedPassive, setRequestedPassive] = useState(() => {
     const id = new URLSearchParams(window.location.search).get("passive");
     return id ? { id } : undefined;
   });
 
-  return <AtlasShell page="optimizer" onLocatePassive={id => {
+  return <AtlasShell page="optimizer" loadTree={loadTree} onLocatePassive={id => {
     window.history.replaceState(window.history.state, "", passiveHref(id));
     setRequestedPassive({ id });
     document.getElementById("skill-tree")?.scrollIntoView({ block: "start" });
   }}>
-    <App requestedPassive={requestedPassive} />
+    <App requestedPassive={requestedPassive} loadTree={loadTree} />
   </AtlasShell>;
 }
 

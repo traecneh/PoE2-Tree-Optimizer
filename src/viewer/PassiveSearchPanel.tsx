@@ -22,7 +22,7 @@ type PassiveSearchPanelProps = {
   onAddMatchingBuildGoals?: (nodeIds: string[]) => void;
 };
 
-export const passiveSearchCommitDelayMs = 250;
+export const passiveSearchCommitDelayMs = 60;
 
 export function PassiveSearchPanel({
   query,
@@ -79,6 +79,12 @@ export function PassiveSearchPanel({
           aria-describedby="passive-search-tooltip"
           value={draftQuery}
           onChange={(event) => setDraftQuery(event.currentTarget.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && draftQuery !== query) {
+              lastCommittedDraftQuery.current = draftQuery;
+              onQueryChange(draftQuery);
+            }
+          }}
           placeholder="Name, stat, effect, socket"
         />
       </ControlTooltip>

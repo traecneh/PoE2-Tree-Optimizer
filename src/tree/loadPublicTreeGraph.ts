@@ -6,3 +6,13 @@ export async function loadPublicTreeGraph(): Promise<TreeGraph> {
   if (!response.ok) throw new Error("Could not load passive tree graph.");
   return response.json();
 }
+
+// The header and optimizer share one read of the immutable public snapshot.
+// A failed load must still allow a later search to retry.
+export function sharedTreeLoader(load = loadPublicTreeGraph) {
+  let pending: Promise<TreeGraph> | undefined;
+  return () => pending ??= load().catch(error => {
+    pending = undefined;
+    throw error;
+  });
+}

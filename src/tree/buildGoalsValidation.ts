@@ -40,16 +40,18 @@ export function optimizerTreeFingerprint(graph: TreeGraph): string {
   return `tree-v1-${(hash >>> 0).toString(16)}-${(second >>> 0).toString(16)}`;
 }
 
-export function createBuildGoalsValidation(request: BuildGoalsOptimizeRequest) {
+// A worker that owns its own immutable graph can reuse its computed fingerprint.
+// Mutable callers always recompute, including checks of edited and imported trees.
+export function createBuildGoalsValidation(request: BuildGoalsOptimizeRequest, snapshotHashes?: WeakMap<TreeGraph, string>) {
   const shapeIssue = requestShapeIssue(request);
   if (shapeIssue) return {
     issues: [shapeIssue], fingerprint: "", preparedRequest: request, allowed: new Set<string>(),
     validateResult: (_result: BuildGoalsOptimizeResult, _requireFingerprint?: boolean) => [shapeIssue],
   };
-  return createGraphValidation(request);
+  return createGraphValidation(request, snapshotHashes);
 }
 
-function createGraphValidation(request: BuildGoalsOptimizeRequest) {
+function createGraphValidation(request: BuildGoalsOptimizeRequest, snapshotHashes?: WeakMap<TreeGraph, string>) {
   const issues: BuildGoalsValidationIssue[] = [];
   const issue = (code: string, message: string, nodeIds?: string[], kind: "invalid" | "unsupported" = "invalid") => {
     issues.push({ code, kind, message, ...(nodeIds?.length ? { nodeIds } : {}) });
@@ -75,7 +77,8 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
       issue("jewel-socket", "Split Personality requires an allocated main-tree jewel socket reachable without the jewel.");
     }
   }
-  const fingerprint = optimizerTreeFingerprint(request.graph);
+  const fingerprint = snapshotHashes?.get(request.graph) ?? optimizerTreeFingerprint(request.graph);
+  snapshotHashes?.set(request.graph, fingerprint);
   const baselineKey = attributeBaselineKey(request.attributeBaseline);
   const ascNodes = new Set(request.visibility?.allocatedAscendancyNodeIds ?? []);
   const classRoots = new Set(Object.values(request.graph.classStarts));
