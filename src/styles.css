@@ -1143,73 +1143,87 @@ button {
   stroke-width: 3.2;
 }
 
-.tree-dot.node-accent-strength,
+:is(.tree-dot, .dot-batch).node-accent-strength,
 .node-art.node-accent-strength .node-core {
-  fill: #a45f54;
+  fill: currentColor;
+  color: #a45f54;
 }
 
-.tree-dot.node-accent-dexterity,
+:is(.tree-dot, .dot-batch).node-accent-dexterity,
 .node-art.node-accent-dexterity .node-core {
-  fill: #639a73;
+  fill: currentColor;
+  color: #639a73;
 }
 
-.tree-dot.node-accent-intelligence,
+:is(.tree-dot, .dot-batch).node-accent-intelligence,
 .node-art.node-accent-intelligence .node-core {
-  fill: #5c79b6;
+  fill: currentColor;
+  color: #5c79b6;
 }
 
-.tree-dot.node-accent-critical,
+:is(.tree-dot, .dot-batch).node-accent-critical,
 .node-art.node-accent-critical .node-core {
-  fill: #b08a46;
+  fill: currentColor;
+  color: #b08a46;
 }
 
-.tree-dot.node-accent-evasion,
+:is(.tree-dot, .dot-batch).node-accent-evasion,
 .node-art.node-accent-evasion .node-core {
-  fill: #5f947f;
+  fill: currentColor;
+  color: #5f947f;
 }
 
-.tree-dot.node-accent-energy-shield,
+:is(.tree-dot, .dot-batch).node-accent-energy-shield,
 .node-art.node-accent-energy-shield .node-core,
-.tree-dot.node-accent-spell,
+:is(.tree-dot, .dot-batch).node-accent-spell,
 .node-art.node-accent-spell .node-core {
-  fill: #637db2;
+  fill: currentColor;
+  color: #637db2;
 }
 
-.tree-dot.node-accent-armour,
+:is(.tree-dot, .dot-batch).node-accent-armour,
 .node-art.node-accent-armour .node-core {
-  fill: #967057;
+  fill: currentColor;
+  color: #967057;
 }
 
-.tree-dot.node-accent-minion,
+:is(.tree-dot, .dot-batch).node-accent-minion,
 .node-art.node-accent-minion .node-core {
-  fill: #806aa6;
+  fill: currentColor;
+  color: #806aa6;
 }
 
-.tree-dot.node-accent-fire,
+:is(.tree-dot, .dot-batch).node-accent-fire,
 .node-art.node-accent-fire .node-core {
-  fill: #a66545;
+  fill: currentColor;
+  color: #a66545;
 }
 
-.tree-dot.node-accent-cold,
+:is(.tree-dot, .dot-batch).node-accent-cold,
 .node-art.node-accent-cold .node-core {
-  fill: #6f9fb3;
+  fill: currentColor;
+  color: #6f9fb3;
 }
 
-.tree-dot.node-accent-lightning,
+:is(.tree-dot, .dot-batch).node-accent-lightning,
 .node-art.node-accent-lightning .node-core {
-  fill: #aaa054;
+  fill: currentColor;
+  color: #aaa054;
 }
 
-.tree-dot.node-accent-chaos,
+:is(.tree-dot, .dot-batch).node-accent-chaos,
 .node-art.node-accent-chaos .node-core {
-  fill: #755a91;
+  fill: currentColor;
+  color: #755a91;
 }
 
 /* The transparent stroke preserves the detailed node's original hit area. */
-.tree-dot { fill: #8fa4bb; stroke: transparent; pointer-events: all; cursor: pointer; }
-.tree-node.notable.tree-dot { fill: #c9a35e; }
-.tree-node.keystone.tree-dot { fill: #db8a58; }
-.tree-node.jewel-socket.tree-dot { fill: #72bcad; }
+.dot-batch { pointer-events: none; color: #8fa4bb; stroke: currentColor; }
+.dot-hits { pointer-events: stroke; fill: none; stroke: transparent; cursor: pointer; }
+.tree-dot { fill: currentColor; color: #8fa4bb; stroke: transparent; pointer-events: all; cursor: pointer; }
+:is(.tree-dot, .dot-batch).notable { color: #c9a35e; }
+:is(.tree-dot, .dot-batch).keystone { color: #db8a58; }
+:is(.tree-dot, .dot-batch).jewel-socket { color: #72bcad; }
 .tree-node:focus-visible.tree-dot { fill: white; outline: 2px solid white; outline-offset: 2px; }
 
 :is(.tree-node, .node-art).inactive-ascendancy {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createPassiveSearchIndex, searchPassiveTree } from "./passiveSearch";
+import { describe, expect, it, vi } from "vitest";
+import { createPassiveSearchIndex, searchPassiveTree, warmPassiveSearchIndex } from "./passiveSearch";
 import type { TreeGraph, TreeNode } from "./types";
 
 describe("searchPassiveTree", () => {
@@ -12,6 +12,25 @@ describe("searchPassiveTree", () => {
     expect(next.items[0]).toBe(index.items[0]);
     expect(searchPassiveTree(next, "dexterity").map(row => row.node.id)).toEqual([b.id]);
     expect(searchPassiveTree(index, "dexterity")).toEqual([]);
+  });
+
+  it("keeps all results available during idle indexing and cancels pending work", () => {
+    const graph = graphWithMatchingNodes(600);
+    const queue: IdleRequestCallback[] = [];
+    const cancel = vi.fn();
+    vi.stubGlobal("requestIdleCallback", (callback: IdleRequestCallback) => queue.push(callback));
+    vi.stubGlobal("cancelIdleCallback", cancel);
+    try {
+      const stop = warmPassiveSearchIndex(graph);
+      expect(queue).toHaveLength(1);
+      queue[0]({ didTimeout: false, timeRemaining: () => 0 });
+      expect(queue).toHaveLength(2);
+      expect(searchPassiveTree(graph, "critical")).toHaveLength(600);
+      stop?.();
+      expect(cancel).toHaveBeenCalledWith(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("returns every matching passive instead of capping results", () => {

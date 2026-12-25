@@ -43,6 +43,14 @@ export default defineConfig(({ command }) => ({
   define: { __ATLAS_TREE_SUMMARY__: JSON.stringify(bundledTreeSummary()) },
   build: {
     rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "support-data", test: /(?:SupportBatch|skillSupportPreferences)\.ts$/ },
+            { name: "skill-data", test: /[sS]killPreferencePresets\.ts$/ },
+          ],
+        },
+      },
       input: {
         overview: fileURLToPath(new URL("./index.html", import.meta.url)),
         optimizer: fileURLToPath(new URL("./skill-tree/index.html", import.meta.url)),

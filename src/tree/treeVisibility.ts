@@ -15,27 +15,23 @@ export function filterVisibleTreeGraph(
       .filter(([id, choice]) => allocatedAscendancyNodeIds.has(id) && allocatedAscendancyNodeIds.has(choice.parentNodeId))
       .map(([, choice]) => [choice.parentNodeId, choice]),
   );
-  const nodes = Object.fromEntries(
-    Object.entries(graph.nodes).flatMap(([id, node]) => {
-      if (node.ascendancyChoicePlaceholderFor && chosenByParent.has(node.ascendancyChoicePlaceholderFor)) return [];
-      if (!isTreeNodeVisible(node, { selectedAscendancyId: state.selectedAscendancyId, allocatedAscendancyNodeIds })) return [];
-      const choice = chosenByParent.get(id);
-      return [[id, choice ? { ...node, stats: [...choice.stats, ...node.stats] } : node] as const];
-    }),
-  );
-  const visibleNodeIds = new Set(Object.keys(nodes));
-  const groups = Object.fromEntries(
-    Object.entries(graph.groups)
-      .map(([groupId, group]) => [
-        groupId,
-        {
-          ...group,
-          nodeIds: group.nodeIds.filter((nodeId) => visibleNodeIds.has(nodeId)),
-        },
-      ] as const)
-      .filter(([, group]) => group.nodeIds.length > 0),
-  );
-  const edges = graph.edges.filter((edge) => visibleNodeIds.has(edge.from) && visibleNodeIds.has(edge.to));
+  const nodes: TreeGraph["nodes"] = Object.create(null);
+  const visibility = { selectedAscendancyId: state.selectedAscendancyId, allocatedAscendancyNodeIds };
+  for (const id of Object.keys(graph.nodes)) {
+    const node = graph.nodes[id];
+    if (node.ascendancyChoicePlaceholderFor && chosenByParent.has(node.ascendancyChoicePlaceholderFor)) continue;
+    if (!isTreeNodeVisible(node, visibility)) continue;
+    const choice = chosenByParent.get(id);
+    nodes[id] = choice ? { ...node, stats: [...choice.stats, ...node.stats] } : node;
+  }
+
+  const groups: TreeGraph["groups"] = Object.create(null);
+  for (const groupId of Object.keys(graph.groups)) {
+    const group = graph.groups[groupId];
+    const nodeIds = group.nodeIds.filter(id => Object.hasOwn(nodes, id));
+    if (nodeIds.length) groups[groupId] = { ...group, nodeIds };
+  }
+  const edges = graph.edges.filter(edge => Object.hasOwn(nodes, edge.from) && Object.hasOwn(nodes, edge.to));
 
   return {
     ...graph,

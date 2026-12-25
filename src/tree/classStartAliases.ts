@@ -65,12 +65,13 @@ export function withClassStartDisplayNames(graph: TreeGraph): TreeGraph {
 }
 
 export function buildClassStartOptions(graph: TreeGraph): ClassStartOption[] {
+  const starts = activeAscendancyStarts(graph);
   const aliasOptions = classAliasesForGraph(graph).flatMap((alias) => {
     const nodeId = graph.classStarts[alias.rootClassId];
     if (!nodeId || !graph.nodes[nodeId]) return [];
 
     const baseOption = { ...alias, nodeId };
-    const ascendancyOptions = activeAscendancyStartsForClass(graph, alias.className).map((ascendancy) => ({
+    const ascendancyOptions = (starts.get(alias.className) ?? []).map((ascendancy) => ({
       ...alias,
       id: `${alias.id}:${ascendancy.id}`,
       label: `${alias.label} - ${ascendancy.name}`,
@@ -200,33 +201,20 @@ const classNameAliases = new Map<string, string>([
   ["templar", "druid"],
 ]);
 
-function activeAscendancyStartsForClass(
-  graph: TreeGraph,
-  className: string,
-): NonNullable<ClassStartOption["ascendancy"]>[] {
-  const seen = new Set<string>();
-  return Object.values(graph.nodes)
-    .flatMap((node) => {
-      const ascendancy = node.ascendancy;
-      if (
-        !ascendancy
-        || ascendancy.className !== className
-        || !ascendancy.startNode
-        || ascendancy.disabled
-        || !isUserFacingAscendancyName(ascendancy.name)
-        || seen.has(ascendancy.id)
-      ) {
-        return [];
-      }
-
-      seen.add(ascendancy.id);
-      return [{
-        id: ascendancy.id,
-        name: ascendancy.name,
-        startNodeId: node.id,
-      }];
-    })
-    .sort((left, right) => left.name.localeCompare(right.name));
+// Multiple aliases share each root. Group the available starts in one pass.
+function activeAscendancyStarts(graph: TreeGraph) {
+  type Start = NonNullable<ClassStartOption["ascendancy"]>;
+  const starts = new Map<string, Start[]>();
+  for (const node of Object.values(graph.nodes)) {
+    const a = node.ascendancy;
+    if (!a?.startNode || a.disabled || !isUserFacingAscendancyName(a.name)) continue;
+    const options = starts.get(a.className) ?? [];
+    if (options.some(option => option.id === a.id)) continue;
+    options.push({ id: a.id, name: a.name, startNodeId: node.id });
+    starts.set(a.className, options);
+  }
+  for (const options of starts.values()) options.sort((left, right) => left.name.localeCompare(right.name));
+  return starts;
 }
 
 function isUserFacingAscendancyName(name: string): boolean {

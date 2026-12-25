@@ -31,14 +31,34 @@ type ParsedPassiveSearchQuery = {
 // never by ID alone, so class and travel overrides stay searchable.
 const indexedNodes = new WeakMap<TreeNode, PassiveSearchIndexItem>();
 
+function indexNode(node: TreeNode): PassiveSearchIndexItem {
+  const cached = indexedNodes.get(node);
+  if (cached) return cached;
+  const item = { node, searchableText: searchableNodeText(node), matchedLines: searchableNodeLines(node) };
+  indexedNodes.set(node, item);
+  return item;
+}
+
 export function createPassiveSearchIndex(graph: TreeGraph): PassiveSearchIndex {
-  return { items: Object.values(graph.nodes).map(node => {
-    const cached = indexedNodes.get(node);
-    if (cached) return cached;
-    const item = { node, searchableText: searchableNodeText(node), matchedLines: searchableNodeLines(node) };
-    indexedNodes.set(node, item);
-    return item;
-  }) };
+  return { items: Object.values(graph.nodes).map(indexNode) };
+}
+
+// Warm up the shared records in short batches. A search at any time can build
+// the remaining records synchronously and never sees an incomplete index.
+export function warmPassiveSearchIndex(graph: TreeGraph) {
+  if (typeof requestIdleCallback === "undefined") return;
+  const nodes = Object.values(graph.nodes);
+  let cursor = 0;
+  let task = requestIdleCallback(step);
+  function step(deadline: IdleDeadline) {
+    const end = Math.min(cursor + 512, nodes.length);
+    while (cursor < end) {
+      indexNode(nodes[cursor++]);
+      if (cursor % 32 === 0 && deadline.timeRemaining() < 3) break;
+    }
+    if (cursor < nodes.length) task = requestIdleCallback(step);
+  }
+  return () => cancelIdleCallback(task);
 }
 
 export function searchPassiveTree(source: TreeGraph | PassiveSearchIndex, query: string): PassiveSearchResult[] {

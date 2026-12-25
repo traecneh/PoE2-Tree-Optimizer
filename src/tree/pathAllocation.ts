@@ -112,7 +112,7 @@ export function findAllocationDistancesFrom(
 }
 
 export function treeEdgeKey(from: NodeId, to: NodeId): string {
-  return [from, to].sort().join("::");
+  return from < to ? `${from}::${to}` : `${to}::${from}`;
 }
 
 export function isAllocatableTreeEdge(graph: TreeGraph, edge: TreeEdge): boolean {

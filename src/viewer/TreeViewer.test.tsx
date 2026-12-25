@@ -50,12 +50,17 @@ describe("TreeViewer", () => {
     });
   }
 
-  it("keeps one stable keyboard and pointer target per node when a large tree gains detail", () => {
+  function sampleNodesWithExtras(count: number) {
     const nodes = { ...sampleGraph.nodes };
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < count; i++) {
       const id = "extra-" + i;
       nodes[id] = { id, stats: [], flags: { small: true }, position: { x: i * 100, y: 0 } };
     }
+    return nodes;
+  }
+
+  it("keeps one stable keyboard and pointer target per node when a large tree gains detail", () => {
+    const nodes = sampleNodesWithExtras(260);
     const graph = { ...sampleGraph, nodes };
     const onSelectNode = vi.fn();
     const props = { graph, debug: debugOff, onSelectNode };
@@ -80,6 +85,93 @@ describe("TreeViewer", () => {
     rerender(<TreeViewer {...props} />);
     expect(target()).toBe(button);
     expect(button.classList.contains("tree-dot")).toBe(true);
+  });
+
+  it("delegates large-tree hover and keyboard input and keeps artwork in sync with the graph", () => {
+    const nodes = sampleNodesWithExtras(260);
+    const id = "extra-5";
+    const graph = { ...sampleGraph, nodes };
+    const props = { debug: debugOff, onSelectNode: vi.fn(), onHoverNode: vi.fn() };
+    const { container, rerender } = render(<TreeViewer {...props} graph={graph} />);
+    const target = () => container.querySelector<SVGCircleElement>('[data-node-id="extra-5"]')!;
+    const circle = target();
+    fireEvent.pointerOver(circle);
+    expect(props.onHoverNode).toHaveBeenLastCalledWith(id);
+    expect(container.querySelector(".node-tooltip")?.textContent).toContain(id);
+    fireEvent.pointerOut(circle);
+    expect(props.onHoverNode).toHaveBeenLastCalledWith(undefined);
+    fireEvent.keyDown(circle, { key: " " });
+    expect(props.onSelectNode).toHaveBeenCalledExactlyOnceWith(id);
+    rerender(<TreeViewer {...props} graph={graph} allocatedNodeIds={new Set([id])} />);
+    expect(target()).toBe(circle);
+    expect(circle.classList.contains("allocated")).toBe(true);
+    expect(circle.nextElementSibling?.classList.contains("node-art")).toBe(true);
+    const renamed = { ...nodes[id], name: "<test> & replacement" };
+    rerender(<TreeViewer {...props} graph={{ ...graph, nodes: { ...nodes, [id]: renamed } }} />);
+    expect(target().getAttribute("aria-label")).toBe(renamed.name);
+    expect(target().classList.contains("tree-dot")).toBe(true);
+    expect(container.querySelector(".node-art.allocated")).toBeNull();
+    expect(container.querySelectorAll(".tree-node")).toHaveLength(Object.keys(nodes).length);
+  });
+
+  it("draws every dot immediately and keeps focus, selection and tab order as idle batches finish", () => {
+    const callbacks: IdleRequestCallback[] = [];
+    vi.stubGlobal("requestIdleCallback", (cb: IdleRequestCallback) => callbacks.push(cb));
+    vi.stubGlobal("cancelIdleCallback", vi.fn());
+    const nodes = sampleNodesWithExtras(710);
+    const props = { graph: { ...sampleGraph, nodes }, debug: debugOff, onSelectNode: vi.fn() };
+    const { container, rerender, unmount } = render(<TreeViewer {...props} />);
+    try {
+      const targets = () => Array.from(container.querySelectorAll<SVGCircleElement>(".tree-node"));
+      const markers = (selector: string) => Array.from(container.querySelectorAll(selector))
+        .reduce((count, path) => count + path.getAttribute("d")!.split("M").length - 1, 0);
+      const initial = targets();
+      expect(initial.length).toBeLessThan(Object.keys(nodes).length);
+      expect(initial.length + markers(".dot-batch")).toBe(Object.keys(nodes).length);
+      expect(markers(".dot-hits")).toBe(markers(".dot-batch"));
+
+      initial[0].focus();
+      expect(targets().length).toBeGreaterThan(initial.length);
+      fireEvent.keyDown(initial[0], { key: "Enter" });
+      expect(props.onSelectNode).toHaveBeenCalledWith(initial[0].dataset.nodeId);
+      const id = "extra-410";
+      const selected = () => container.querySelector('[data-node-id="extra-410"]');
+      expect(selected()).toBeNull();
+      rerender(<TreeViewer {...props} selectedNodeId={id} />);
+      const promoted = selected()!;
+      expect(promoted.getAttribute("aria-pressed")).toBe("true");
+      expect(promoted.nextElementSibling?.querySelector(".target-marker")).toBeTruthy();
+
+      for (const callback of callbacks) callback({ timeRemaining: () => 10, didTimeout: false });
+      expect(container.querySelector(".dot-batch, .dot-hits")).toBeNull();
+      expect(targets().map(n => n.dataset.nodeId)).toEqual(Object.keys(nodes));
+      expect(document.activeElement).toBe(initial[0]);
+      expect(selected()).toBe(promoted);
+      expect(promoted.nextElementSibling?.querySelector(".target-marker")).toBeTruthy();
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("cancels pending idle work when the tree is replaced and supports browsers without idle callbacks", () => {
+    const cancel = vi.fn();
+    vi.stubGlobal("requestIdleCallback", () => 42);
+    vi.stubGlobal("cancelIdleCallback", cancel);
+    const nodes = sampleNodesWithExtras(350);
+    const props = { debug: debugOff, onSelectNode: vi.fn() };
+    const { container, rerender, unmount } = render(<TreeViewer {...props} graph={{ ...sampleGraph, nodes }} />);
+    try {
+      expect(container.querySelector(".dot-batch")).toBeTruthy();
+      vi.stubGlobal("requestIdleCallback", undefined);
+      rerender(<TreeViewer {...props} graph={{ ...sampleGraph, nodes: { ...nodes } }} />);
+      expect(cancel).toHaveBeenCalledWith(42);
+      expect(container.querySelector(".dot-batch, .dot-hits")).toBeNull();
+      expect(container.querySelectorAll(".tree-node")).toHaveLength(Object.keys(nodes).length);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("resets the view after zooming", () => {

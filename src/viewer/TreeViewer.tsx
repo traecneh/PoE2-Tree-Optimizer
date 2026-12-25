@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, RefObject, ReactNode } from "react";
+import type { MouseEvent, PointerEvent, RefObject, ReactNode } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { passiveIconPublicPath } from "../tree/passiveIconAssets";
 import type { UpgradeHeatmap } from "../tree/recommendedUpgrades";
@@ -10,6 +10,7 @@ import type { TreeEdge, TreeGraph, TreeNode } from "../tree/types";
 import type { AllocationMode } from "../app/weaponSetAllocation";
 import { buildTreeEdgePath } from "./treeEdgePath";
 import { buildFitViewBox, buildTreeFitBounds } from "./treeViewBox";
+import { DenseButtons, pointerButton } from "./DenseButtons";
 import { visibleIconIds } from "./treeDetail";
 import { ascendancyIdFromTarget, useAscendancyInspection } from "./useAscendancyInspection";
 
@@ -78,7 +79,7 @@ type RenderedTreeEdge = {
   ascendancyClass?: string;
   ascendancyId?: string;
   label: string | undefined;
-  labelPosition: Point;
+  labelPosition?: Point;
 };
 
 type RenderedTreeNode = {
@@ -189,39 +190,47 @@ export function TreeViewer({
   useEffect(() => {
     onHoverNodeRef.current = onHoverNode;
   }, [onHoverNode]);
-  const connectedNodeIds = useMemo(() => new Set(graph.edges.flatMap((edge) => [edge.from, edge.to])), [graph.edges]);
+  const connectedNodeIds = useMemo(
+    () => debug.highlightOrphans ? new Set(graph.edges.flatMap(edge => [edge.from, edge.to])) : undefined,
+    [debug.highlightOrphans, graph.edges],
+  );
   const rootClassNameByNodeId = useMemo(
     () => new Map(Object.entries(graph.classStarts).map(([classId, nodeId]) => [nodeId, classId])),
     [graph.classStarts],
   );
   const renderedEdges = useMemo(
-    () => graph.edges.flatMap((edge) => {
-      const originalFrom = graph.nodes[edge.from];
-      const originalTo = graph.nodes[edge.to];
-      if (!shouldDrawEdge(originalFrom, originalTo)) return [];
+    () => {
+      const edges: RenderedTreeEdge[] = [];
+      for (const edge of graph.edges) {
+        const originalFrom = graph.nodes[edge.from];
+        const originalTo = graph.nodes[edge.to];
+        if (!shouldDrawEdge(originalFrom, originalTo)) continue;
 
-      const from = layoutProjection.nodes[edge.from];
-      const to = layoutProjection.nodes[edge.to];
-      if (!from || !to) return [];
-      const group = from.groupId && from.groupId === to.groupId ? layoutProjection.groups[from.groupId] : undefined;
-      return [{
-        id: `${edge.from}-${edge.to}`,
-        key: treeEdgeKey(edge.from, edge.to),
-        path: buildTreeEdgePath(from, to, group, edge),
-        routeOrbit: edge.connectionOrbit,
-        routeClass: edgeRouteClass(edge),
-        ascendancyClass: edgeAscendancyClass(originalFrom, originalTo, activeAscendancyId, pathStartClassName),
-        ascendancyId: originalFrom.flags.ascendancy && originalFrom.ascendancy?.id === originalTo.ascendancy?.id ? originalFrom.ascendancy?.id : undefined,
-        label: formatEdgeRouteLabel(edge.connectionOrbit),
-        labelPosition: midpoint(from, to),
-      }];
-    }),
-    [activeAscendancyId, pathStartClassName, graph.edges, graph.nodes, layoutProjection.groups, layoutProjection.nodes],
+        const from = layoutProjection.nodes[edge.from];
+        const to = layoutProjection.nodes[edge.to];
+        if (!from || !to) continue;
+        const group = from.groupId && from.groupId === to.groupId ? layoutProjection.groups[from.groupId] : undefined;
+        edges.push({
+          id: `${edge.from}-${edge.to}`,
+          key: treeEdgeKey(edge.from, edge.to),
+          path: buildTreeEdgePath(from, to, group, edge),
+          routeOrbit: edge.connectionOrbit,
+          routeClass: debug.showEdgeRoutes ? edgeRouteClass(edge) : "",
+          ascendancyClass: edgeAscendancyClass(originalFrom, originalTo, activeAscendancyId, pathStartClassName),
+          ascendancyId: originalFrom.flags.ascendancy && originalFrom.ascendancy?.id === originalTo.ascendancy?.id ? originalFrom.ascendancy?.id : undefined,
+          label: debug.showEdgeRouteLabels ? formatEdgeRouteLabel(edge.connectionOrbit) : undefined,
+          labelPosition: debug.showEdgeRouteLabels ? midpoint(from, to) : undefined,
+        });
+      }
+      return edges;
+    },
+    [debug.showEdgeRoutes, debug.showEdgeRouteLabels, activeAscendancyId, pathStartClassName, graph.edges, graph.nodes, layoutProjection.groups, layoutProjection.nodes],
   );
-  const renderedEdgeByKey = useMemo(
-    () => new Map(renderedEdges.map((edge) => [edge.key, edge])),
-    [renderedEdges],
-  );
+  const renderedEdgeByKey = useMemo(() => {
+    const index = new Map<string, RenderedTreeEdge>();
+    for (const edge of renderedEdges) index.set(edge.key, edge);
+    return index;
+  }, [renderedEdges]);
   const allocatedHighlightEdges = useMemo(
     () => renderedEdgesForKeys(allocatedEdgeKeys, renderedEdgeByKey),
     [allocatedEdgeKeys, renderedEdgeByKey],
@@ -250,10 +259,11 @@ export function TreeViewer({
     )),
     [layoutProjection.nodes, nodeVisualScale, pathStartClassName, pathStartNodeId, rootClassNameByNodeId],
   );
-  const renderedNodeById = useMemo(
-    () => new Map(renderedNodes.map((node) => [node.node.id, node])),
-    [renderedNodes],
-  );
+  const renderedNodeById = useMemo(() => {
+    const index = new Map<string, RenderedTreeNode>();
+    for (const entry of renderedNodes) index.set(entry.node.id, entry);
+    return index;
+  }, [renderedNodes]);
   // The small fixture and debug views retain individual edge and icon detail.
   const dense = renderedNodes.length > detailThreshold && !debug.showEdgeRoutes && !debug.showEdgeRouteLabels;
   const [iconIds, setIconIds] = useState(() => new Set<string>());
@@ -531,43 +541,82 @@ export function TreeViewer({
 
   // Search markers, heat rings and ranking updates can change independently
   // of the thousands of interactive nodes underneath them.
-  const nodeLayer = useMemo(() => (
-    // Replace the sample layer in one insertion. Reconciling thousands
-    // of individual siblings against the sample is quadratic.
-    <g className="node-layer" key={dense ? "dense" : "full"}>
-      {renderedNodes.map((node) => (
-        <ButtonNode
-          key={node.node.id}
-          renderedNode={node}
-          dense={dense}
-          compact={dense && !iconIds.has(node.node.id) && !node.node.flags.classStart}
-          selected={node.node.id === selectedNodeId}
-          pathStart={node.node.id === pathStartNodeId}
-          ascendancyClass={nodeAscendancyClass(node.node, activeAscendancyId, pathStartClassName)}
-          weaponSetClass={weaponSetNodeClass(
-            node.node.id,
-            weaponSet1NodeIds,
-            weaponSet2NodeIds,
-            activeAllocationMode,
-          )}
-          noAllocationPath={node.node.id === noAllocationPathNodeId}
-          nodeVisualScale={nodeVisualScale}
-          buildGoal={buildGoalNodeIds?.has(node.node.id) ?? false}
-          allocated={allocatedNodeIds?.has(node.node.id) ?? false}
-          allocationPath={allocationPathNodeIds?.has(node.node.id) ?? false}
-          hoverAllocationPath={hoverAllocationPathNodeIds?.has(node.node.id) ?? false}
-          debug={debug}
-          orphan={debug.highlightOrphans && !connectedNodeIds.has(node.node.id)}
-          onShowTooltipAtPointer={showTooltipAtPointer}
-          onShowTooltipAtElement={showTooltipAtElement}
-          onHideTooltip={hideTooltip}
-          onHoverNode={handleHoverNode}
-          onBeginNodePress={handleBeginNodePress}
-          onSelectNode={handleSelectNode}
-        />
-      ))}
-    </g>
-  ), [
+  const nodeLayer = useMemo(() => {
+    const buttons = renderedNodes.map(renderedNode => {
+      const { node } = renderedNode;
+      const id = node.id;
+      return nodeButton({
+        renderedNode,
+        compact: dense && !iconIds.has(id) && !node.flags.classStart,
+        selected: id === selectedNodeId,
+        pathStart: id === pathStartNodeId,
+        ascendancyClass: nodeAscendancyClass(node, activeAscendancyId, pathStartClassName),
+        weaponSetClass: weaponSetNodeClass(id, weaponSet1NodeIds, weaponSet2NodeIds, activeAllocationMode),
+        noAllocationPath: id === noAllocationPathNodeId,
+        nodeVisualScale,
+        buildGoal: buildGoalNodeIds?.has(id) ?? false,
+        allocated: allocatedNodeIds?.has(id) ?? false,
+        allocationPath: allocationPathNodeIds?.has(id) ?? false,
+        hoverAllocationPath: hoverAllocationPathNodeIds?.has(id) ?? false,
+        debug,
+        orphan: connectedNodeIds ? !connectedNodeIds.has(id) : false,
+      });
+    });
+
+    // Delegate to the layer so a change of detail never changes the hit target.
+    function target(element: EventTarget | null) {
+      return element instanceof Element ? element.closest<SVGGraphicsElement>("[data-node-id]") : null;
+    }
+    function enter(event: MouseEvent<SVGGElement>) {
+      const button = pointerButton(event);
+      if (!button || button === target(event.relatedTarget)) return;
+      const node = layoutProjection.nodes[button.dataset.nodeId!];
+      handleHoverNode(event.ctrlKey ? undefined : node.id);
+      showTooltipAtPointer(node, event);
+    }
+    function leave(event: MouseEvent<SVGGElement>) {
+      if (target(event.target) === target(event.relatedTarget)) return;
+      handleHoverNode(undefined);
+      hideTooltip();
+    }
+    return <g className="node-layer"
+      onPointerOver={enter} onMouseOver={enter} onPointerOut={leave} onMouseOut={leave}
+      onPointerDown={event => {
+        const button = pointerButton(event);
+        if (button) handleBeginNodePress(button.dataset.nodeId!, event);
+      }}
+      onClick={event => {
+        const button = pointerButton(event);
+        if (button) handleSelectNode(button.dataset.nodeId!);
+      }}
+      onKeyDown={event => {
+        const button = target(event.target);
+        if (!button || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        const id = button.dataset.nodeId!;
+        showTooltipAtElement(layoutProjection.nodes[id], button);
+        handleSelectNode(id);
+      }}
+      onFocus={event => {
+        const button = target(event.target);
+        if (!button) return;
+        const node = layoutProjection.nodes[button.dataset.nodeId!];
+        handleHoverNode(node.id);
+        showTooltipAtElement(node, button);
+      }}
+      onBlur={() => { handleHoverNode(undefined); hideTooltip(); }}>
+      {dense ? <DenseButtons nodes={renderedNodes} buttons={buttons} scale={nodeVisualScale} />
+        : buttons.map(({ renderedNode: { node, label, visual }, selected, classes, art }) => (
+          <g key={node.id} data-node-id={node.id} data-ascendancy-id={node.flags.ascendancy ? node.ascendancy?.id : undefined}
+            role="button" tabIndex={0} aria-label={label} aria-pressed={selected}
+            className={`tree-node node-art ${classes}`} transform={`translate(${node.position.x} ${node.position.y})`}>
+            <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
+            {art}
+          </g>
+        ))}
+    </g>;
+  }, [
+    layoutProjection.nodes,
     renderedNodes, dense, iconIds, selectedNodeId, pathStartNodeId, activeAscendancyId, pathStartClassName,
     weaponSet1NodeIds, weaponSet2NodeIds, activeAllocationMode, noAllocationPathNodeId, nodeVisualScale,
     buildGoalNodeIds, allocatedNodeIds, allocationPathNodeIds, hoverAllocationPathNodeIds, debug, connectedNodeIds,
@@ -625,7 +674,7 @@ export function TreeViewer({
         aria-label="PoE2 passive skill tree"
         onPointerDown={handlePointerDown}
         onContextMenu={event => {
-          const id = (event.target as Element).closest("[data-node-id]")?.getAttribute("data-node-id");
+          const id = pointerButton(event)?.dataset.nodeId;
           if (!id || !onInspectTravelNodeRef.current || !isTravelAttributeNode(interactionContext.current.graph.nodes[id])) return;
           event.preventDefault();
           hideTooltip();
@@ -717,7 +766,7 @@ export function TreeViewer({
           {debug.showEdgeRoutes && debug.showEdgeRouteLabels ? (
             <g className="edge-label-layer" aria-hidden="true">
               {renderedEdges.flatMap((edge) => (
-                edge.label ? [
+                edge.label && edge.labelPosition ? [
                   <text
                     key={edge.id}
                     className="edge-route-label"
@@ -1138,7 +1187,6 @@ function clientPointToSvg(svg: SVGSVGElement, clientX: number, clientY: number):
 }
 
 type ButtonNodeProps = {
-  dense: boolean;
   compact: boolean;
   renderedNode: RenderedTreeNode;
   selected: boolean;
@@ -1153,17 +1201,10 @@ type ButtonNodeProps = {
   hoverAllocationPath: boolean;
   debug: DebugOverlayState;
   orphan: boolean;
-  onShowTooltipAtPointer: (node: TreeNode, event: MouseEvent<SVGGraphicsElement> | PointerEvent<SVGGraphicsElement>) => void;
-  onShowTooltipAtElement: (node: TreeNode, element: SVGGraphicsElement) => void;
-  onHideTooltip: () => void;
-  onHoverNode?: (nodeId: string | undefined) => void;
-  onBeginNodePress: (nodeId: string, event: PointerEvent<SVGGraphicsElement>) => void;
-  onSelectNode: (nodeId: string) => void;
 };
 
-const ButtonNode = memo(function ButtonNode({
+function nodeButton({
   renderedNode,
-  dense,
   compact,
   selected,
   pathStart,
@@ -1177,12 +1218,6 @@ const ButtonNode = memo(function ButtonNode({
   hoverAllocationPath,
   debug,
   orphan,
-  onShowTooltipAtPointer,
-  onShowTooltipAtElement,
-  onHideTooltip,
-  onHoverNode,
-  onBeginNodePress,
-  onSelectNode,
 }: ButtonNodeProps) {
   const { node, typeClass, visual, label, iconPath } = renderedNode;
   const radius = visual.coreRadius;
@@ -1190,51 +1225,7 @@ const ButtonNode = memo(function ButtonNode({
     && !weaponSetClass && !noAllocationPath && !pathStart && !orphan && !debug.highlightMissingStats && !debug.showNodeIds;
   const iconClipPathId = iconPath ? nodeIconClipPathId : undefined;
   const missingStats = debug.highlightMissingStats && node.stats.length === 0 && !isStatlessNodeAllowed(node);
-  const handleSelect = () => onSelectNode(node.id);
-  const handleKeyDown = (event: KeyboardEvent<SVGGraphicsElement>) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    onShowTooltipAtElement(node, event.currentTarget);
-    handleSelect();
-  };
-  const handleMouseEnter = (event: MouseEvent<SVGGraphicsElement>) => {
-    onHoverNode?.(event.ctrlKey ? undefined : node.id);
-    onShowTooltipAtPointer(node, event);
-  };
-  const handleMouseLeave = () => {
-    onHoverNode?.(undefined);
-    onHideTooltip();
-  };
-  const handlePointerEnter = (event: PointerEvent<SVGGraphicsElement>) => {
-    onHoverNode?.(event.ctrlKey ? undefined : node.id);
-    onShowTooltipAtPointer(node, event);
-  };
-  const handlePointerLeave = () => {
-    onHoverNode?.(undefined);
-    onHideTooltip();
-  };
-  const handleFocus = (event: FocusEvent<SVGGraphicsElement>) => {
-    onHoverNode?.(node.id);
-    onShowTooltipAtElement(node, event.currentTarget);
-  };
-  const handleBlur = () => {
-    onHoverNode?.(undefined);
-    onHideTooltip();
-  };
-
   const classes = `${typeClass} ${visual.accentClass}${ascendancyClass ? ` ${ascendancyClass}` : ""}${weaponSetClass ? ` ${weaponSetClass}` : ""}${selected ? " selected" : ""}${pathStart ? " path-start" : ""}${noAllocationPath ? " no-allocation-path" : ""}${buildGoal ? " build-goal" : ""}${allocated ? " allocated" : ""}${allocationPath ? " allocation-path" : ""}${hoverAllocationPath ? " hover-allocation-path" : ""}${missingStats ? " missing-stats" : ""}${orphan ? " orphan-node" : ""}`;
-  const transform = `translate(${node.position.x} ${node.position.y})`;
-  const ascendancyId = node.flags.ascendancy ? node.ascendancy?.id : undefined;
-  const button = {
-    "data-node-id": node.id,
-    "data-ascendancy-id": ascendancyId,
-    role: "button", tabIndex: 0, "aria-label": label, "aria-pressed": selected,
-    onPointerDown: (event: PointerEvent<SVGGraphicsElement>) => onBeginNodePress(node.id, event),
-    onClick: handleSelect, onKeyDown: handleKeyDown,
-    onPointerEnter: handlePointerEnter, onPointerLeave: handlePointerLeave,
-    onMouseEnter: handleMouseEnter, onMouseLeave: handleMouseLeave,
-    onFocus: handleFocus, onBlur: handleBlur,
-  };
   const art = !dot && (
     <>
       {orphan ? <circle className="debug-ring orphan-ring" r={radius + 14 * nodeVisualScale} /> : null}
@@ -1266,25 +1257,8 @@ const ButtonNode = memo(function ButtonNode({
     </>
   );
 
-  // One persistent hit target per passive. Adding artwork beside it never
-  // remounts a focused button, even when hover or zoom changes its detail.
-  if (dense) return (
-    <>
-      <circle {...button} className={`tree-node ${classes} ${dot ? "tree-dot" : "node-hit-target"}`}
-        cx={node.position.x} cy={node.position.y}
-        r={visual.frameRadius + (dot ? 0 : 16 * nodeVisualScale)}
-        strokeWidth={dot ? 32 * nodeVisualScale : undefined} />
-      {art && <g className={`node-art ${classes}`} transform={transform} aria-hidden="true"
-        data-ascendancy-id={ascendancyId}>{art}</g>}
-    </>
-  );
-  return (
-    <g {...button} className={`tree-node node-art ${classes}`} transform={transform}>
-      <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
-      {art}
-    </g>
-  );
-});
+  return { renderedNode, classes, selected, art };
+}
 
 function SearchMatchMarker({ renderedNode, nodeVisualScale, ascendancyClass }: { renderedNode: RenderedTreeNode; nodeVisualScale: number; ascendancyClass?: string }) {
   const { node, visual } = renderedNode;
@@ -1464,10 +1438,9 @@ function nodeAccentClass(node: TreeNode): string {
 }
 
 function nodeStatsAndChoicesText(node: TreeNode): string {
-  return [
-    ...node.stats,
-    ...(node.masteryEffects?.flatMap((effect) => effect.stats) ?? []),
-  ].join(" ").toLowerCase();
+  return (node.masteryEffects?.length
+    ? [...node.stats, ...node.masteryEffects.flatMap(effect => effect.stats)]
+    : node.stats).join(" ").toLowerCase();
 }
 
 function isStatlessNodeAllowed(node: TreeNode): boolean {

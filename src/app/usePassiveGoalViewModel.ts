@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { findAllocationDistancesFrom } from "../tree/pathAllocation";
-import { createPassiveSearchIndex, searchPassiveTree } from "../tree/passiveSearch";
+import { createPassiveSearchIndex, searchPassiveTree, warmPassiveSearchIndex } from "../tree/passiveSearch";
 import type { TreeGraph } from "../tree/types";
 import type { BuildGoalsPanelGoal } from "../viewer/BuildGoalsPanel";
 import type { PassiveSearchPanelResult } from "../viewer/PassiveSearchPanel";
@@ -20,36 +20,44 @@ export function usePassiveGoalViewModel({
   allocationDistanceNodeIds,
   displayAllocatedNodeIds,
 }: UsePassiveGoalViewModelOptions) {
-  const passiveSearchIndex = useMemo(
-    () => createPassiveSearchIndex(visibleGraph),
-    [visibleGraph],
-  );
+  // Don't traverse the graph before the first paint. Keep the same index and
+  // distances while typing, but independently invalidate them when inputs change.
+  useEffect(() => warmPassiveSearchIndex(visibleGraph), [visibleGraph]);
+  const getIndex = useMemo(() => {
+    let index: ReturnType<typeof createPassiveSearchIndex> | undefined;
+    return () => index ??= createPassiveSearchIndex(visibleGraph);
+  }, [visibleGraph]);
   const searchResults = useMemo(
-    () => searchPassiveTree(passiveSearchIndex, searchQuery),
-    [passiveSearchIndex, searchQuery],
+    () => searchQuery.trim() ? searchPassiveTree(getIndex(), searchQuery) : [],
+    [getIndex, searchQuery],
   );
-  const allocationDistances = useMemo(
-    () => findAllocationDistancesFrom(visibleGraph, allocationDistanceNodeIds),
-    [allocationDistanceNodeIds, visibleGraph],
-  );
+  const getDistances = useMemo(() => {
+    let distances: Map<string, number> | undefined;
+    return () => distances ??= findAllocationDistancesFrom(visibleGraph, allocationDistanceNodeIds);
+  }, [allocationDistanceNodeIds, visibleGraph]);
+  useEffect(() => {
+    if (typeof requestIdleCallback === "undefined") return;
+    const id = requestIdleCallback(getDistances);
+    return () => cancelIdleCallback(id);
+  }, [getDistances]);
   const buildGoalPanelGoals = useMemo<BuildGoalsPanelGoal[]>(
     () => buildGoalNodeIds.flatMap((nodeId) => {
       const node = visibleGraph.nodes[nodeId];
       if (!node) return [];
       return [{
         node,
-        allocationDistance: allocationDistances.get(nodeId),
+        allocationDistance: getDistances().get(nodeId),
         reached: allocationDistanceNodeIds.has(nodeId),
       }];
     }),
-    [allocationDistanceNodeIds, allocationDistances, buildGoalNodeIds, visibleGraph.nodes],
+    [allocationDistanceNodeIds, getDistances, buildGoalNodeIds, visibleGraph.nodes],
   );
   const searchResultsWithAllocationDistance = useMemo<PassiveSearchPanelResult[]>(
     () => searchResults
       .map((result, searchIndex) => ({
         result: {
           ...result,
-          allocationDistance: allocationDistances.get(result.node.id),
+          allocationDistance: getDistances().get(result.node.id),
           allocated: displayAllocatedNodeIds.has(result.node.id),
         },
         searchIndex,
@@ -59,7 +67,7 @@ export function usePassiveGoalViewModel({
         || left.searchIndex - right.searchIndex
       ))
       .map(({ result }) => result),
-    [allocationDistances, displayAllocatedNodeIds, searchResults],
+    [getDistances, displayAllocatedNodeIds, searchResults],
   );
   const searchMatchNodeIds = useMemo(
     () => new Set(searchResults.map(({ node }) => node.id)),
@@ -67,7 +75,7 @@ export function usePassiveGoalViewModel({
   );
 
   return {
-    allocationDistances,
+    get allocationDistances() { return getDistances(); },
     buildGoalPanelGoals,
     searchResultsWithAllocationDistance,
     searchMatchNodeIds,

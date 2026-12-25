@@ -83,6 +83,7 @@ export function weaponSetAllocationEdgeKeys(
   mainNodeIds: readonly NodeId[],
   weaponSetNodeIds: readonly NodeId[],
 ): string[] {
+  if (!weaponSetNodeIds.length) return [];
   const mainNodeIdSet = new Set(mainNodeIds);
   const weaponSetNodeIdSet = new Set(weaponSetNodeIds);
   const activeNodeIdSet = new Set([...mainNodeIdSet, ...weaponSetNodeIdSet]);
