@@ -6,9 +6,9 @@ import { resolveSkillPreferencePreset, reviewedWeaponPassiveScopes } from "../tr
 import { refineSkillPreferencePreset } from "../tree/skillSupportPreferences";
 import { PassiveEffectPicker } from "./PassiveEffectPicker";
 
-type Props = { settings: PassiveOptimizationSettings; onChange: (settings: PassiveOptimizationSettings) => void; disabled: boolean; mainPointLimit?: number };
+type Props = { settings: PassiveOptimizationSettings; onChange: (settings: PassiveOptimizationSettings) => void; disabled: boolean; mainPointLimit?: number; totalPointLimit?: number };
 
-export function PassivePreferenceControls({ settings, onChange, disabled, mainPointLimit = maxPassiveAllocationPointCount }: Props) {
+export function PassivePreferenceControls({ settings, onChange, disabled, totalPointLimit = maxPassiveAllocationPointCount, mainPointLimit = totalPointLimit }: Props) {
   const basePreset = resolveSkillPreferencePreset(settings);
   const skillPreset = basePreset ? refineSkillPreferencePreset(basePreset, settings.supportGemIds) : undefined;
   return (
@@ -31,7 +31,7 @@ export function PassivePreferenceControls({ settings, onChange, disabled, mainPo
         <ControlTooltip id="point-budget-mode-tooltip" block text={<>
           <strong>Point budget</strong>
           <p>Extra points limits detours relative to the shortest baseline found, capped by the remaining main-tree points.</p>
-          <p>Use all available lets the optimizer spend the remaining character points, up to {maxPassiveAllocationPointCount} total. Existing main points and the larger weapon-set allocation are accounted for; ascendancy points are separate.</p>
+          <p>Use all available lets the optimizer spend the remaining character points, up to {totalPointLimit} total. Existing main points and the larger weapon-set allocation are accounted for; ascendancy points are separate.</p>
           <p>Only useful matching branches are added. Points may remain unused when no beneficial branch fits.</p>
         </>}>
           <div className="point-budget-mode">
@@ -39,12 +39,12 @@ export function PassivePreferenceControls({ settings, onChange, disabled, mainPo
             <select id="point-budget-mode" value={settings.pointBudgetMode ?? "extra"} disabled={disabled} aria-describedby="point-budget-mode-tooltip"
               onChange={(event) => onChange({ ...settings, pointBudgetMode: event.currentTarget.value as "extra" | "all-available" })}>
               <option value="extra">Extra points</option>
-              <option value="all-available">{`Use all available (${maxPassiveAllocationPointCount} total)`}</option>
+              <option value="all-available">{`Use all available (${totalPointLimit} total)`}</option>
             </select>
           </div>
         </ControlTooltip>
         {settings.pointBudgetMode === "all-available" ? (
-          mainPointLimit < maxPassiveAllocationPointCount ? <p className="point-budget-reserve" role="note">{`${maxPassiveAllocationPointCount - mainPointLimit} points reserved for weapon sets.`}</p> : null
+          mainPointLimit < totalPointLimit ? <p className="point-budget-reserve" role="note">{`${totalPointLimit - mainPointLimit} points reserved for weapon sets.`}</p> : null
         ) : (
         <ControlTooltip id="extra-point-budget-tooltip" block text={<>
           <strong>Extra-point budget</strong>

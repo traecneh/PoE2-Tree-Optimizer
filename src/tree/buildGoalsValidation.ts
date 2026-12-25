@@ -1,9 +1,10 @@
 import type { BuildGoalsOptimizeRequest, BuildGoalsOptimizeResult, BuildGoalsRouteCandidate } from "./buildGoalsOptimizer";
 import { isAllocatableTreeEdge, treeEdgeKey } from "./pathAllocation";
-import { countMainPassivePoints, maxPassiveAllocationPointCount } from "./passivePointBudget";
+import { countMainPassivePoints, passivePointLimit, pathSeekerBenefits } from "./passivePointBudget";
 import { isTreeNodeVisible } from "./treeVisibility";
 import type { TreeGraph } from "./types";
 import { availableMainPointLimit, fixedWeaponComponents, hasMainPointCap } from "./allocationConstraints";
+import { splitPersonalityRoot } from "./splitPersonality";
 import { normalizeSocketedGrenadeId } from "./mortarCannonPreferences";
 import { isSocketedProxyFocus, normalizeSocketedProxySkillId } from "./proxySkillPreferencePresets";
 import { attributeBaselineKey, isAttributeBaseline, normalizeAttributeBaseline } from "./attributeTargets";
@@ -59,6 +60,21 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
   const goals = new Set([...request.goalNodeIds, ...(weapons?.attachmentNodeIds ?? [])]);
   const excluded = new Set([...(request.excludedNodeIds ?? []), ...reserved]);
   const root = request.rootNodeId ?? request.baseNodeIds[0];
+  const starts = new Set(root ? [root] : []);
+  const { additionalRootId } = pathSeekerBenefits(request.graph, root, request.visibility);
+  if (additionalRootId) {
+    starts.add(additionalRootId);
+    base.add(additionalRootId);
+  }
+  if (request.splitPersonality) {
+    const jewelStart = splitPersonalityRoot(request.graph, request.splitPersonality, starts, base, request.baseEdgeKeys);
+    if (jewelStart) {
+      starts.add(jewelStart);
+      base.add(jewelStart);
+    } else {
+      issue("jewel-socket", "Split Personality requires an allocated main-tree jewel socket reachable without the jewel.");
+    }
+  }
   const fingerprint = optimizerTreeFingerprint(request.graph);
   const baselineKey = attributeBaselineKey(request.attributeBaseline);
   const ascNodes = new Set(request.visibility?.allocatedAscendancyNodeIds ?? []);
@@ -66,7 +82,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
   const allowed = new Set<string>();
   const mainLimit = availableMainPointLimit(request);
   if (hasMainPointCap(request) && countMainPassivePoints(request.graph, request.baseNodeIds) > mainLimit) issue("point-budget", `The current main allocation exceeds its ${mainLimit}-point limit. Free some points before optimizing.`);
-  const weaponComponents = weapons ? fixedWeaponComponents(request.graph, weapons, request.baseNodeIds) : [];
+  const weaponComponents = weapons ? fixedWeaponComponents(request.graph, weapons, [...base]) : [];
   if (weapons) {
     for (const set of [1, 2] as const) {
       if (new Set(weapons.allocations[set]).size > 24) issue("weapon-budget", `W${set} exceeds its 24-point limit.`);
@@ -100,16 +116,25 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
   }
   const conflicts = [...new Set([...base, ...goals])].filter((id) => excluded.has(id));
   if (conflicts.length) issue("excluded-required", "An excluded node is required by the base allocation or build goals.", conflicts);
+  const maximum = passivePointLimit(request);
   for (const key of ["totalPointLimit", "extraPointBudget"] as const) {
     const value = request[key];
-    if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > maxPassiveAllocationPointCount)) {
-      issue("budget", `${key} must be a whole number between 0 and ${maxPassiveAllocationPointCount}.`);
+    if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > maximum)) {
+      issue("budget", `${key} must be a whole number between 0 and ${maximum}.`);
     }
   }
   if (request.pointBudgetMode !== undefined && request.pointBudgetMode !== "extra" && request.pointBudgetMode !== "all-available") {
     issue("budget", "Unsupported point-budget mode.", undefined, "unsupported");
   }
+  const chosenParents = new Set<string>();
   const invalidAsc = [...ascNodes].filter((id) => {
+    const choice = request.graph.ascendancyChoices?.[id];
+    if (choice) {
+      if (!ascNodes.has(choice.parentNodeId) || chosenParents.has(choice.parentNodeId)
+        || (choice.startClassId && additionalRootId !== request.graph.classStarts[choice.startClassId])) return true;
+      chosenParents.add(choice.parentNodeId);
+      return false;
+    }
     const node = request.graph.nodes[id];
     return !Object.hasOwn(request.graph.nodes, id) || !node?.flags?.ascendancy || !request.visibility?.selectedAscendancyId
       || node.ascendancy?.id !== request.visibility.selectedAscendancyId;
@@ -118,7 +143,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
 
   for (const [id, node] of Object.entries(request.graph.nodes)) {
     const unsupportedPool = Boolean(node.flags.ascendancy || node.flags.mastery);
-    const foreignRoot = id !== root && (node.flags.classStart || classRoots.has(id));
+    const foreignRoot = !starts.has(id) && (node.flags.classStart || classRoots.has(id));
     const visible = isTreeNodeVisible(node, {
       selectedAscendancyId: request.visibility?.selectedAscendancyId,
       allocatedAscendancyNodeIds: ascNodes,
@@ -134,7 +159,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
   const edgePairs = new Map(edges.map((edge) => [treeEdgeKey(edge.from, edge.to), [edge.from, edge.to] as const]));
   const baseEdges = new Set(request.baseEdgeKeys);
   checkEdges(baseEdges, base, "base", issue);
-  const connectedBase = root ? connected(base, baseEdges, root) : new Set<string>();
+  const connectedBase = connected(base, baseEdges);
   if ([...base].some((id) => !connectedBase.has(id))) {
     issue("disconnected-base", "The base allocation is not connected to its path start. Repair or reset the allocation before optimizing.");
   }
@@ -158,7 +183,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
     }
   }
 
-  function connected(nodes: ReadonlySet<string>, keys: Iterable<string>, start: string) {
+  function connected(nodes: ReadonlySet<string>, keys: Iterable<string>) {
     const adjacency = new Map<string, string[]>();
     for (const key of keys) {
       const pair = edgePairs.get(key);
@@ -169,7 +194,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
         adjacency.set(a, neighbors);
       }
     }
-    const seen = new Set(nodes.has(start) ? [start] : []);
+    const seen = new Set([...starts].filter(id => nodes.has(id)));
     const queue = [...seen];
     for (let i = 0; i < queue.length; i += 1) for (const next of adjacency.get(queue[i]) ?? []) {
       if (!seen.has(next)) { seen.add(next); queue.push(next); }
@@ -237,7 +262,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
       }
     }
     for (const id of candidate.orderedNodeIds) {
-      if (earlier.size && !(orderNeighbors.get(id) ?? []).some((neighbor) => earlier.has(neighbor))) {
+      if (earlier.size && !starts.has(id) && !(orderNeighbors.get(id) ?? []).some((neighbor) => earlier.has(neighbor))) {
         add("node-order", "The apply/prune order contains a node before its connecting path.", [id]);
         break;
       }
@@ -246,7 +271,7 @@ function createGraphValidation(request: BuildGoalsOptimizeRequest) {
     if ([...baseEdges].some((key) => !keys.has(key))) add("missing-base-edge", "The route removed an existing base connection.");
     if (!sameSet(new Set(candidate.addedEdgeKeys), new Set([...keys].filter((key) => !baseEdges.has(key))))) add("added-edges", "The new-edge list does not match the route minus the base connections.");
     checkEdges(keys, nodes, "route", add);
-    if (root && connected(nodes, keys, root).size !== nodes.size) add("disconnected-result", "The route is not connected to its path start.");
+    if (root && connected(nodes, keys).size !== nodes.size) add("disconnected-result", "The route is not connected to an active start.");
     const paid = countMainPassivePoints(request.graph, candidate.addedNodeIds);
     if (!Number.isInteger(candidate.pointCost) || candidate.pointCost < 0 || candidate.pointCost !== paid) add("point-count", "The route point count does not match its unique new main-tree nodes.");
     const limit = mainLimit;

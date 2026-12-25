@@ -18,6 +18,7 @@ export type AllocatedTreeScoreInputs = {
   nodeIds: string[];
   edgeKeys: string[];
   rootNodeId?: string;
+  splitPersonality?: import("./splitPersonality").SplitPersonality;
   selectedAscendancyId?: string;
   allocatedAscendancyNodeIds?: string[];
   reservedNodeIds?: string[];
@@ -32,6 +33,7 @@ export function allocatedTreeScoreContextKey(input: AllocatedTreeScoreInputs): s
   const settings = normalizePassiveOptimizationSettings(input.settings);
   return JSON.stringify(["allocated-main-v1", uniqueSorted(input.nodeIds), uniqueSorted(input.edgeKeys),
     input.rootNodeId ?? input.nodeIds[0], input.selectedAscendancyId, uniqueSorted(input.allocatedAscendancyNodeIds ?? []),
+    ...(input.splitPersonality ? [input.splitPersonality.socketId, input.splitPersonality.classId] : []),
     uniqueSorted(input.reservedNodeIds ?? []), settings.mode,
     settings.preferences.map(p => [p.id, p.weight]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     settings.focusSkillId, uniqueSorted(settings.supportGemIds ?? []), settings.socketedGrenadeId, settings.socketedProxySkillId,
@@ -58,7 +60,7 @@ export function scoreAllocatedTree(input: AllocatedTreeScoreInputs):
   const baseline = settings.preferences.some(p => p.id === "attributes") ? normalizeAttributeBaseline(input.attributeBaseline) : undefined;
   const request = {
     graph: input.graph, baseNodeIds: nodeIds, baseEdgeKeys: [...new Set(input.edgeKeys)], goalNodeIds: [],
-    rootNodeId: root, mode: "weighted" as const, preferences: settings.preferences, extraPointBudget: 0,
+    splitPersonality: input.splitPersonality, rootNodeId: root, mode: "weighted" as const, preferences: settings.preferences, extraPointBudget: 0,
     treeFingerprint: input.scoreVersion.treeFingerprint,
     visibility: { selectedAscendancyId: input.selectedAscendancyId, allocatedAscendancyNodeIds: input.allocatedAscendancyNodeIds },
     excludedNodeIds: input.reservedNodeIds, focusSkillId: settings.focusSkillId, supportGemIds: settings.supportGemIds,
@@ -67,7 +69,8 @@ export function scoreAllocatedTree(input: AllocatedTreeScoreInputs):
   const validation = createBuildGoalsValidation(request);
   if (validation.issues.length) return { status: "error", message: validation.issues[0].message };
   // Class start and external attributes are context, not tree reward. No path search runs.
-  const scorer = createPassiveRouteScoring(request, nodeIds, new Set([nodeIds.indexOf(root!)]), nodeIds.map(() => false), settings);
+  const startIndexes = nodeIds.flatMap((id, index) => id === root || input.graph.nodes[id].flags.classStart ? [index] : []);
+  const scorer = createPassiveRouteScoring(request, nodeIds, new Set(startIndexes), nodeIds.map(() => false), settings);
   const value = scorer.state(new Set(nodeIds.map((_, i) => i))).score;
   if (!Number.isFinite(value)) return { status: "error", message: "The current allocation could not be scored." };
   return { status: "success", score: { score: value, pointCost: countMainPassivePoints(input.graph, nodeIds),

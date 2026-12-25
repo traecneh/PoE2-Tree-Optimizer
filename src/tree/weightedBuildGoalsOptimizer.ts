@@ -172,7 +172,7 @@ function optimizeWeightedBuildGoalsUnchecked(
   };
   const fromCandidate = (candidate: BuildGoalsRouteCandidate): Solution => ({
     nodeIndexes: new Set(candidate.totalNodeIds.map((id) => nodeIndexById.get(id)!)),
-    edgeKeys: new Set(candidate.totalEdgeKeys),
+    edgeKeys: new Set([...candidate.totalEdgeKeys, ...indexed.startLinks]),
   });
   const materialize = (solution: Solution) => routeCandidateFromSolution("weighted", solution, baseNodeIds, request.baseEdgeKeys, indexed);
   const addPath = (solution: Solution, path: number[]) => {
@@ -375,7 +375,7 @@ function optimizeWeightedBuildGoalsUnchecked(
   while (now() - lastImprovedAt < noImprovementMs && (options.maxIterations === undefined || iteration < options.maxIterations)) {
     if (options.shouldCancel?.()) return { ...result(), status: "cancelled", completeReason: "cancelled" };
     const fastStarted = performance.now();
-    const solution: Solution = { nodeIndexes: new Set(baseIndexes), edgeKeys: new Set(request.baseEdgeKeys) };
+    const solution: Solution = { nodeIndexes: new Set(baseIndexes), edgeKeys: new Set([...request.baseEdgeKeys, ...indexed.startLinks]) };
     const strength = [0, 0.25, 0.75, 1.5, 3, 8][iteration % 6];
     while (goals.some((goal) => !solution.nodeIndexes.has(goal))) {
       const search = findShortestNodeCostRoutes([...solution.nodeIndexes], adjacency, costs(solution, strength, iteration > 5));

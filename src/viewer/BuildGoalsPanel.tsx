@@ -63,6 +63,7 @@ export type PobBuildImportStatus =
   | {
     kind: "success";
     importedGoalCount: number;
+    socketPinned?: boolean;
     pobBasePassivePointCount: number;
     selectedAscendancyNodeCount: number;
     selectedWeaponSet1NodeCount: number;
@@ -115,6 +116,7 @@ type BuildGoalsPanelProps = {
   attributeTargetPreview?: boolean;
   onAttributeTargetsChange?: (targets: AttributeTargets | undefined) => void;
   mainPointLimit?: number;
+  totalPointLimit?: number;
   optimizerSettings?: PassiveOptimizationSettings;
   onOptimizerSettingsChange?: (settings: PassiveOptimizationSettings) => void;
   goals: BuildGoalsPanelGoal[];
@@ -154,6 +156,7 @@ export function BuildGoalsPanel({
   attributeTargetPreview = false,
   onAttributeTargetsChange,
   mainPointLimit,
+  totalPointLimit,
   optimizerSettings,
   onOptimizerSettingsChange,
   goals,
@@ -277,7 +280,7 @@ export function BuildGoalsPanel({
         <p className="build-goals-empty">No build goals selected.</p>
       )}
       {optimizerSettings && onOptimizerSettingsChange ? (
-        <PassivePreferenceControls settings={optimizerSettings} onChange={onOptimizerSettingsChange} disabled={running} mainPointLimit={mainPointLimit} />
+        <PassivePreferenceControls settings={optimizerSettings} onChange={onOptimizerSettingsChange} disabled={running} mainPointLimit={mainPointLimit} totalPointLimit={totalPointLimit} />
       ) : null}
       {onAttributeTargetsChange ? <AttributeTargetControls targets={attributeTargets} baseline={attributeBaseline} checks={attributeTargetChecks} preview={attributeTargetPreview} onChange={onAttributeTargetsChange} onBaselineChange={onAttributeBaselineChange} /> : null}
       <div className="build-goals-actions">
@@ -462,6 +465,9 @@ function PobImportStatusMessage({ status }: { status: PobBuildImportStatus }) {
       <p className="pob-import-status success" role="status">
         <span>{`Imported ${formatGoalCount(status.importedGoalCount)}.`}</span>
         <span>{` PoB base passives: ${status.pobBasePassivePointCount}.`}</span>
+        {status.socketPinned !== undefined && <span>{status.socketPinned
+          ? " Split Personality equipped. Its socket path is allocated."
+          : " Split Personality needs a reachable socket. Allocate one and choose the jewel manually."}</span>}
         {status.selectedAscendancyNodeCount > 0 ? (
           <span>{` Selected ${formatAscendancyPassiveCount(status.selectedAscendancyNodeCount)}.`}</span>
         ) : null}

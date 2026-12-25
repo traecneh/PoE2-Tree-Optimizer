@@ -40,6 +40,8 @@ export type TreeAscendancyChoice = {
   parentNodeId: NodeId;
   name: string;
   stats: string[];
+  startClassId?: ClassId;
+  passivePointsGranted?: number;
 };
 
 export type TreeNode = {

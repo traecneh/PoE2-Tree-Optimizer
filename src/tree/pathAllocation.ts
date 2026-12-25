@@ -71,7 +71,7 @@ export function findShortestAllocationPathFromAllocated(
   for (let index = 0; index < queue.length; index += 1) {
     const current = queue[index];
     for (const next of adjacency.get(current) ?? []) {
-      if (previous.has(next)) continue;
+      if (previous.has(next) || graph.nodes[next].flags.classStart) continue;
       previous.set(next, current);
       if (next === targetNodeId) return buildPath(resolvePathStart(targetNodeId, previous), targetNodeId, previous);
       queue.push(next);
@@ -102,7 +102,7 @@ export function findAllocationDistancesFrom(
     const current = queue[index];
     const currentDistance = distances.get(current) ?? 0;
     for (const next of adjacency.get(current) ?? []) {
-      if (distances.has(next)) continue;
+      if (distances.has(next) || graph.nodes[next].flags.classStart) continue;
       distances.set(next, currentDistance + 1);
       queue.push(next);
     }

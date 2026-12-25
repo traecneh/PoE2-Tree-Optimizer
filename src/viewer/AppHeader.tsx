@@ -5,6 +5,7 @@ import type { ClassStartOption } from "../tree/classStartAliases";
 import type { TreeAscendancyChoice } from "../tree/types";
 import type { SavedBuild } from "../tree/savedBuilds";
 import { maxPassiveAllocationPointCount } from "../tree/passivePointBudget";
+import { splitPersonalityStarts, type SplitPersonality } from "../tree/splitPersonality";
 import { BuildControls } from "./BuildControls";
 import { ControlTooltip } from "./ControlTooltip";
 
@@ -26,7 +27,9 @@ type AppHeaderProps = {
   weaponSet2PointCount: number;
   activeAscendancyPointCount: number;
   hasSelectedAscendancy: boolean;
-  warband?: { options: [string, TreeAscendancyChoice][]; value: string; onChange: (id: string) => void };
+  totalPointLimit?: number;
+  jewel?: { sockets: string[]; value?: SplitPersonality; onChange: (value?: SplitPersonality) => void };
+  ascendancyChoice?: { options: [string, TreeAscendancyChoice][]; value: string; onChange: (id: string) => void };
   canResetAllocation: boolean;
   onLoadSavedBuild: (buildId: string) => void;
   onNewUnsavedBuild: () => void;
@@ -43,9 +46,11 @@ type AppHeaderProps = {
 export function AppHeader(props: AppHeaderProps) {
   const { treeDataVersionLabel, classStartOptions, selectedClassStartId, activeAllocationMode,
     allocatedPointCount, mainPassivePointCount, weaponSet1PointCount, weaponSet2PointCount,
-    activeAscendancyPointCount, hasSelectedAscendancy, warband, canResetAllocation,
+    activeAscendancyPointCount, hasSelectedAscendancy, ascendancyChoice, jewel, totalPointLimit = maxPassiveAllocationPointCount, canResetAllocation,
     onChangeSelectedClassStart, onChangeActiveAllocationMode, onResetAllocation,
     savedBuildStatus, savedBuildStatusFeedbackKey } = props;
+  const pathSeeker = Boolean(ascendancyChoice?.options[0]?.[1].startClassId);
+  const choiceLabel = pathSeeker ? "Path Seeker" : "Warband";
   const showWeaponCounts = weaponSet1PointCount > 0 || weaponSet2PointCount > 0 || activeAllocationMode !== "main";
 
   return <header className="optimizer-header">
@@ -58,6 +63,7 @@ export function AppHeader(props: AppHeaderProps) {
           <ul>
             <li>Ctrl + left click a node to add or remove it from Build goals.</li>
             <li>Click nodes on the tree to preview allocation paths, then apply the path from the node inspector.</li>
+            <li>Allocate a main-tree jewel socket to choose Split Personality. Pathfinder can also choose a Path Seeker start.</li>
             <li>Use Passive search to find passives, add one result, or add all matching nodes with the same effect.</li>
             <li>Travel default in the node inspector chooses Strength, Dexterity or Intelligence for travel nodes. Right-click a travel node (or focus it and press Shift+F10) to change Node attribute without altering its allocation. Use default clears that override.</li>
             <li>Attribute targets check Strength, Dexterity and Intelligence in the current route or preview. Base/gear optionally adds flat non-tree attributes before tree modifiers. Warnings do not change routing or prevent Apply.</li>
@@ -76,7 +82,7 @@ export function AppHeader(props: AppHeaderProps) {
     </div>
     <div className="optimizer-controls">
       <BuildControls {...props} />
-      <div className={`header-control-group tree-setup-control${warband ? " has-warband-control" : ""}`} role="group" aria-label="Tree setup">
+      <div className={`header-control-group tree-setup-control${ascendancyChoice ? " has-warband-control" : ""}`} role="group" aria-label="Tree setup">
         <label className="path-start-control">Path start
           <ControlTooltip id="path-start-tooltip" text="Choose the class or ascendancy start used for pathing.">
             <select aria-label="Path start" aria-describedby="path-start-tooltip" value={selectedClassStartId ?? ""}
@@ -85,12 +91,30 @@ export function AppHeader(props: AppHeaderProps) {
             </select>
           </ControlTooltip>
         </label>
-        {warband ? <label className="path-start-control warband-choice-control">Warband
-          <ControlTooltip id="warband-choice-tooltip" text="Choose the skill granted by Lessons in War. Changing Warbands refunds passives from the previous Warband.">
-            <select aria-label="Warband" aria-describedby="warband-choice-tooltip" value={warband.value}
-              onChange={event => warband.onChange(event.currentTarget.value)}>
-              <option value="">Choose Warband</option>
-              {warband.options.map(([id, choice]) => <option key={id} value={id}>{choice.name}</option>)}
+        {ascendancyChoice ? <label className="path-start-control warband-choice-control">{choiceLabel}
+          <ControlTooltip id="warband-choice-tooltip" text={pathSeeker
+            ? "Choose a second start. The route costs 2 ascendancy points and grants 5 passive points (+1 on the way, +4 for the choice). Changing starts refunds disconnected branches."
+            : "Choose the skill granted by Lessons in War. Changing Warbands refunds passives from the previous Warband."}>
+            <select aria-label={choiceLabel} aria-describedby="warband-choice-tooltip" value={ascendancyChoice.value}
+              onChange={event => ascendancyChoice.onChange(event.currentTarget.value)}>
+              <option value="">{pathSeeker ? "Choose start" : "Choose Warband"}</option>
+              {ascendancyChoice.options.map(([id, choice]) => <option key={id} value={id}>{pathSeeker ? choice.name.replace("Path of the ", "") : choice.name}</option>)}
+            </select>
+          </ControlTooltip>
+        </label> : null}
+        {jewel ? <label className="path-start-control split-start-control">Split Personality
+          <ControlTooltip id="split-personality-tooltip" text="Select the start on your jewel. The socket must be reachable without it. The jewel grants no extra points. Removing it refunds disconnected branches.">
+            <select aria-label="Split Personality" aria-describedby="split-personality-tooltip"
+              value={jewel.value ? `${jewel.value.socketId}:${jewel.value.classId}` : ""}
+              onChange={event => {
+                const [socketId, classId] = event.currentTarget.value.split(":");
+                jewel.onChange(socketId ? { socketId, classId: classId as SplitPersonality["classId"] } : undefined);
+              }}>
+              <option value="">None</option>
+              {jewel.sockets.map(socketId => <optgroup key={socketId} label={`Socket #${socketId}`}>
+                {Object.entries(splitPersonalityStarts).map(([key, name]) =>
+                  <option key={key} value={`${socketId}:${key}`}>{name}{jewel.sockets.length > 1 ? ` · #${socketId}` : ""}</option>)}
+              </optgroup>)}
             </select>
           </ControlTooltip>
         </label> : null}
@@ -113,11 +137,11 @@ export function AppHeader(props: AppHeaderProps) {
       <div className="header-control-group allocation-control" role="group" aria-label="Allocation summary">
         <div className="allocation-counts">
           <ControlTooltip id="allocated-count-tooltip" text="PoB-style base passive total: main tree plus the larger weapon set side.">
-            <span className="allocation-count-row" aria-describedby="allocated-count-tooltip">Allocated {allocatedPointCount}/{maxPassiveAllocationPointCount}</span>
+            <span className="allocation-count-row" aria-describedby="allocated-count-tooltip">Allocated {allocatedPointCount}/{totalPointLimit}</span>
           </ControlTooltip>
           {showWeaponCounts || hasSelectedAscendancy ? <span className="allocation-count-row allocation-count-breakdown">
             {mainPassivePointCount !== allocatedPointCount ? <ControlTooltip id="main-passive-count-tooltip" text="Committed main tree passives, excluding the class start.">
-              <span aria-describedby="main-passive-count-tooltip">Main {mainPassivePointCount}/{maxPassiveAllocationPointCount}</span>
+              <span aria-describedby="main-passive-count-tooltip">Main {mainPassivePointCount}/{totalPointLimit}</span>
             </ControlTooltip> : null}
             {showWeaponCounts ? <ControlTooltip id="weapon-set-count-tooltip" text="Weapon-set-specific passive points. Each set can use up to 24 points, within the overall passive budget.">
               <span aria-describedby="weapon-set-count-tooltip">W1 {weaponSet1PointCount}/{defaultWeaponSetPointLimit} · W2 {weaponSet2PointCount}/{defaultWeaponSetPointLimit}</span>

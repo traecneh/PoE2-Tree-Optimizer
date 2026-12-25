@@ -537,6 +537,14 @@ button {
   width: 128px;
 }
 
+.split-start-control select {
+  width: 126px;
+}
+
+.split-start-control select:has(optgroup + optgroup) {
+  width: 150px;
+}
+
 @media (max-width: 1000px) {
   .header-control-group + .header-control-group {
     padding-left: 0;
@@ -573,13 +581,20 @@ button {
   }
 
   .saved-build-select-control select,
-  .path-start-control select {
+  .path-start-control select,
+  .split-start-control select:has(optgroup + optgroup) {
     width: 100%;
     min-width: 0;
   }
 
-  .has-warband-control > .path-start-control:first-child {
+  .has-warband-control > .path-start-control:first-child,
+  .tree-setup-control:has(.split-start-control) > .path-start-control {
     flex-basis: 100%;
+  }
+
+  .tree-setup-control:has(.split-start-control) .path-start-control > .control-tooltip {
+    flex: 0 1 calc(100% - 104px);
+    margin-left: auto;
   }
 
   .allocation-control { margin-left: 0; }

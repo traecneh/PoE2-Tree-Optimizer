@@ -88,6 +88,8 @@ export function NodeInspector({
         canAllocatePath={canAllocatePath}
         onAllocatePath={onAllocatePath}
       />
+      {node.flags.jewelSocket && !node.flags.ascendancy && canAllocatePath
+        ? <p>Allocate this socket to choose Split Personality beside Path start.</p> : null}
       <h3>Stats</h3>
       <ul>{node.stats.map((stat, index) => <li key={`${stat}-${index}`}>{stat}</li>)}</ul>
     </aside>

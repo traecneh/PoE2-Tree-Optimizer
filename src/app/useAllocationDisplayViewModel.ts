@@ -70,7 +70,8 @@ export function useAllocationDisplayViewModel({
     () => buildSummary(visibleGraph, buildSummaryNodeIds, { pointCostByNodeId: activeAscendancyPointCostByNodeId }),
     [activeAscendancyPointCostByNodeId, buildSummaryNodeIds, visibleGraph],
   );
-  const mainPassivePointCount = Math.max(0, allocatedNodePath.length - 1);
+  // Keep unresolved committed IDs in the counter until cleanup, as before.
+  const mainPassivePointCount = allocatedNodePath.filter(id => !visibleGraph.nodes[id]?.flags.classStart).length;
   const weaponSet1PointCount = weaponSetPointCount(weaponSetAllocationNodeIds[1]);
   const weaponSet2PointCount = weaponSetPointCount(weaponSetAllocationNodeIds[2]);
   const allocatedPointCount = weaponSetBasePassivePointCount(mainPassivePointCount, weaponSetAllocationNodeIds);

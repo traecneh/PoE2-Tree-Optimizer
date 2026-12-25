@@ -5,7 +5,8 @@ import { passiveOverridesFor, withPassiveOverrides } from "../tree/passiveOverri
 import type { TreeGraph } from "../tree/types";
 import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
-import { mergeNodeIds } from "./allocationPlan";
+import { mergeNodeIds, importedJewelAllocation, type AllocationPlan } from "./allocationPlan";
+import { pathSeekerBenefits } from "../tree/passivePointBudget";
 import { deriveWeaponAttachments } from "../tree/allocationConstraints";
 import { sanitizeAscendancyAllocationNodeIds } from "./ascendancyAllocation";
 import { buildPobImportReportDetails, pobPathStartStatus } from "./pobImportStatus";
@@ -16,6 +17,7 @@ import {
 
 type UsePobImportWorkflowOptions = {
   graph: TreeGraph;
+  setAllocationPlan?: Dispatch<SetStateAction<AllocationPlan>>;
   classStartOptions: ClassStartOption[];
   selectedClassStartOption: ClassStartOption | undefined;
   buildGoalNodeIds: string[];
@@ -32,6 +34,7 @@ type UsePobImportWorkflowOptions = {
 
 export function usePobImportWorkflow({
   graph,
+  setAllocationPlan,
   classStartOptions,
   selectedClassStartOption,
   buildGoalNodeIds,
@@ -70,9 +73,25 @@ export function usePobImportWorkflow({
         2: result.weaponSet2NodeIds,
       }, importGraph);
 
+      const primary = nextClassStartOption?.nodeId;
+      const { additionalRootId } = pathSeekerBenefits(importGraph, primary, {
+        selectedAscendancyId: nextClassStartOption?.ascendancy?.id,
+        allocatedAscendancyNodeIds: importedAscendancyNodeIds,
+      });
+      const extraStarts = additionalRootId ? [additionalRootId] : [];
       clearOptimizedRouteState();
+      let socketPinned = false;
       if (pathStartResolution.kind === "matched") {
         applyClassStartOption(pathStartResolution.option);
+        if (result.splitPersonality && setAllocationPlan) {
+          const plan = importedJewelAllocation(importGraph, pathStartResolution.option.nodeId,
+            additionalRootId, result.allocatedNodeIds, result.splitPersonality);
+          if (plan) {
+            setAllocationPlan(plan);
+            socketPinned = true;
+            extraStarts.push(importGraph.classStarts[result.splitPersonality.classId]);
+          }
+        }
       }
       if (result.travelAttributes?.nodeOverrides) {
         setTravelAttributes?.((current) => normalizeTravelAttributes({
@@ -82,13 +101,14 @@ export function usePobImportWorkflow({
       }
       setAscendancyAllocationNodeIds(importedAscendancyNodeIds);
       setWeaponSetAllocationNodeIds(importedWeaponSetAllocationNodeIds);
-      setWeaponSetAttachmentNodeIds?.(deriveWeaponAttachments(importGraph, result.allocatedNodeIds, importedWeaponSetAllocationNodeIds, nextClassStartOption?.nodeId));
+      setWeaponSetAttachmentNodeIds?.(deriveWeaponAttachments(importGraph, result.allocatedNodeIds, importedWeaponSetAllocationNodeIds, primary, extraStarts));
       setBuildGoalNodeIds((current) => mergeNodeIds(current, importedGoalNodeIds));
       setPobImportStatus({
         kind: "success",
         importedGoalCount: importedGoalNodeIds.length,
+        ...(result.splitPersonality ? { socketPinned } : {}),
         pobBasePassivePointCount: result.pobBasePassivePointCount,
-        selectedAscendancyNodeCount: importedAscendancyNodeIds.length,
+        selectedAscendancyNodeCount: importedAscendancyNodeIds.filter(id => importGraph.nodes[id]?.flags.ascendancy).length,
         selectedWeaponSet1NodeCount: importedWeaponSetAllocationNodeIds[1].length,
         selectedWeaponSet2NodeCount: importedWeaponSetAllocationNodeIds[2].length,
         alreadySelectedGoalCount: result.goalNodeIds.length - importedGoalNodeIds.length,
@@ -114,6 +134,7 @@ export function usePobImportWorkflow({
     classStartOptions,
     clearOptimizedRouteState,
     graph,
+    setAllocationPlan,
     pobImportCode,
     selectedClassStartOption,
     setAscendancyAllocationNodeIds,

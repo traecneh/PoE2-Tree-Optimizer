@@ -218542,6 +218542,16 @@
     "maxY": 20076.476563
   },
   "ascendancyChoices": {
+    "12795": {
+      "parentNodeId": "16433",
+      "name": "Path of the Sorceress",
+      "startClassId": "WITCH",
+      "passivePointsGranted": 4,
+      "stats": [
+        "Can allocate passives from the Sorceress start",
+        "+4 Passive Skill Points"
+      ]
+    },
     "19007": {
       "parentNodeId": "635",
       "name": "Redblade",
@@ -218564,6 +218574,16 @@
       "stats": [
         "Grants Skill: Conduit of the Stormy Seas",
         "Charge your weapon and hurl it at the target location, creating an electrified Conduit. Striking the Conduit Triggers Living Conduits to emerge and fire lightning bolts at enemies. Projectiles that pass through the Conduit cause it to Trigger deadly Brinerot Arcs. Reusing this Skill recalls your weapon."
+      ]
+    },
+    "57253": {
+      "parentNodeId": "16433",
+      "name": "Path of the Warrior",
+      "startClassId": "MARAUDER",
+      "passivePointsGranted": 4,
+      "stats": [
+        "Can allocate passives from the Warrior start",
+        "+4 Passive Skill Points"
       ]
     }
   }

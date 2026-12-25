@@ -1,4 +1,5 @@
 import { decompressSync, strFromU8 } from "fflate";
+import { splitPersonalityStarts, type SplitPersonality } from "./splitPersonality";
 import { resolveAscendancyChoiceIds } from "./ascendancyChoices";
 import { buildClassStartOptions, resolveClassStartOptionFromPobMetadata } from "./classStartAliases";
 import { passiveOverridesFor, withPassiveOverrides } from "./passiveOverrides";
@@ -8,6 +9,7 @@ import type { NodeId, TreeGraph, TreeNode } from "./types";
 
 export type PobBuildGoalImportResult = {
   activeSpecTitle?: string;
+  splitPersonality?: SplitPersonality;
   className?: string;
   ascendClassName?: string;
   treeVersion?: string;
@@ -40,6 +42,7 @@ export type PobIgnoredNodeDetail = {
 type PobSpecElement = {
   getAttribute: (name: string) => string | null;
   getChildAttributes: (elementNamePattern: RegExp, attributeName: string) => string[];
+  sockets: Map<string, string>[];
   getOverrides: (tag: "AttributeOverride" | "VariantOverride") => Map<string, string>[];
 };
 
@@ -118,6 +121,7 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
   }
 
   return {
+    splitPersonality: readSplitPersonality(xmlText, spec, graph, allocatedNodeIds),
     activeSpecTitle: spec.getAttribute("title") ?? undefined,
     ...metadata,
     travelAttributes: readTravelAttributes(spec, graph, resolveNodeId),
@@ -132,6 +136,34 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
     ignoredNodeDetails,
     missingNodeIds,
   };
+}
+
+// PoB can export all six item variants together. Only the selected mod
+// on an allocated socket of the active tree spec can supply a start.
+function readSplitPersonality(xml: string, spec: PobSpecElement, graph: TreeGraph, allocated: string[]): SplitPersonality | undefined {
+  const sockets = new Map<string, string>();
+  for (const socket of spec.sockets) {
+    const id = socket.get("nodeId"), item = socket.get("itemId");
+    if (id && item && allocated.includes(id) && graph.nodes[id]?.flags.jewelSocket) sockets.set(item, id);
+  }
+  if (!sockets.size) return;
+  const matches: SplitPersonality[] = [];
+  for (const item of xml.matchAll(/<Item\b([^>]*?)(?<!\/)>([\s\S]*?)<\/Item>/g)) {
+    const socketId = sockets.get(parseXmlAttributes(item[1]).get("id") ?? "");
+    if (!socketId) continue;
+    const text = decodeXmlAttribute(item[2]).replaceAll("&#39;", "'").replaceAll("’", "'");
+    if (!/^\s*Split Personality\s*$/mi.test(text)) continue;
+    const selected = text.match(/Selected Variant:\s*(\d+)/i)?.[1];
+    for (const line of text.split(/\r?\n/)) {
+      const variants = line.match(/\{variant:([\d,]+)\}/i)?.[1];
+      if (variants && (!selected || !variants.split(",").includes(selected))) continue;
+      const from = line.match(/Can Allocate Passive Skills from the (\w+)'s starting point/i)?.[1];
+      const classId = (Object.keys(splitPersonalityStarts) as SplitPersonality["classId"][])
+        .find(id => splitPersonalityStarts[id].toLowerCase() === from?.toLowerCase());
+      if (classId) matches.push({ classId, socketId });
+    }
+  }
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 function readTravelAttributes(spec: PobSpecElement, graph: TreeGraph, resolveNodeId: (id: NodeId) => NodeId): TravelAttributeSettings | undefined {
@@ -272,6 +304,7 @@ function findActiveTreeSpecWithoutDomParser(xmlText: string): PobSpecElement {
   const activeSpecIndex = Math.max(0, (Number(treeAttributes.get("activeSpec")) || 1) - 1);
   const spec = specs[activeSpecIndex] ?? specs[0];
   return {
+    sockets: Array.from(spec.innerXml.matchAll(/<Socket\b([^>]*)>/g), match => parseXmlAttributes(match[1])),
     getAttribute: (name: string) => spec.attributes.get(name) ?? null,
     getChildAttributes: (elementNamePattern: RegExp, attributeName: string) => (
       Array.from(spec.innerXml.matchAll(/<([A-Za-z_:][\w:.-]*)\b([^>]*)>/g))
@@ -287,6 +320,8 @@ function findActiveTreeSpecWithoutDomParser(xmlText: string): PobSpecElement {
 
 function pobSpecElementFromDomElement(element: Element): PobSpecElement {
   return {
+    sockets: Array.from(element.querySelectorAll("Sockets > Socket"), socket =>
+      new Map(Array.from(socket.attributes, attr => [attr.name, attr.value]))),
     getAttribute: (name: string) => element.getAttribute(name),
     getChildAttributes: (elementNamePattern: RegExp, attributeName: string) => (
       Array.from(element.children)

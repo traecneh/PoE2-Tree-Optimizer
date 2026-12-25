@@ -5,6 +5,7 @@ import type { AttributeBaseline } from "./attributeTargets";
 import { runValidatedBuildGoalsOptimization, type BuildGoalsValidationIssue } from "./buildGoalsValidation";
 import { availableMainPointLimit, hasMainPointCap, type FixedWeaponSets } from "./allocationConstraints";
 import { countMainPassivePoints } from "./passivePointBudget";
+import type { SplitPersonality } from "./splitPersonality";
 
 export type BuildGoalsOptimizeMode = "shortest" | "weighted";
 
@@ -25,6 +26,7 @@ export type BuildGoalsOptimizeRequest = {
   totalPointLimit?: number;
   weaponSets?: FixedWeaponSets;
   rootNodeId?: NodeId;
+  splitPersonality?: SplitPersonality;
   allocationPool?: "main" | "weapon1" | "weapon2" | "ascendancy";
   excludedNodeIds?: NodeId[];
   treeFingerprint?: string;
@@ -82,6 +84,7 @@ type IndexedGraph = {
   adjacency: number[][];
   nodeCosts: number[];
   baseNodeSet: Set<NodeId>;
+  startLinks: Set<string>;
 };
 
 type SolutionSets = {
@@ -497,8 +500,8 @@ function reconnectTravelChain(
     edgeKeys: new Set([...solution.edgeKeys].filter((key) => edgeKeyNodeIds(key).every((id) => !removedSet.has(graph.nodeIndexById.get(id)!)))),
   };
   const adjacency = solutionAdjacency(remaining, graph);
-  const root = graph.nodeIndexById.get([...graph.baseNodeSet][0])!;
-  const connected = new Set([root]), queue = [root];
+  const queue = [...graph.baseNodeSet].map(id => graph.nodeIndexById.get(id)!);
+  const connected = new Set(queue);
   for (let i = 0; i < queue.length; i += 1) for (const next of adjacency.get(queue[i]) ?? []) {
     if (!connected.has(next)) { connected.add(next); queue.push(next); }
   }
@@ -676,7 +679,7 @@ export function routeCandidateFromSolution(
   indexedGraph: IndexedGraph,
 ): BuildGoalsRouteCandidate {
   const baseEdgeKeySet = new Set(baseEdgeKeys);
-  const addedEdgeKeys = Array.from(solution.edgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey));
+  const addedEdgeKeys = Array.from(solution.edgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey) && !indexedGraph.startLinks.has(edgeKey));
   const totalEdgeKeys = mergeOrdered(baseEdgeKeys, addedEdgeKeys);
   const orderedNodeIds = orderConnectedSolutionNodeIds(
     baseNodeIds,
@@ -882,7 +885,7 @@ function solveExactShortestTree(
 
   const solution = collectSolution(fullMask, bestBaseNodeIndex, parents, nodeIds);
   const baseEdgeKeySet = new Set(baseEdgeKeys);
-  const addedEdgeKeys = Array.from(solution.edgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey));
+  const addedEdgeKeys = Array.from(solution.edgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey) && !indexedGraph.startLinks.has(edgeKey));
   const totalEdgeKeys = mergeOrdered(baseEdgeKeys, addedEdgeKeys);
   const orderedNodeIds = orderConnectedSolutionNodeIds(
     baseNodeIds,
@@ -963,7 +966,7 @@ function solveBoundedShortestRoute(
   }
 
   const baseEdgeKeySet = new Set(baseEdgeKeys);
-  const addedEdgeKeys = Array.from(solutionEdgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey));
+  const addedEdgeKeys = Array.from(solutionEdgeKeys).filter((edgeKey) => !baseEdgeKeySet.has(edgeKey) && !indexedGraph.startLinks.has(edgeKey));
   const totalEdgeKeys = mergeOrdered(baseEdgeKeys, addedEdgeKeys);
   const orderedNodeIds = orderConnectedSolutionNodeIds(
     baseNodeIds,
@@ -1197,6 +1200,17 @@ function buildIndexedGraph(
       .filter((neighborNodeIndex): neighborNodeIndex is number => neighborNodeIndex !== undefined)
       .sort((left, right) => compareNodeIds(nodeIds[left], nodeIds[right]))
   ));
+  // The exact solver needs a connected tree. Join the validated free starts
+  // only inside the search index and never emit those links as passive edges.
+  const startLinks = new Set<string>();
+  const [primary, ...additional] = baseNodeIds.filter(id => graph.nodes[id].flags.classStart);
+  for (const start of additional) {
+    const a = nodeIndexById.get(primary)!;
+    const b = nodeIndexById.get(start)!;
+    adjacency[a].push(b);
+    adjacency[b].push(a);
+    startLinks.add(treeEdgeKey(primary, start));
+  }
   const nodeCosts = nodeIds.map((nodeId) => (baseNodeSet.has(nodeId) ? 0 : 1));
 
   return {
@@ -1205,6 +1219,7 @@ function buildIndexedGraph(
     adjacency,
     nodeCosts,
     baseNodeSet,
+    startLinks,
   };
 }
 

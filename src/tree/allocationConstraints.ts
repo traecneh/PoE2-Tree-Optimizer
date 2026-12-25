@@ -1,5 +1,6 @@
 import { isAllocatableTreeEdge } from "./pathAllocation";
-import { maxPassiveAllocationPointCount, normalizeMainPointLimit } from "./passivePointBudget";
+import { passivePointLimit, normalizeMainPointLimit } from "./passivePointBudget";
+import type { BuildGoalsOptimizeRequest } from "./buildGoalsOptimizer";
 import type { TreeGraph } from "./types";
 
 export type FixedWeaponSets = {
@@ -10,10 +11,11 @@ type BudgetRequest = { mode: string; totalPointLimit?: number; weaponSets?: Fixe
 export function hasMainPointCap(request: BudgetRequest): boolean {
   return request.mode === "weighted" || request.totalPointLimit !== undefined || request.weaponSets !== undefined;
 }
-export function availableMainPointLimit(request: BudgetRequest): number {
+export function availableMainPointLimit(request: BudgetRequest & Partial<BuildGoalsOptimizeRequest>): number {
+  const maximum = passivePointLimit(request);
   const sets = request.weaponSets?.allocations;
   const reserved = sets ? Math.max(new Set(sets[1]).size, new Set(sets[2]).size) : 0;
-  return Math.min(normalizeMainPointLimit(request.totalPointLimit), Math.max(0, maxPassiveAllocationPointCount - reserved));
+  return Math.min(normalizeMainPointLimit(request.totalPointLimit, maximum), Math.max(0, maximum - reserved));
 }
 
 export function fixedWeaponComponents(graph: TreeGraph, weapons: FixedWeaponSets, baseNodeIds: string[]) {
@@ -47,11 +49,11 @@ export function filterWeaponAttachments(graph: TreeGraph, attachments: readonly 
 }
 
 // Only the root-connected shared reference may supply imported attachment nodes.
-export function deriveWeaponAttachments(graph: TreeGraph, sharedNodeIds: readonly string[], allocations: FixedWeaponSets["allocations"], rootNodeId: string | undefined): string[] {
+export function deriveWeaponAttachments(graph: TreeGraph, sharedNodeIds: readonly string[], allocations: FixedWeaponSets["allocations"], rootNodeId: string | undefined, additionalStarts: string[] = []): string[] {
   if (!rootNodeId) return [];
   const reserved = new Set([...allocations[1], ...allocations[2]]);
   const shared = new Set(sharedNodeIds.filter((id) => graph.nodes[id] && !reserved.has(id) && !graph.nodes[id].flags.ascendancy && !graph.nodes[id].flags.mastery));
-  const reached = new Set(shared.has(rootNodeId) ? [rootNodeId] : []), queue = [...reached];
+  const reached = new Set([rootNodeId, ...additionalStarts].filter(id => shared.has(id))), queue = [...reached];
   const edges = graph.edges.filter((edge) => shared.has(edge.from) && shared.has(edge.to) && isAllocatableTreeEdge(graph, edge));
   for (let i = 0; i < queue.length; i += 1) for (const edge of edges) {
     const next = edge.from === queue[i] ? edge.to : edge.to === queue[i] ? edge.from : undefined;

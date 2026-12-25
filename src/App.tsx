@@ -22,7 +22,9 @@ import {
   type WeaponSetAllocationNodeIds,
 } from "./app/weaponSetAllocation";
 import { filterVisibleTreeGraph } from "./tree/treeVisibility";
-import { maxPassiveAllocationPointCount } from "./tree/passivePointBudget";
+import { reachableAllocation } from "./tree/splitPersonality";
+import { discardAllocationPlanPreview, reconcileAllocationStarts } from "./app/allocationPlan";
+import { maxPassiveAllocationPointCount, pathSeekerBenefits } from "./tree/passivePointBudget";
 import { applyTravelAttributes, isTravelAttributeNode, normalizeTravelAttributes, type TravelAttributeSettings } from "./tree/travelAttributes";
 import { attributeBaselineKey, evaluateAttributeTargets, normalizeAttributeBaseline, type AttributeBaseline, type AttributeTargets } from "./tree/attributeTargets";
 import { BuildSummaryPanel } from "./viewer/BuildSummaryPanel";
@@ -43,7 +45,6 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     () => emptyWeaponSetAllocations(),
   );
   const [weaponSetAttachmentNodeIds, setWeaponSetAttachmentNodeIds] = useState<string[]>([]);
-  const optimizerMainPointLimit = maxPassiveAllocationPointCount - Math.max(weaponSetAllocationNodeIds[1].length, weaponSetAllocationNodeIds[2].length);
   const [nodeVisualScale, setNodeVisualScale] = useState<number>(defaultNodeVisualScale);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocusedNodeId, setSearchFocusedNodeId] = useState<string | undefined>();
@@ -99,11 +100,30 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
     importSavedBuildsJson,
     clearSavedBuildStatus,
   } = useSavedBuildState({ getCurrentState: currentSavedBuildState });
-  const warbandChoices = useMemo(() => Object.entries(graph.ascendancyChoices ?? {})
+  const { pointBonus, additionalRootId } = pathSeekerBenefits(graph, pathStartNodeId, {
+    selectedAscendancyId: selectedAscendancy?.id,
+    allocatedAscendancyNodeIds: activeAscendancyAllocationNodeIds,
+  });
+  const passiveLimit = maxPassiveAllocationPointCount + pointBonus;
+  const optimizerMainPointLimit = passiveLimit - Math.max(weaponSetAllocationNodeIds[1].length, weaponSetAllocationNodeIds[2].length);
+  useEffect(() => {
+    setAllocationPlan(plan => reconcileAllocationStarts(plan, graph, pathStartNodeId, additionalRootId));
+  }, [graph, pathStartNodeId, additionalRootId, allocationPlan.committedNodePath, allocationPlan.splitPersonality, setAllocationPlan]);
+
+  const jewelSockets = useMemo(() => {
+    if (!pathStartNodeId) return [];
+    const sockets = allocationPlan.committedNodePath.filter(id => graph.nodes[id]?.flags.jewelSocket && !graph.nodes[id].flags.ascendancy);
+    if (!sockets.length) return [];
+    const starts = new Set(additionalRootId ? [pathStartNodeId, additionalRootId] : [pathStartNodeId]);
+    const reachable = reachableAllocation(graph, starts, new Set(allocationPlan.committedNodePath), allocationPlan.committedEdgeKeys);
+    return sockets.filter(id => reachable.has(id));
+  }, [graph, pathStartNodeId, additionalRootId, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys]);
+
+  const variantChoices = useMemo(() => Object.entries(graph.ascendancyChoices ?? {})
     .filter(([, choice]) => graph.nodes[choice.parentNodeId]?.ascendancy?.id === selectedAscendancy?.id),
   [graph, selectedAscendancy?.id]);
-  const warbandParentId = warbandChoices[0]?.[1].parentNodeId;
-  const warbandChoiceId = warbandChoices.find(([id]) => activeAscendancyAllocationNodeIds.includes(id))?.[0] ?? "";
+  const variantParentId = variantChoices[0]?.[1].parentNodeId;
+  const variantChoiceId = variantChoices.find(([id]) => activeAscendancyAllocationNodeIds.includes(id))?.[0] ?? "";
   const sourceVisibleGraph = useMemo(
     () => filterVisibleTreeGraph(graph, {
       selectedAscendancyId: selectedAscendancy?.id,
@@ -401,13 +421,21 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
         weaponSet2PointCount={weaponSet2PointCount}
         activeAscendancyPointCount={activeAscendancyPointCount}
         hasSelectedAscendancy={Boolean(selectedAscendancy)}
-        warband={warbandParentId ? {
-          options: warbandChoices,
-          value: warbandChoiceId,
+        totalPointLimit={passiveLimit}
+        jewel={jewelSockets.length ? {
+          sockets: jewelSockets, value: allocationPlan.splitPersonality,
+          onChange: splitPersonality => {
+            clearOptimizedRouteState();
+            setAllocationPlan(current => ({ ...discardAllocationPlanPreview(current), splitPersonality }));
+          },
+        } : undefined}
+        ascendancyChoice={variantParentId ? {
+          options: variantChoices,
+          value: variantChoiceId,
           onChange: choiceId => {
             clearOptimizedRouteState();
             setAscendancyAllocationNodeIds(current => chooseAscendancyVariant(
-              graph, selectedAscendancy, current, warbandParentId, choiceId,
+              graph, selectedAscendancy, current, variantParentId, choiceId,
             ));
           },
         } : undefined}
@@ -476,6 +504,7 @@ export default function App({ requestedPassive }: { requestedPassive?: { id: str
           travelInspectionRequest={inspectionOnly ? travelInspectionRequest : undefined}
           onTravelAttributesChange={hasTravelAttributes ? updateTravelAttributes : undefined}
           mainPointLimit={optimizerMainPointLimit}
+          totalPointLimit={passiveLimit}
           optimizerSettings={optimizerSettings}
           onOptimizerSettingsChange={updateOptimizerSettings}
           searchQuery={searchQuery}

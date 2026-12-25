@@ -97,6 +97,8 @@ function sameAllocationPlan(left: AllocationPlan, right: AllocationPlan): boolea
   const arrayKeys = ["committedNodePath", "committedEdgeKeys", "previewNodePath", "previewEdgeKeys",
     "previewRouteNodePath", "previewHighlightNodeIds", "previewHighlightEdgeKeys"] as const;
   return left.noAllocationPathNodeId === right.noAllocationPathNodeId
+    && left.splitPersonality?.socketId === right.splitPersonality?.socketId
+    && left.splitPersonality?.classId === right.splitPersonality?.classId
     && arrayKeys.every(key => {
       const leftValues = left[key] ?? [];
       const rightValues = right[key] ?? [];

@@ -11,7 +11,7 @@ import {
   nodePathEndpoint,
   pendingAllocationEdgeKeys,
   pendingAllocationNodeIds,
-  pruneCommittedNodePathOnClick,
+  pruneAllocationBranch,
   pruneNodePathOnClick,
   type AllocationPlan,
 } from "./allocationPlan";
@@ -151,6 +151,7 @@ export function useTreeInteractionState({
     if (!allocationPath || allocationPath.pointCost === 0) return;
     clearOptimizedRouteState();
     setAllocationPlan((current) => ({
+      splitPersonality: current.splitPersonality,
       committedNodePath: current.previewNodePath,
       committedEdgeKeys: current.previewEdgeKeys,
       previewNodePath: [],
@@ -165,6 +166,7 @@ export function useTreeInteractionState({
     const node = visibleGraph.nodes[nodeId];
     if (!node) return;
     const activeWeaponSetId = allocationModeWeaponSetId(activeAllocationMode);
+    if (!activeWeaponSetId && node.flags.classStart && nodeId !== pathStartNodeId) return;
     if (!activeWeaponSetId && node.flags.ascendancy) {
       setSelectedNodeId(ascendancyAllocationNodeIds.includes(nodeId) ? undefined : nodeId);
       setHoverPreviewTargetNodeId(undefined);
@@ -221,10 +223,11 @@ export function useTreeInteractionState({
 
     const committedNodeIndex = allocationPlan.committedNodePath.lastIndexOf(nodeId);
     if (committedNodeIndex !== -1) {
-      const committedNodePath = pruneCommittedNodePathOnClick(allocationPlan.committedNodePath, nodeId);
+      const committedNodePath = pruneAllocationBranch(visibleGraph, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys, nodeId);
       setSelectedNodeId(committedNodePath.includes(nodeId) ? nodeId : undefined);
       setTreeInteractionNotice(undefined);
       setAllocationPlan({
+        splitPersonality: allocationPlan.splitPersonality,
         committedNodePath,
         committedEdgeKeys: filterEdgeKeysToNodeIds(allocationPlan.committedEdgeKeys, committedNodePath),
         previewNodePath: [],
@@ -236,7 +239,7 @@ export function useTreeInteractionState({
 
     const previewNodeIndex = allocationPlan.previewNodePath.lastIndexOf(nodeId);
     if (previewNodeIndex !== -1) {
-      const previewNodePath = pruneNodePathOnClick(allocationPlan.previewNodePath, nodeId);
+      const previewNodePath = pruneAllocationBranch(visibleGraph, allocationPlan.previewNodePath, allocationPlan.previewEdgeKeys, nodeId);
       const previewRouteNodePath = pruneNodePathOnClick(allocationPlan.previewRouteNodePath, nodeId);
       setSelectedNodeId(previewNodePath.includes(nodeId) ? nodeId : undefined);
       setTreeInteractionNotice(undefined);

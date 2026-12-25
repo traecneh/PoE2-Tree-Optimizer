@@ -190,6 +190,7 @@ export function useBuildWorkflowActions({
 
   const { importPobBuildGoals } = usePobImportWorkflow({
     graph: pobImportGraph,
+    setAllocationPlan,
     classStartOptions,
     selectedClassStartOption,
     buildGoalNodeIds,

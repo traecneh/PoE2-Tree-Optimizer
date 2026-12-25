@@ -2,12 +2,14 @@ import { normalizeOptimizedRouteChoice, type OptimizedRouteChoice } from "./opti
 import { normalizePassiveOptimizationSettings, type PassiveOptimizationSettings } from "./passivePreferences";
 import { normalizeTravelAttributes, type TravelAttributeSettings } from "./travelAttributes";
 import { normalizeAttributeBaseline, normalizeAttributeTargets, type AttributeBaseline, type AttributeTargets } from "./attributeTargets";
+import { isSplitPersonality, type SplitPersonality } from "./splitPersonality";
 import { normalizeAllocatedTreeScore, type AllocatedTreeScore } from "./allocatedTreeScore";
 
 export const savedBuildsStorageKey = "poe2-skill-tree-optimizer.saved-builds.v1";
 const defaultNodeVisualScale = 3;
 
 export type SavedBuildAllocationPlan = {
+  splitPersonality?: SplitPersonality;
   committedNodePath: string[];
   committedEdgeKeys: string[];
   previewNodePath: string[];
@@ -159,6 +161,7 @@ function normalizeAllocationPlan(state: unknown): SavedBuildAllocationPlan | und
   }
 
   return {
+    splitPersonality: isSplitPersonality(allocationPlan.splitPersonality) ? allocationPlan.splitPersonality : undefined,
     committedNodePath: allocationPlan.committedNodePath,
     committedEdgeKeys: allocationPlan.committedEdgeKeys,
     previewNodePath: allocationPlan.previewNodePath,

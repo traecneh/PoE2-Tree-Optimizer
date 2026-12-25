@@ -12,7 +12,7 @@ import {
 } from "../tree/buildGoalsOptimizerClient";
 import { buildSummary } from "../tree/buildSummary";
 import { defaultPassiveOptimizationSettings, normalizePassiveOptimizationSettings, type PassiveOptimizationSettings } from "../tree/passivePreferences";
-import { maxPassiveAllocationPointCount } from "../tree/passivePointBudget";
+import { countMainPassivePoints, maxPassiveAllocationPointCount } from "../tree/passivePointBudget";
 import { deriveWeaponAttachments, filterWeaponAttachments, type FixedWeaponSets } from "../tree/allocationConstraints";
 import { buildGoalsValidationFailure, createBuildGoalsValidation, optimizerTreeFingerprint, type BuildGoalsValidation } from "../tree/buildGoalsValidation";
 import { currentOptimizedRouteChoice, currentPassiveScoringVersion, type OptimizedRouteChoice, type RouteScoreVersion } from "../tree/optimizedRouteChoice";
@@ -72,17 +72,18 @@ export function useBuildGoalsState({
     treeVersion: visibleGraph.gameVersion, treeFingerprint, scoringVersion: currentPassiveScoringVersion,
   }), [visibleGraph.gameVersion, treeFingerprint]);
   const allocationScoreInputs = useMemo<AllocatedTreeScoreInputs>(() => ({
+    splitPersonality: allocationPlan.splitPersonality,
     graph: visibleGraph, nodeIds: allocationPlan.committedNodePath, edgeKeys: allocationPlan.committedEdgeKeys,
     rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds,
     reservedNodeIds: [...weaponSetAllocationNodeIds[1], ...weaponSetAllocationNodeIds[2]],
     settings: optimizerSettings, attributeBaseline, scoreVersion: currentScoreVersion,
-  }), [visibleGraph, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys, rootNodeId, selectedAscendancyId,
+  }), [visibleGraph, allocationPlan.splitPersonality, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys, rootNodeId, selectedAscendancyId,
     allocatedAscendancyNodeIds, weaponSetAllocationNodeIds, optimizerSettings, attributeBaseline, currentScoreVersion]);
   const displayedAllocationScore = useMemo(() => currentAllocatedTreeScore(allocationScore, allocationScoreInputs), [allocationScore, allocationScoreInputs]);
-  const validationKey = JSON.stringify([treeFingerprint, rootNodeId, selectedAscendancyId, [...(allocatedAscendancyNodeIds ?? [])].sort(), mainPointLimit,
+  const validationKey = JSON.stringify([treeFingerprint, allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, [...(allocatedAscendancyNodeIds ?? [])].sort(), mainPointLimit,
     weaponSetAllocationNodeIds[1], weaponSetAllocationNodeIds[2], weaponSetAttachmentNodeIds, scoringBaselineKey]);
-  const currentValidationState = useRef({ visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline });
-  currentValidationState.current = { visibleGraph, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline };
+  const currentValidationState = useRef({ visibleGraph, splitPersonality: allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline });
+  currentValidationState.current = { visibleGraph, splitPersonality: allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline };
   const validationCache = useRef<{ request: BuildGoalsOptimizeRequest; key: string; validation: BuildGoalsValidation } | undefined>(undefined);
 
   const buildGoalNodeIdSet = useMemo(
@@ -102,7 +103,7 @@ export function useBuildGoalsState({
   const canApplyOptimizedRoute = Boolean(optimizedPreview && optimizedPreview.pointCost > 0);
   const canDiscardPreview = allocationPlanHasPreview(allocationPlan) || Boolean(optimizedPreview) || buildGoalStatus.kind === "running";
   const canRefreshAllocationScore = optimizerSettings.mode === "weighted" && optimizerSettings.preferences.length > 0
-    && allocationPlan.committedNodePath.length > 1 && !allocationPlanHasPreview(allocationPlan)
+    && countMainPassivePoints(visibleGraph, allocationPlan.committedNodePath) > 0 && !allocationPlanHasPreview(allocationPlan)
     && !optimizedPreview && buildGoalStatus.kind !== "running";
 
   const refreshAllocationScore = useCallback(() => {
@@ -207,6 +208,7 @@ export function useBuildGoalsState({
     const cached = validationCache.current;
     const validation = cached?.request === request && cached.key === current.validationKey ? cached.validation : createBuildGoalsValidation({
       ...request, graph: current.visibleGraph, rootNodeId: current.rootNodeId ?? request.rootNodeId,
+      splitPersonality: current.splitPersonality,
       attributeBaseline: current.scoringAttributeBaseline,
       visibility: { selectedAscendancyId: current.selectedAscendancyId, allocatedAscendancyNodeIds: current.allocatedAscendancyNodeIds },
       totalPointLimit: current.mainPointLimit,
@@ -326,6 +328,7 @@ export function useBuildGoalsState({
       goalNodeIds: buildGoalNodeIds,
       mode: optimizerSettings.mode,
       allocationPool: "main",
+      splitPersonality: baseAllocation.splitPersonality,
       rootNodeId: rootNodeId ?? baseNodeIds[0],
       treeFingerprint,
       visibility: { selectedAscendancyId, allocatedAscendancyNodeIds },
@@ -410,6 +413,7 @@ export function useBuildGoalsState({
     optimizerRun.current?.cancel();
     optimizerRun.current = undefined;
     setAllocationPlan({
+      splitPersonality: allocationPlan.splitPersonality,
       committedNodePath: route.orderedNodeIds,
       committedEdgeKeys: route.totalEdgeKeys,
       previewNodePath: [],
@@ -423,7 +427,7 @@ export function useBuildGoalsState({
     allocationBeforeOptimization.current = undefined;
     optimizationRequest.current = undefined;
     setBuildGoalStatus({ kind: "already-reached" });
-  }, [optimizedPreview, optimizedRouteIndex, setAllocationPlan, validateCurrentResult, rejectOptimizedResult, currentScoreVersion]);
+  }, [allocationPlan.splitPersonality, optimizedPreview, optimizedRouteIndex, setAllocationPlan, validateCurrentResult, rejectOptimizedResult, currentScoreVersion]);
 
   useEffect(() => () => {
     optimizerRun.current?.cancel();
@@ -469,7 +473,7 @@ export function useBuildGoalsState({
 function fixedWeapons(graph: TreeGraph, allocations: FixedWeaponSets["allocations"], recorded: string[], base: string[], root: string | undefined): FixedWeaponSets | undefined {
   if (!allocations[1].length && !allocations[2].length) return undefined;
   return { allocations: { 1: [...allocations[1]], 2: [...allocations[2]] }, attachmentNodeIds: [...new Set([
-    ...filterWeaponAttachments(graph, recorded, allocations), ...deriveWeaponAttachments(graph, base, allocations, root ?? base[0]),
+    ...filterWeaponAttachments(graph, recorded, allocations), ...deriveWeaponAttachments(graph, base, allocations, root ?? base[0], base.filter(id => graph.nodes[id]?.flags.classStart)),
   ])] };
 }
 

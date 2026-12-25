@@ -1,8 +1,10 @@
 import type { AllocationPath } from "../tree/pathAllocation";
-import { treeEdgeKey } from "../tree/pathAllocation";
+import { findShortestAllocationPathFromAllocated, treeEdgeKey } from "../tree/pathAllocation";
 import type { TreeGraph } from "../tree/types";
+import { reachableAllocation, splitPersonalityRoot, type SplitPersonality } from "../tree/splitPersonality";
 
 export type AllocationPlan = {
+  splitPersonality?: SplitPersonality;
   committedNodePath: string[];
   committedEdgeKeys: string[];
   previewNodePath: string[];
@@ -24,6 +26,47 @@ export function discardAllocationPlanPreview(plan: AllocationPlan): AllocationPl
     previewHighlightNodeIds: undefined, previewHighlightEdgeKeys: undefined, noAllocationPathNodeId: undefined };
 }
 
+export function reconcileAllocationStarts(
+  plan: AllocationPlan, graph: TreeGraph, primary?: string, pathSeekerStart?: string,
+): AllocationPlan {
+  if (!primary || !graph.nodes[primary]?.flags.classStart || plan.committedNodePath[0] !== primary) return plan;
+  const starts = new Set(pathSeekerStart ? [primary, pathSeekerStart] : [primary]);
+  const nodes = new Set(plan.committedNodePath);
+  const jewelStart = splitPersonalityRoot(graph, plan.splitPersonality, starts, nodes, plan.committedEdgeKeys);
+  if (jewelStart) starts.add(jewelStart);
+  const previous = plan.committedNodePath.filter(id => graph.nodes[id]?.flags.classStart);
+  if ((!plan.splitPersonality || jewelStart) && previous.length === starts.size && previous.every(id => starts.has(id))) return plan;
+
+  // Keep committed branches attached to any remaining start. A pending preview
+  // belongs to the old set of starts and must never become a committed branch.
+  const reached = reachableAllocation(graph, starts, nodes, plan.committedEdgeKeys);
+  const committedNodePath = mergeNodeIds([...starts], plan.committedNodePath.filter(id => reached.has(id)));
+  return {
+    ...discardAllocationPlanPreview(plan),
+    splitPersonality: jewelStart ? plan.splitPersonality : undefined,
+    committedNodePath,
+    committedEdgeKeys: filterEdgeKeysToNodeIds(plan.committedEdgeKeys, committedNodePath),
+  };
+}
+
+// Import only the connector needed to power the jewel. Other PoB passives
+// remain goals, so the optimizer can still rearrange both sides of the tree.
+export function importedJewelAllocation(
+  graph: TreeGraph, primary: string, pathSeekerStart: string | undefined, allocated: string[], splitPersonality: SplitPersonality,
+): AllocationPlan | undefined {
+  const starts = new Set(pathSeekerStart ? [primary, pathSeekerStart] : [primary]);
+  const allowed = new Set([...starts, ...allocated.filter(id => !graph.nodes[id]?.flags.ascendancy)]);
+  const edges = graph.edges.filter(edge => allowed.has(edge.from) && allowed.has(edge.to));
+  const path = findShortestAllocationPathFromAllocated({ ...graph, edges }, starts, splitPersonality.socketId);
+  if (!path) return;
+  const plan = reconcileAllocationStarts({
+    ...emptyAllocationPlanForStart(primary), splitPersonality,
+    committedNodePath: mergeNodeIds([...starts], path.nodeIds),
+    committedEdgeKeys: [...edgeKeysFromNodePath(path.nodeIds)],
+  }, graph, primary, pathSeekerStart);
+  return plan.splitPersonality ? plan : undefined;
+}
+
 export function emptyAllocationPlanForStart(pathStartNodeId: string | undefined): AllocationPlan {
   return {
     committedNodePath: pathStartNodeId ? [pathStartNodeId] : [],
@@ -36,6 +79,7 @@ export function emptyAllocationPlanForStart(pathStartNodeId: string | undefined)
 
 export function cloneAllocationPlan(allocationPlan: AllocationPlan): AllocationPlan {
   return {
+    splitPersonality: allocationPlan.splitPersonality && { ...allocationPlan.splitPersonality },
     committedNodePath: [...allocationPlan.committedNodePath],
     committedEdgeKeys: [...allocationPlan.committedEdgeKeys],
     previewNodePath: [...allocationPlan.previewNodePath],
@@ -65,6 +109,7 @@ export function sanitizeSavedAllocationPlan(
     : fallbackPathStartNodeId ? [fallbackPathStartNodeId] : [];
 
   return {
+    splitPersonality: allocationPlan.splitPersonality,
     committedNodePath: committedNodePath.length > 0
       ? committedNodePath
       : fallbackPathStartNodeId ? [fallbackPathStartNodeId] : [],
@@ -100,8 +145,14 @@ export function allocationPlanNodeIds(allocationPlan: AllocationPlan): string[] 
   );
 }
 
-export function pruneCommittedNodePathOnClick(nodePath: string[], nodeId: string): string[] {
-  return pruneNodePathOnClick(nodePath, nodeId);
+export function pruneAllocationBranch(graph: TreeGraph, nodePath: string[], edgeKeys: string[], nodeId: string): string[] {
+  if (!nodePath.slice(1).some(id => graph.nodes[id]?.flags.classStart)) return pruneNodePathOnClick(nodePath, nodeId);
+  // Optimized paths can interleave nodes from different starts. Truncate only
+  // the connected branch that was clicked and retain the independent paths.
+  const branch = reachableAllocation(graph, new Set([nodeId]), new Set(nodePath), edgeKeys);
+  const index = nodePath.indexOf(nodeId);
+  const keepClicked = graph.nodes[nodeId]?.flags.classStart || nodePath.slice(index + 1).some(id => branch.has(id));
+  return nodePath.filter((id, i) => !branch.has(id) || i < index || (i === index && keepClicked));
 }
 
 export function pruneNodePathOnClick(nodePath: string[], nodeId: string): string[] {

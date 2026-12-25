@@ -285,6 +285,23 @@ export function normalizePoe2PassiveTreeData(input: {
   const passiveRows = indexRows(input.passiveSkills);
   const characters = indexRows(input.characters ?? []);
   const ascendancyChoices: Record<string, TreeAscendancyChoice> = {};
+  const pathSeeker = input.passiveSkills.find(row => row.Id === "AscendancyRanger3Notable8_Choice_");
+  if (pathSeeker?.VariantType != null && pathSeeker.PassiveSkillGraphId != null) {
+    const parentNodeId = String(pathSeeker.PassiveSkillGraphId);
+    for (const variant of input.passiveSkillVariants ?? []) {
+      if (variant.Type !== pathSeeker.VariantType) continue;
+      const row = passiveRows.get(String(variant.Variant));
+      if (!filteredGraph.nodes[parentNodeId] || !row?.Name || row.PassiveSkillGraphId == null
+        || row.Ascendancy !== pathSeeker.Ascendancy || !row.SkillPointsGranted) continue;
+      // display_can_take_character_start_point uses the original class indices.
+      const startClassId = row.Stat1Value === 1 ? "MARAUDER" : row.Stat1Value === 3 ? "WITCH" : undefined;
+      if (!startClassId) continue;
+      ascendancyChoices[String(row.PassiveSkillGraphId)] = {
+        parentNodeId, name: row.Name, startClassId, passivePointsGranted: row.SkillPointsGranted,
+        stats: [`Can allocate passives from the ${startClassId === "WITCH" ? "Sorceress" : "Warrior"} start`, `+${row.SkillPointsGranted} Passive Skill Points`],
+      };
+    }
+  }
   const warbandParent = input.passiveSkills.find(row => row.Id === "AscendancyDuelist1StyleSelection2");
   if (warbandParent?.VariantType != null && warbandParent.PassiveSkillGraphId != null) {
     const parentNodeId = String(warbandParent.PassiveSkillGraphId);

@@ -28,6 +28,7 @@ type SidePanelProps = {
   travelInspectionRequest?: number;
   onTravelAttributesChange?: (settings: TravelAttributeSettings | undefined) => void;
   mainPointLimit?: number;
+  totalPointLimit?: number;
   optimizerSettings?: PassiveOptimizationSettings;
   onOptimizerSettingsChange?: (settings: PassiveOptimizationSettings) => void;
   searchQuery: string;
@@ -86,6 +87,7 @@ export function SidePanel({
   travelInspectionRequest,
   onTravelAttributesChange,
   mainPointLimit,
+  totalPointLimit,
   optimizerSettings,
   onOptimizerSettingsChange,
   searchQuery,
@@ -154,7 +156,7 @@ export function SidePanel({
         attributeTargetChecks={attributeTargetChecks}
         attributeTargetPreview={attributeTargetPreview}
         onAttributeTargetsChange={onAttributeTargetsChange}
-        mainPointLimit={mainPointLimit}
+        mainPointLimit={mainPointLimit} totalPointLimit={totalPointLimit}
         optimizerSettings={optimizerSettings}
         onOptimizerSettingsChange={onOptimizerSettingsChange}
         goals={buildGoals}
