@@ -39,6 +39,39 @@ describe("parsePassiveSkillGraph", () => {
 });
 
 describe("normalizePoe2PassiveTreeData", () => {
+  it("normalizes Path Seeker variants and connected options to the same free choice", () => {
+    const graph = parsePassiveSkillGraph(makePsgFixture());
+    const option = {
+      _index: 9, Name: "Path of the Sorceress", PassiveSkillGraphId: 103, Ascendancy: 8,
+      Stat1Value: 3, SkillPointsGranted: 4, IsMultipleChoiceOption: true,
+    };
+    const parent = { Id: "AscendancyRanger3Notable8_Choice_", Name: "Path Seeker", PassiveSkillGraphId: 101, Ascendancy: 8 };
+    const source = { gameVersion: "fixture", sourcePath: "fixture.psg", graph };
+    const rows = [{ Name: "WITCH", PassiveSkillGraphId: 100 }, option];
+    const legacy = normalizePoe2PassiveTreeData({
+      ...source, passiveSkills: [...rows, { ...parent, VariantType: 5 }],
+      passiveSkillVariants: [{ Type: 5, Variant: 9 }],
+    });
+    const nodes = graph.groups[0].nodes;
+    const exit = { id: 102, orbit: 1, orbitIndex: 1, connections: [{ nodeId: 100, orbit: 0 }] };
+    const branch = { id: 103, orbit: 1, orbitIndex: 2, connections: [{ nodeId: 101, orbit: 0 }, { nodeId: 102, orbit: 0 }] };
+    nodes.push(exit, branch);
+    const extract = () => normalizePoe2PassiveTreeData({
+      ...source, passiveSkills: [...rows, { ...parent, IsMultipleChoice: true },
+        { Name: "Spell Damage", PassiveSkillGraphId: 102 }],
+    });
+    const current = extract();
+    expect(current.ascendancyChoices).toEqual(legacy.ascendancyChoices);
+    expect(current.ascendancyChoices?.["103"]).toMatchObject({
+      parentNodeId: "101", startClassId: "WITCH", passivePointsGranted: 4,
+    });
+    expect(current.nodes["103"]).toBeUndefined();
+    expect(current.groups["0"].nodeIds).not.toContain("103");
+    expect(current.edges.some(edge => edge.from === "103" || edge.to === "103")).toBe(false);
+    branch.connections.pop();
+    expect(extract).toThrow("Unexpected Path Seeker connections");
+  });
+
   it("combines parsed PSG layout with PassiveSkills rows", () => {
     const graph = normalizePoe2PassiveTreeData({
       gameVersion: "fixture-version",

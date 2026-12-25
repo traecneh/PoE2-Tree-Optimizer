@@ -8,7 +8,7 @@ This is an experimental fan tool. It is not affiliated with or endorsed by Grind
 
 The repository includes preprocessed passive tree data and icon assets so the app can be deployed as a static GitHub Pages site. The source app is MIT licensed; Path of Exile 2 names, icons, passive tree data, and related game assets belong to Grinding Gear Games.
 
-Bundled tree data: **PoE2 1.0.0** (Steam build **27308842**), extracted from the local Steam installation on December 11, 2026. Each deployment ships a tree snapshot.
+Bundled tree data: **PoE2 1.0.1** (Steam build **27643583**), extracted from the local Steam installation on December 25, 2026. Each deployment ships a tree snapshot.
 
 ## Local Setup
 
@@ -47,10 +47,10 @@ tables from [the export config](tools/spectre-skills-export.config.json). Set
 run `pathofexile-dat@16.0.1`, and pass the output directory and matching catalog
 version and Steam build to `node scripts/build-spectre-skills.mjs <tables/English> <version> <steam-build>`.
 
-The 1.0.0 Spectre catalog uses the Steam client's XP-based reservation discount.
-To reproduce the base costs for Steam build 27312575, run
-`node scripts/reprice-spectres.mjs <tables/English/MonsterVarieties.json> 27312575`
-with the matching table export. The formula is verified for this build.
+The 1.0.1 Spectre catalog uses the 1.0 XP-based reservation discount.
+To reproduce the base costs for Steam build 27643583, run
+`node scripts/reprice-spectres.mjs <tables/English/MonsterVarieties.json> 27643583`
+with the matching table export.
 
 Sort by **Highest viability**, **Highest Clear**, or **Highest Bossing** to
 compare the full catalog. Scores use raw client data at level 65 and a lineup

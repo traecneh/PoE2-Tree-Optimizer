@@ -17,8 +17,8 @@ export type AtlasTreeSummary = {
 declare const __ATLAS_TREE_SUMMARY__: AtlasTreeSummary;
 
 export const treeSummary = __ATLAS_TREE_SUMMARY__;
-// Latest published game patch: https://pathofexile2.com/community/post/683
-export const gameVersion = "1.0.0";
+// Latest published game patch: https://pathofexile2.com/community/post/24252
+export const gameVersion = "1.0.1";
 export const overviewHref = publicAssetPath("");
 export const optimizerHref = publicAssetPath("skill-tree/");
 export const monstersHref = publicAssetPath("monsters/");

@@ -1,9 +1,9 @@
 {
-  "gameVersion": "1.0.0",
-  "steamBuild": 27312575,
+  "gameVersion": "1.0.1",
+  "steamBuild": 27643583,
   "coverage": {
-    "monsterPages": 657,
-    "sourceForms": 1245,
+    "monsterPages": 658,
+    "sourceForms": 1246,
     "bindingConflicts": [],
     "captureExclusions": [
       {
@@ -7982,7 +7982,6 @@
       "attackTimeMs": 2250,
       "movementSpeed": 55,
       "movementTags": [
-        "fast_movement",
         "very_fast_movement"
       ],
       "monsterId": "Metadata/Monsters/LeagueHellscape/DemonFaction/HellscapeDemonBoss_Beast",
@@ -20583,9 +20582,9 @@
           "areaLevel": 61
         }
       ],
-      "spirit": 74,
-      "life": 175,
-      "damage": 175,
+      "spirit": 53,
+      "life": 140,
+      "damage": 140,
       "attackTimeMs": 1500,
       "movementSpeed": 30,
       "movementTags": [
@@ -23219,6 +23218,30 @@
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/Living/Minions/VaalSnakeMinion",
       "sourceUrl": "https://poe2db.tw/us/Serpentine_Familiar",
+      "generated": true
+    },
+    {
+      "id": "metadata/monsters/nettleant/nettleantmonster_",
+      "name": "Serrated Vermin",
+      "role": "Unclassified",
+      "skills": "Basic Attack",
+      "encounters": [
+        {
+          "name": "Nexus of Nightmare",
+          "act": 6,
+          "areaLevel": 64
+        }
+      ],
+      "spirit": 32,
+      "life": 100,
+      "damage": 100,
+      "attackTimeMs": 690,
+      "movementSpeed": 39,
+      "movementTags": [
+        "fast_movement"
+      ],
+      "monsterId": "Metadata/Monsters/NettleAnt/NettleAntMonster_",
+      "sourceUrl": "https://poe2db.tw/us/Serrated_Vermin",
       "generated": true
     },
     {

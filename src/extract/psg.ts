@@ -281,27 +281,53 @@ export function normalizePoe2PassiveTreeData(input: {
   }
 
   const normalizedEdges = dedupeEdges(edges);
-  const filteredGraph = filterDisconnectedNonStartNodes(nodes, groups, normalizedEdges);
   const passiveRows = indexRows(input.passiveSkills);
   const characters = indexRows(input.characters ?? []);
   const ascendancyChoices: Record<string, TreeAscendancyChoice> = {};
+  const classStarts = buildClassStarts(input.graph.rootNodeIds, skillsByGraphId);
   const pathSeeker = input.passiveSkills.find(row => row.Id === "AscendancyRanger3Notable8_Choice_");
-  if (pathSeeker?.VariantType != null && pathSeeker.PassiveSkillGraphId != null) {
+  if (pathSeeker?.PassiveSkillGraphId != null && nodes[pathSeeker.PassiveSkillGraphId]) {
     const parentNodeId = String(pathSeeker.PassiveSkillGraphId);
-    for (const variant of input.passiveSkillVariants ?? []) {
-      if (variant.Type !== pathSeeker.VariantType) continue;
-      const row = passiveRows.get(String(variant.Variant));
-      if (!filteredGraph.nodes[parentNodeId] || !row?.Name || row.PassiveSkillGraphId == null
-        || row.Ascendancy !== pathSeeker.Ascendancy || !row.SkillPointsGranted) continue;
+    // 1.0.1 moved the two variants onto the graph. Keep a single choice on
+    // the parent, with the original option IDs for builds and PoB imports.
+    const neighbors = (id: string) => normalizedEdges.flatMap(edge =>
+      edge.from === id ? [edge.to] : edge.to === id ? [edge.from] : []);
+    const options = new Map<string, Poe2PassiveSkillRow>();
+    if (pathSeeker.VariantType != null) {
+      for (const variant of input.passiveSkillVariants ?? []) {
+        if (variant.Type !== pathSeeker.VariantType) continue;
+        const row = passiveRows.get(String(variant.Variant));
+        if (row?.PassiveSkillGraphId != null) options.set(String(row.PassiveSkillGraphId), row);
+      }
+    }
+    if (pathSeeker.IsMultipleChoice) {
+      for (const id of neighbors(parentNodeId)) {
+        const row = skillsByGraphId.get(id);
+        if (row?.IsMultipleChoiceOption && nodes[id]) options.set(id, row);
+      }
+    }
+    for (const [id, row] of options) {
+      if (!row.Name || row.Ascendancy !== pathSeeker.Ascendancy || !isPositiveNumber(row.SkillPointsGranted)) continue;
       // display_can_take_character_start_point uses the original class indices.
       const startClassId = row.Stat1Value === 1 ? "MARAUDER" : row.Stat1Value === 3 ? "WITCH" : undefined;
       if (!startClassId) continue;
-      ascendancyChoices[String(row.PassiveSkillGraphId)] = {
+      if (nodes[id]) {
+        // The option also links to both first passives at the other start.
+        // Routing from that class root replaces exactly those connections.
+        const exits = neighbors(id).filter(next => next !== parentNodeId);
+        const starts = neighbors(classStarts[startClassId]).filter(next => !nodes[next]?.flags.ascendancy);
+        if (exits.length !== starts.length || exits.some(next => !starts.includes(next))) {
+          throw new Error(`Unexpected Path Seeker connections for ${row.Name}`);
+        }
+        delete nodes[id];
+      }
+      ascendancyChoices[id] = {
         parentNodeId, name: row.Name, startClassId, passivePointsGranted: row.SkillPointsGranted,
         stats: [`Can allocate passives from the ${startClassId === "WITCH" ? "Sorceress" : "Warrior"} start`, `+${row.SkillPointsGranted} Passive Skill Points`],
       };
     }
   }
+  const filteredGraph = filterDisconnectedNonStartNodes(nodes, groups, normalizedEdges);
   const warbandParent = input.passiveSkills.find(row => row.Id === "AscendancyDuelist1StyleSelection2");
   if (warbandParent?.VariantType != null && warbandParent.PassiveSkillGraphId != null) {
     const parentNodeId = String(warbandParent.PassiveSkillGraphId);
@@ -362,7 +388,7 @@ export function normalizePoe2PassiveTreeData(input: {
     nodes: filteredGraph.nodes,
     groups: filteredGraph.groups,
     edges: filteredGraph.edges,
-    classStarts: buildClassStarts(input.graph.rootNodeIds, skillsByGraphId),
+    classStarts,
     classPassiveOverrides: passiveOverrides((input.classPassiveOverrides ?? []).map(row => ({
       ...row, owner: characters.get(String(row.CharacterToOverrideFor))?.Name,
     }))),
@@ -543,7 +569,7 @@ function formatPassiveMetadataStats(
   if (isPositiveNumber(skill.SkillPointsGranted)) {
     lines.push(`+${skill.SkillPointsGranted} Passive Skill Points`);
   }
-  if (skill.IsMultipleChoice) {
+  if (skill.IsMultipleChoice && skill.Id !== "AscendancyRanger3Notable8_Choice_") {
     lines.push("Choose one connected Ascendancy passive");
   }
 

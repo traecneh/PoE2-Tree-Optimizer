@@ -10,6 +10,14 @@ type IndexedTreeSnapshot = {
 // The atlas and local review command share the published snapshot metadata.
 export const indexedTreeSnapshots: readonly IndexedTreeSnapshot[] = [
   {
+    version: "1.0.1",
+    extractedAt: "2026-12-25T05:44:36.314Z",
+    steamBuild: 27643583,
+    gameUpdated: "2026-12-23",
+    patchNotes: "https://pathofexile2.com/community/post/24252",
+    changes: "15 nodes added · 1 removed · Path Seeker choices updated",
+  },
+  {
     version: "1.0.0",
     extractedAt: "2026-12-11T12:06:57.987Z",
     steamBuild: 27308842,

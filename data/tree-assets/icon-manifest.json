@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T12:06:58.152Z",
-  "totalIcons": 618,
+  "generatedAt": "2026-12-25T05:44:36.563Z",
+  "totalIcons": 617,
   "icons": [
     {
       "source": "Art/2DArt/SkillIcons/ExplosiveGrenade.dds",
@@ -2621,11 +2621,6 @@
       "source": "Art/2DArt/SkillIcons/passives/stormborn.dds",
       "assetKey": "art-2dart-skillicons-passives-stormborn",
       "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-stormborn.png"
-    },
-    {
-      "source": "Art/2DArt/SkillIcons/passives/Stormweaver/AllDamageCanChill.dds",
-      "assetKey": "art-2dart-skillicons-passives-stormweaver-alldamagecanchill",
-      "publicPath": "/tree-assets/icons/art-2dart-skillicons-passives-stormweaver-alldamagecanchill.png"
     },
     {
       "source": "Art/2DArt/SkillIcons/passives/Stormweaver/AllDamageCanShock.dds",

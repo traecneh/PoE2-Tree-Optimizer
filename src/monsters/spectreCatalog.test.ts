@@ -514,6 +514,24 @@ describe("campaign spectre catalog", () => {
     expect(vulture?.spectreId).toBe("Metadata/Monsters/VultureZombie/VultureDemonSpectre");
   });
 
+  it("matches the 1.0.1 Nexus of Nightmare pack and refreshed summon stats", () => {
+    const [vermin] = filterSpectres(catalog.entries, {
+      ...defaults, query: "Serrated Vermin", availability: "act6", hideSlower: true,
+    });
+    expect(vermin).toMatchObject({
+      encounters: [{ name: "Nexus of Nightmare", act: 6, areaLevel: 64 }],
+      spirit: 32, life: 100, damage: 100, movementSpeed: 39, attackTimeMs: 690,
+      kit: { skills: [{ id: "MeleeAtAnimationSpeed", name: "Basic Attack" }] },
+    });
+    const cost = spectreSpiritCost(vermin.spirit, reservationEfficiencyPreset);
+    expect(cost).toBe(23);
+    expect(spiritCapacity(450, cost).copies).toBe(19);
+    expect(catalog.entries.find(e => e.name === "Restless Screamer")).toMatchObject({
+      spirit: 53, life: 140, damage: 140,
+    });
+    expect(catalog.entries.find(e => e.name === "Dread Abomination")?.movementTags).toEqual(["very_fast_movement"]);
+  });
+
   it("filters the new campaign acts and shows skills for the exact summoned forms", () => {
     const harbour = { ...defaults, query: "twilight order officer oriath harbour" };
     expect(filterSpectres(catalog.entries, { ...harbour, availability: "act4" })).toEqual([]);

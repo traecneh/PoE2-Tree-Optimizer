@@ -20,8 +20,9 @@ function main() {
   const [monsterPath, buildId] = process.argv.slice(2);
   const catalogPath = new URL("../data/spectres.json", import.meta.url);
   const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
-  if (!monsterPath || catalog.gameVersion !== "1.0.0" || Number(buildId) !== 27312575 || catalog.steamBuild !== Number(buildId)) {
-    throw new Error("Usage for the audited 1.0.0 snapshot: node scripts/reprice-spectres.mjs <MonsterVarieties.json> 27312575");
+  const snapshots = new Map([["1.0.0", 27312575], ["1.0.1", 27643583]]);
+  if (!monsterPath || snapshots.get(catalog.gameVersion) !== Number(buildId) || catalog.steamBuild !== Number(buildId)) {
+    throw new Error("Use node scripts/reprice-spectres.mjs <MonsterVarieties.json> <steam-build> with a matching, reviewed snapshot.");
   }
 
   const monsters = new Map(JSON.parse(readFileSync(monsterPath, "utf8")).map(row => [row.Id.toLowerCase(), row]));

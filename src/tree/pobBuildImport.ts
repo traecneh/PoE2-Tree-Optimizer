@@ -74,7 +74,10 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
   const anchorIds = new Map(Object.entries(overrides).map(([anchorId, variant]) => [variant.passiveId, anchorId]));
   const resolveNodeId = (id: NodeId) => graph.nodes[id] ? id : anchorIds.get(id) ?? id;
   const resolveNodeIds = (nodeText: string) => [...new Set(uniqueNodeIds(nodeText).map(resolveNodeId))];
-  const rawAllocatedNodeIds = resolveNodeIds(spec.getAttribute("nodes") ?? "");
+  // 1.0.1 can list Path Seeker choices directly. Normalize them with legacy
+  // VariantOverrides before counting points or reporting missing passives.
+  const specNodeIds = resolveNodeIds(spec.getAttribute("nodes") ?? "");
+  const rawAllocatedNodeIds = specNodeIds.filter(id => !graph.ascendancyChoices?.[id]);
   const weaponSet1NodeIdSet = new Set(resolveNodeIds(spec.getChildAttributes(/^WeaponSet1$/, "nodes").join(",")));
   const weaponSet2NodeIdSet = new Set(resolveNodeIds(spec.getChildAttributes(/^WeaponSet2$/, "nodes").join(",")));
   const weaponSetNodeIdSet = new Set([...weaponSet1NodeIdSet, ...weaponSet2NodeIdSet]);
@@ -88,7 +91,7 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
     const parentId = override.get("nodeId");
     return parentId ? [[parentId, override.get("effectId") ?? ""] as const] : [];
   }));
-  ascendancyNodeIds.push(...resolveAscendancyChoiceIds(graph, ascendancyNodeIds, selectedAscendancyId, variantOverrides));
+  ascendancyNodeIds.push(...resolveAscendancyChoiceIds(graph, specNodeIds, selectedAscendancyId, variantOverrides));
   const pobBasePassivePointCount = countPobBasePassivePoints(
     rawAllocatedNodeIds,
     weaponSet1NodeIds,

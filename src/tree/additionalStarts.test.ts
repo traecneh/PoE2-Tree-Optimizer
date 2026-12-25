@@ -89,6 +89,29 @@ Selected Variant: 4
 });
 
 describe("Path Seeker on the Steam tree", () => {
+  it.each([["12795", WITCH], ["57253", MARAUDER]])(
+    "imports the 1.0.1 option %s as one free choice, including mixed-format PoB exports", (id, start) => {
+      const spec = (nodes: string, effect?: string) => importBuildGoalsFromPobXml(
+        `<PathOfBuilding2><Build className="Ranger" ascendClassName="Pathfinder"/>
+        <Tree><Spec treeVersion="1_0" ascendancyInternalId="Ranger3" nodes="${nodes}">
+        ${effect ? `<Overrides><VariantOverride nodeId="16433" effectId="${effect}"/></Overrides>` : ""}
+        </Spec></Tree></PathOfBuilding2>`, graph);
+      const other = id === "12795" ? "57253" : "12795";
+      for (const imported of [spec(`${id},12183,16433,36676`), spec(`12183,16433,${id},36676`, id),
+        spec(`12183,16433,${other},36676`, id)]) {
+        expect(imported.missingNodeIds).toEqual([]);
+        expect(imported.pobBasePassivePointCount).toBe(0);
+        expect(imported.ascendancyNodeIds).toEqual(["12183", "16433", "36676", id]);
+        expect(ascendancyAllocatedPointCount(graph, pathfinder, imported.ascendancyNodeIds)).toBe(3);
+        const request = { ...base, visibility: visibility(...imported.ascendancyNodeIds),
+          goalNodeIds: ["35987", start === WITCH ? "2254" : "5710"] };
+        expect(passivePointLimit(request)).toBe(129);
+        expect(optimizeBuildGoals(request).totalNodeIds).toEqual(expect.arrayContaining([RANGER, start]));
+      }
+      expect(spec(`12183,${id}`).ascendancyNodeIds).toEqual(["12183"]);
+    },
+  );
+
   it.each([["12795", WITCH, "2254"], ["57253", MARAUDER, "5710"]])(
     "uses both starts with choice %s in shortest and Build Focus", (choice, start, goal) => {
       const picked = chooseAscendancyVariant(graph, pathfinder, [], "16433", choice);
