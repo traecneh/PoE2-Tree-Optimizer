@@ -15,6 +15,7 @@ import {
 } from "./weaponSetAllocation";
 
 export type CreateSavedBuildStateOptions = {
+  treeVersion?: string;
   selectedClassStartId: string | undefined;
   pathStartNodeId: string | undefined;
   allocationPlan: AllocationPlan;
@@ -33,6 +34,7 @@ export type CreateSavedBuildStateOptions = {
 };
 
 export function createSavedBuildState({
+  treeVersion,
   selectedClassStartId,
   pathStartNodeId,
   allocationPlan,
@@ -54,6 +56,7 @@ export function createSavedBuildState({
   const normalizedAttributeBaseline = normalizeAttributeBaseline(attributeBaseline);
   const normalizedScore = normalizeAllocatedTreeScore(allocationScore);
   return {
+    ...(treeVersion ? { treeVersion } : {}),
     selectedClassStartId,
     pathStartNodeId,
     allocationPlan: cloneAllocationPlan(allocationPlan),

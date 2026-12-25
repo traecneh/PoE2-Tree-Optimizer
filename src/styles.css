@@ -354,6 +354,25 @@ button {
 .header-icon-button { display: grid; place-items: center; width: 32px; }
 .tool-button[aria-expanded="true"] { border-color: var(--atlas-brass); background: #382b28; }
 
+.trap-choice {
+  width: min(380px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid #78604c;
+  border-radius: 10px;
+  background: var(--atlas-surface);
+  color: var(--atlas-ink);
+  box-shadow: 0 12px 60px #0009;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.trap-choice::backdrop { background: #09080bb8; }
+.trap-choice h2 { margin: 0; font-size: 17px; }
+.trap-choice p { margin: 8px 0 14px; color: var(--atlas-muted); }
+.trap-choice .tool-button { display: grid; gap: 3px; width: 100%; text-align: left; padding: 10px; margin-bottom: 8px; }
+.trap-choice strong { color: var(--atlas-brass); font-size: 14px; }
+.trap-choice span { font-size: 13px; line-height: 1.35; }
+.trap-choice .popover-action { justify-content: center; }
+
 .control-popover {
   z-index: 110;
   width: min(280px, calc(100vw - 20px));

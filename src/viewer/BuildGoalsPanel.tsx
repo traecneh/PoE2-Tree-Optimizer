@@ -63,6 +63,7 @@ export type PobBuildImportStatus =
   | {
     kind: "success";
     importedGoalCount: number;
+    movedPact?: boolean;
     socketPinned?: boolean;
     pobBasePassivePointCount: number;
     selectedAscendancyNodeCount: number;
@@ -471,6 +472,7 @@ function PobImportStatusMessage({ status }: { status: PobBuildImportStatus }) {
       <p className="pob-import-status success" role="status">
         <span>{`Imported ${formatGoalCount(status.importedGoalCount)}.`}</span>
         <span>{` PoB base passives: ${status.pobBasePassivePointCount}.`}</span>
+        {status.movedPact && <span> Prospero’s Pact moved in 1.0.1. Optimize to reach its new location.</span>}
         {status.socketPinned !== undefined && <span>{status.socketPinned
           ? " Split Personality equipped. Its socket path is allocated."
           : " Split Personality needs a reachable socket. Allocate one and choose the jewel manually."}</span>}

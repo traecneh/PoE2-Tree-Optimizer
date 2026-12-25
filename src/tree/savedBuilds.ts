@@ -21,6 +21,7 @@ export type SavedBuildAllocationPlan = {
 };
 
 export type SavedBuildState = {
+  treeVersion?: string;
   selectedClassStartId?: string;
   pathStartNodeId?: string;
   allocationPlan: SavedBuildAllocationPlan;
@@ -127,6 +128,7 @@ function normalizeSavedBuild(value: unknown): SavedBuild[] {
     createdAt,
     updatedAt,
     state: {
+      ...(typeof state.treeVersion === "string" && state.treeVersion.trim() ? { treeVersion: state.treeVersion.trim() } : {}),
       selectedClassStartId: typeof state.selectedClassStartId === "string" ? state.selectedClassStartId : undefined,
       pathStartNodeId: typeof state.pathStartNodeId === "string" ? state.pathStartNodeId : undefined,
       allocationPlan,

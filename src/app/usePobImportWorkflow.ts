@@ -2,6 +2,7 @@ import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { resolveClassStartOptionFromPobMetadata, type ClassStartOption } from "../tree/classStartAliases";
 import { importBuildGoalsFromPobCode } from "../tree/pobBuildImport";
 import { passiveOverridesFor, withPassiveOverrides } from "../tree/passiveOverrides";
+import type { TrapChoice } from "../tree/prosperosPact";
 import type { TreeGraph } from "../tree/types";
 import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
 import type { PobBuildImportStatus } from "../viewer/BuildGoalsPanel";
@@ -48,11 +49,15 @@ export function usePobImportWorkflow({
   applyClassStartOption,
   clearOptimizedRouteState,
 }: UsePobImportWorkflowOptions) {
-  const importPobBuildGoals = useCallback(() => {
+  const importPobBuildGoals = useCallback((choice?: TrapChoice, ask?: () => void) => {
     if (pobImportCode.trim().length === 0) return;
 
     try {
-      const result = importBuildGoalsFromPobCode(pobImportCode, graph);
+      const result = importBuildGoalsFromPobCode(pobImportCode, graph, choice);
+      if (result.trapNotable === "ask") {
+        ask?.();
+        return;
+      }
       const currentGoalNodeIds = new Set(buildGoalNodeIds);
       const importedGoalNodeIds = result.goalNodeIds.filter((nodeId) => !currentGoalNodeIds.has(nodeId));
       const pathStartResolution = resolveClassStartOptionFromPobMetadata(classStartOptions, {
@@ -106,6 +111,7 @@ export function usePobImportWorkflow({
       setPobImportStatus({
         kind: "success",
         importedGoalCount: importedGoalNodeIds.length,
+        ...(result.trapNotable === "pact" ? { movedPact: true } : {}),
         ...(result.splitPersonality ? { socketPinned } : {}),
         pobBasePassivePointCount: result.pobBasePassivePointCount,
         selectedAscendancyNodeCount: importedAscendancyNodeIds.filter(id => importGraph.nodes[id]?.flags.ascendancy).length,

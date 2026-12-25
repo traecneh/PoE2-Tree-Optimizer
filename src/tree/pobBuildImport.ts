@@ -1,5 +1,6 @@
 import { decompressSync, strFromU8 } from "fflate";
 import { splitPersonalityStarts, type SplitPersonality } from "./splitPersonality";
+import { pactId, reusedTrapId, trapResolution, type TrapChoice } from "./prosperosPact";
 import { resolveAscendancyChoiceIds } from "./ascendancyChoices";
 import { buildClassStartOptions, resolveClassStartOptionFromPobMetadata } from "./classStartAliases";
 import { passiveOverridesFor, withPassiveOverrides } from "./passiveOverrides";
@@ -8,6 +9,7 @@ import { normalizeTravelAttributes, type TravelAttribute, type TravelAttributeSe
 import type { NodeId, TreeGraph, TreeNode } from "./types";
 
 export type PobBuildGoalImportResult = {
+  trapNotable?: TrapChoice | "ask";
   activeSpecTitle?: string;
   splitPersonality?: SplitPersonality;
   className?: string;
@@ -46,8 +48,8 @@ type PobSpecElement = {
   getOverrides: (tag: "AttributeOverride" | "VariantOverride") => Map<string, string>[];
 };
 
-export function importBuildGoalsFromPobCode(code: string, graph: TreeGraph): PobBuildGoalImportResult {
-  return importBuildGoalsFromPobXml(decodePobBuildCode(code), graph);
+export function importBuildGoalsFromPobCode(code: string, graph: TreeGraph, choice?: TrapChoice): PobBuildGoalImportResult {
+  return importBuildGoalsFromPobXml(decodePobBuildCode(code), graph, choice);
 }
 
 export function decodePobBuildCode(code: string): string {
@@ -58,7 +60,7 @@ export function decodePobBuildCode(code: string): string {
   }
 }
 
-export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph): PobBuildGoalImportResult {
+export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph, choice?: TrapChoice): PobBuildGoalImportResult {
   const spec = findActiveTreeSpec(xmlText);
   const options = buildClassStartOptions(baseGraph);
   const specAscendancyId = meaningfulValue(spec.getAttribute("ascendancyInternalId"));
@@ -123,18 +125,27 @@ export function importBuildGoalsFromPobXml(xmlText: string, baseGraph: TreeGraph
     }
   }
 
+  // Validate connectivity and count the original points before moving the
+  // goal. The new Pact has different neighbours, so an early ID swap would
+  // reject a legitimate old branch and could disconnect a jewel socket.
+  const resolutionForTrap = goalNodeIds.includes(reusedTrapId) || weaponSetNodeIds.includes(reusedTrapId)
+    ? trapResolution(graph, specNodeIds, metadata.treeVersion) : undefined;
+  const trapNotable = resolutionForTrap === "ask" ? choice ?? "ask" : resolutionForTrap;
+  const pact = trapNotable === "pact";
+  const keepWeaponNodes = (ids: string[]) => pact ? ids.filter(id => id !== reusedTrapId) : ids;
   return {
+    ...(trapNotable ? { trapNotable } : {}),
     splitPersonality: readSplitPersonality(xmlText, spec, graph, allocatedNodeIds),
     activeSpecTitle: spec.getAttribute("title") ?? undefined,
     ...metadata,
     travelAttributes: readTravelAttributes(spec, graph, resolveNodeId),
     allocatedNodeIds,
-    weaponSetNodeIds,
-    weaponSet1NodeIds,
-    weaponSet2NodeIds,
+    weaponSetNodeIds: keepWeaponNodes(weaponSetNodeIds),
+    weaponSet1NodeIds: keepWeaponNodes(weaponSet1NodeIds),
+    weaponSet2NodeIds: keepWeaponNodes(weaponSet2NodeIds),
     ascendancyNodeIds,
     pobBasePassivePointCount,
-    goalNodeIds,
+    goalNodeIds: pact ? [...goalNodeIds.filter(id => id !== reusedTrapId), pactId] : goalNodeIds,
     ignoredNodeIds,
     ignoredNodeDetails,
     missingNodeIds,

@@ -198,6 +198,7 @@ export function useSavedBuildState({
     setSavedBuildName,
     savedBuildStatus,
     savedBuildStatusFeedbackKey,
+    showSavedBuildStatus,
     canSaveCurrentBuild,
     canExportSavedBuilds,
     saveCurrentBuild,

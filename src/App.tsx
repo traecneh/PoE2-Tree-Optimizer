@@ -32,6 +32,9 @@ import { maxPassiveAllocationPointCount, pathSeekerBenefits } from "./tree/passi
 import { applyTravelAttributes, isTravelAttributeNode, normalizeTravelAttributes, type TravelAttributeSettings } from "./tree/travelAttributes";
 import { attributeBaselineKey, evaluateAttributeTargets, normalizeAttributeBaseline, type AttributeBaseline, type AttributeTargets } from "./tree/attributeTargets";
 import { BuildSummaryPanel } from "./viewer/BuildSummaryPanel";
+import { savedTrapResolution } from "./app/restoreProsperosPact";
+import type { TrapChoice } from "./tree/prosperosPact";
+import { TrapChoiceDialog } from "./viewer/TrapChoiceDialog";
 import { AppHeader } from "./viewer/AppHeader";
 import { SidePanel } from "./viewer/SidePanel";
 import { TreeViewerPanel } from "./viewer/TreeViewerPanel";
@@ -64,6 +67,7 @@ function Optimizer({ tree, requestedPassive }: {
     () => emptyWeaponSetAllocations(),
   );
   const [weaponSetAttachmentNodeIds, setWeaponSetAttachmentNodeIds] = useState<string[]>([]);
+  const [pendingTrap, setPendingTrap] = useState<{ kind: "saved"; id: string } | { kind: "pob" }>();
   const [nodeVisualScale, setNodeVisualScale] = useState<number>(defaultNodeVisualScale);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocusedNodeId, setSearchFocusedNodeId] = useState<string | undefined>();
@@ -108,6 +112,7 @@ function Optimizer({ tree, requestedPassive }: {
     savedBuildName,
     savedBuildStatus,
     savedBuildStatusFeedbackKey,
+    showSavedBuildStatus,
     canExportSavedBuilds,
     saveCurrentBuild,
     renameSelectedBuild,
@@ -369,8 +374,20 @@ function Optimizer({ tree, requestedPassive }: {
     setAllocationScore,
   });
 
+  function openSavedBuild(id: string, choice?: TrapChoice) {
+    const saved = savedBuilds.find(build => build.id === id);
+    const trap = choice ?? (saved && savedTrapResolution(saved, baseGraph));
+    if (trap === "ask") {
+      setPendingTrap({ kind: "saved", id });
+      return;
+    }
+    loadSavedBuild(id, trap);
+    if (trap === "pact") showSavedBuildStatus("Prospero’s Pact moved. Optimize to reach its new location.");
+  }
+
   function currentSavedBuildState() {
     return createSavedBuildState({
+      treeVersion: baseGraph.gameVersion,
       selectedClassStartId,
       pathStartNodeId,
       allocationPlan,
@@ -436,6 +453,11 @@ function Optimizer({ tree, requestedPassive }: {
 
   return (
     <div className="app-shell">
+      {pendingTrap && <TrapChoiceDialog onCancel={() => setPendingTrap(undefined)} onChoose={choice => {
+        setPendingTrap(undefined);
+        if (pendingTrap.kind === "saved") openSavedBuild(pendingTrap.id, choice);
+        else importPobBuildGoals(choice);
+      }} />}
       <AppHeader
         treeDataVersionLabel={treeDataVersionLabel}
         savedBuilds={savedBuilds}
@@ -473,7 +495,7 @@ function Optimizer({ tree, requestedPassive }: {
           },
         } : undefined}
         canResetAllocation={canResetAllocation}
-        onLoadSavedBuild={loadSavedBuild}
+        onLoadSavedBuild={openSavedBuild}
         onNewUnsavedBuild={newUnsavedBuild}
         onSaveCurrentBuild={saveCurrentBuild}
         onRenameSelectedBuild={renameSelectedBuild}
@@ -572,7 +594,7 @@ function Optimizer({ tree, requestedPassive }: {
           selectedRouteIndex={optimizedRouteIndex}
           activeAllocationMode={activeAllocationMode}
           onPobImportCodeChange={setPobImportCode}
-          onImportPobBuildGoals={importPobBuildGoals}
+          onImportPobBuildGoals={() => importPobBuildGoals(undefined, () => setPendingTrap({ kind: "pob" }))}
           onRemoveGoal={removeBuildGoal}
           onClearGoals={clearBuildGoals}
           recommendedUpgrades={<RecommendedUpgrades planner={upgrades} graph={visibleGraph}

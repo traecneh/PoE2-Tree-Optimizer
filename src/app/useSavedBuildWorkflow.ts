@@ -7,6 +7,8 @@ import {
   normalizePassiveOptimizationSettings,
   type PassiveOptimizationSettings,
 } from "../tree/passivePreferences";
+import { restoreProsperosPact } from "./restoreProsperosPact";
+import type { TrapChoice } from "../tree/prosperosPact";
 import type { SavedBuild } from "../tree/savedBuilds";
 import type { TreeGraph } from "../tree/types";
 import { normalizeTravelAttributes, type TravelAttributeSettings } from "../tree/travelAttributes";
@@ -142,9 +144,10 @@ export function useSavedBuildWorkflow({
     setSearchQuery,
   ]);
 
-  const loadSavedBuild = useCallback((buildId: string) => {
-    const build = selectSavedBuild(buildId);
-    if (!build) return;
+  const loadSavedBuild = useCallback((buildId: string, choice?: TrapChoice) => {
+    const saved = selectSavedBuild(buildId);
+    if (!saved) return;
+    const build = choice === "pact" ? restoreProsperosPact(saved, graph) : saved;
 
     clearOptimizedRouteState();
     clearPobImport();
