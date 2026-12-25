@@ -13,6 +13,28 @@ import type { AttributeBaseline } from "../tree/attributeTargets";
 import { currentPassiveScoringVersion } from "../tree/optimizedRouteChoice";
 
 describe("useBuildGoalsState", () => {
+  it("defers hashing while browsing and serializes the correct version for each graph", () => {
+    const first = fixtureGraph();
+    const next = fixtureGraph();
+    next.nodes.start.name = "Changed start";
+    const plan = fixtureAllocationPlan();
+    const stats = first.nodes.start.stats;
+    const read = vi.fn(() => stats);
+    Object.defineProperty(first.nodes.start, "stats", { get: read });
+    const { result, rerender } = renderHook((visibleGraph: TreeGraph) =>
+      useBuildGoalsState({ visibleGraph, allocationPlan: plan, setAllocationPlan: vi.fn() }),
+    { initialProps: first });
+    expect(read).not.toHaveBeenCalled();
+    const original = structuredClone(result.current.currentScoreVersion);
+    expect(read).toHaveBeenCalledOnce();
+    expect(result.current.allocationScoreInputs.scoreVersion.treeFingerprint).toBe(original.treeFingerprint);
+    expect(read).toHaveBeenCalledOnce();
+    expect(original.treeFingerprint).toBe(optimizerTreeFingerprint(first));
+    rerender(next);
+    expect(result.current.currentScoreVersion.treeFingerprint).toBe(optimizerTreeFingerprint(next));
+    expect(result.current.currentScoreVersion.treeFingerprint).not.toBe(original.treeFingerprint);
+  });
+
   it.each(["before result", "running preview", "finished preview", "cancelled preview"])("discards an optimizer's %s without committing its manual base or accepting late results", async stage => {
     const runner = controlledRunner();
     const committed = ["start", "mid"], committedEdges = ["mid::start"];

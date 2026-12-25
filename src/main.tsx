@@ -21,7 +21,14 @@ function OptimizerPage() {
     setRequestedPassive({ id });
     document.getElementById("skill-tree")?.scrollIntoView({ block: "start" });
   }}>
-    <App requestedPassive={requestedPassive} loadTree={loadTree} />
+    <App requestedPassive={requestedPassive} loadTree={loadTree} loadingView={
+      <main className="app-shell" aria-busy="true">
+        <div className="optimizer-heading">
+          <h1>Skill Tree Optimizer</h1>
+          <span className="tree-data-version" role="status">Loading tree…</span>
+        </div>
+      </main>
+    } />
   </AtlasShell>;
 }
 

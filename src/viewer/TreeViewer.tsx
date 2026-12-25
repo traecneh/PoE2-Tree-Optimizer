@@ -271,8 +271,11 @@ export function TreeViewer({
   }, []);
   useEffect(() => {
     if (!dense || !svgRef.current) return;
-    refreshDetail();
-    if (typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined") {
+      refreshDetail();
+      return;
+    }
+    // The initial resize notification runs with layout already computed.
     const observer = new ResizeObserver(refreshDetail);
     observer.observe(svgRef.current);
     return () => observer.disconnect();
@@ -463,7 +466,7 @@ export function TreeViewer({
     }, viewportMovingIdleMs);
   }
 
-  const handleBeginNodePress = useCallback((nodeId: string, event: PointerEvent<SVGGElement>) => {
+  const handleBeginNodePress = useCallback((nodeId: string, event: PointerEvent<SVGGraphicsElement>) => {
     if (event.button !== 0) return;
 
     pendingNodePress.current = {
@@ -482,18 +485,18 @@ export function TreeViewer({
     statsElement.replaceChildren(...tooltipStatElements(node));
     const upgrade = heatmapRef.current?.get(node.id);
     if (upgrade) statsElement.append(tooltipLineElement(
-      "Build Focus +" + formatGain(upgrade.gain) + " Â· " + upgrade.cost + (upgrade.cost === 1 ? " pt" : " pts")
-        + " Â· " + formatGain(upgrade.perPoint) + "/pt", "upgrade-tooltip"));
+      "Build Focus +" + formatGain(upgrade.gain) + " Ã‚Â· " + upgrade.cost + (upgrade.cost === 1 ? " pt" : " pts")
+        + " Ã‚Â· " + formatGain(upgrade.perPoint) + "/pt", "upgrade-tooltip"));
     tooltip.style.left = `${position.x}px`;
     tooltip.style.top = `${position.y}px`;
     tooltip.hidden = false;
   }, []);
 
-  const showTooltipAtPointer = useCallback((node: TreeNode, event: MouseEvent<SVGGElement> | PointerEvent<SVGGElement>) => {
+  const showTooltipAtPointer = useCallback((node: TreeNode, event: MouseEvent<SVGGraphicsElement> | PointerEvent<SVGGraphicsElement>) => {
     showTooltip(node, tooltipPositionFromClientPoint(event.clientX, event.clientY));
   }, [showTooltip]);
 
-  const showTooltipAtElement = useCallback((node: TreeNode, element: SVGGElement) => {
+  const showTooltipAtElement = useCallback((node: TreeNode, element: SVGGraphicsElement) => {
     showTooltip(node, tooltipPositionFromElement(element));
   }, [showTooltip]);
 
@@ -529,11 +532,14 @@ export function TreeViewer({
   // Search markers, heat rings and ranking updates can change independently
   // of the thousands of interactive nodes underneath them.
   const nodeLayer = useMemo(() => (
-    <g className="node-layer">
+    // Replace the sample layer in one insertion. Reconciling thousands
+    // of individual siblings against the sample is quadratic.
+    <g className="node-layer" key={dense ? "dense" : "full"}>
       {renderedNodes.map((node) => (
         <ButtonNode
           key={node.node.id}
           renderedNode={node}
+          dense={dense}
           compact={dense && !iconIds.has(node.node.id) && !node.node.flags.classStart}
           selected={node.node.id === selectedNodeId}
           pathStart={node.node.id === pathStartNodeId}
@@ -1132,6 +1138,7 @@ function clientPointToSvg(svg: SVGSVGElement, clientX: number, clientY: number):
 }
 
 type ButtonNodeProps = {
+  dense: boolean;
   compact: boolean;
   renderedNode: RenderedTreeNode;
   selected: boolean;
@@ -1146,16 +1153,17 @@ type ButtonNodeProps = {
   hoverAllocationPath: boolean;
   debug: DebugOverlayState;
   orphan: boolean;
-  onShowTooltipAtPointer: (node: TreeNode, event: MouseEvent<SVGGElement> | PointerEvent<SVGGElement>) => void;
-  onShowTooltipAtElement: (node: TreeNode, element: SVGGElement) => void;
+  onShowTooltipAtPointer: (node: TreeNode, event: MouseEvent<SVGGraphicsElement> | PointerEvent<SVGGraphicsElement>) => void;
+  onShowTooltipAtElement: (node: TreeNode, element: SVGGraphicsElement) => void;
   onHideTooltip: () => void;
   onHoverNode?: (nodeId: string | undefined) => void;
-  onBeginNodePress: (nodeId: string, event: PointerEvent<SVGGElement>) => void;
+  onBeginNodePress: (nodeId: string, event: PointerEvent<SVGGraphicsElement>) => void;
   onSelectNode: (nodeId: string) => void;
 };
 
 const ButtonNode = memo(function ButtonNode({
   renderedNode,
+  dense,
   compact,
   selected,
   pathStart,
@@ -1183,13 +1191,13 @@ const ButtonNode = memo(function ButtonNode({
   const iconClipPathId = iconPath ? nodeIconClipPathId : undefined;
   const missingStats = debug.highlightMissingStats && node.stats.length === 0 && !isStatlessNodeAllowed(node);
   const handleSelect = () => onSelectNode(node.id);
-  const handleKeyDown = (event: KeyboardEvent<SVGGElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<SVGGraphicsElement>) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     onShowTooltipAtElement(node, event.currentTarget);
     handleSelect();
   };
-  const handleMouseEnter = (event: MouseEvent<SVGGElement>) => {
+  const handleMouseEnter = (event: MouseEvent<SVGGraphicsElement>) => {
     onHoverNode?.(event.ctrlKey ? undefined : node.id);
     onShowTooltipAtPointer(node, event);
   };
@@ -1197,7 +1205,7 @@ const ButtonNode = memo(function ButtonNode({
     onHoverNode?.(undefined);
     onHideTooltip();
   };
-  const handlePointerEnter = (event: PointerEvent<SVGGElement>) => {
+  const handlePointerEnter = (event: PointerEvent<SVGGraphicsElement>) => {
     onHoverNode?.(event.ctrlKey ? undefined : node.id);
     onShowTooltipAtPointer(node, event);
   };
@@ -1205,7 +1213,7 @@ const ButtonNode = memo(function ButtonNode({
     onHoverNode?.(undefined);
     onHideTooltip();
   };
-  const handleFocus = (event: FocusEvent<SVGGElement>) => {
+  const handleFocus = (event: FocusEvent<SVGGraphicsElement>) => {
     onHoverNode?.(node.id);
     onShowTooltipAtElement(node, event.currentTarget);
   };
@@ -1214,60 +1222,66 @@ const ButtonNode = memo(function ButtonNode({
     onHideTooltip();
   };
 
+  const classes = `${typeClass} ${visual.accentClass}${ascendancyClass ? ` ${ascendancyClass}` : ""}${weaponSetClass ? ` ${weaponSetClass}` : ""}${selected ? " selected" : ""}${pathStart ? " path-start" : ""}${noAllocationPath ? " no-allocation-path" : ""}${buildGoal ? " build-goal" : ""}${allocated ? " allocated" : ""}${allocationPath ? " allocation-path" : ""}${hoverAllocationPath ? " hover-allocation-path" : ""}${missingStats ? " missing-stats" : ""}${orphan ? " orphan-node" : ""}`;
+  const transform = `translate(${node.position.x} ${node.position.y})`;
+  const ascendancyId = node.flags.ascendancy ? node.ascendancy?.id : undefined;
+  const button = {
+    "data-node-id": node.id,
+    "data-ascendancy-id": ascendancyId,
+    role: "button", tabIndex: 0, "aria-label": label, "aria-pressed": selected,
+    onPointerDown: (event: PointerEvent<SVGGraphicsElement>) => onBeginNodePress(node.id, event),
+    onClick: handleSelect, onKeyDown: handleKeyDown,
+    onPointerEnter: handlePointerEnter, onPointerLeave: handlePointerLeave,
+    onMouseEnter: handleMouseEnter, onMouseLeave: handleMouseLeave,
+    onFocus: handleFocus, onBlur: handleBlur,
+  };
+  const art = !dot && (
+    <>
+      {orphan ? <circle className="debug-ring orphan-ring" r={radius + 14 * nodeVisualScale} /> : null}
+      {missingStats ? <circle className="debug-ring missing-stats-ring" r={radius + 8 * nodeVisualScale} /> : null}
+      {visual.haloRadius ? <circle className="node-halo" r={visual.haloRadius} /> : null}
+      {buildGoal ? <circle className="build-goal-marker" r={visual.frameRadius + 52 * nodeVisualScale} /> : null}
+      {pathStart ? <circle className="path-start-marker" r={visual.frameRadius + 44 * nodeVisualScale} /> : null}
+      {hoverAllocationPath ? <circle className="hover-path-marker" r={visual.frameRadius + 24 * nodeVisualScale} /> : null}
+      {noAllocationPath ? <circle className="no-path-marker" r={visual.frameRadius + 28 * nodeVisualScale} /> : null}
+      {selected ? <circle className="target-marker" r={visual.frameRadius + 34 * nodeVisualScale} /> : null}
+      <circle className="node-frame" r={visual.frameRadius} />
+      <circle className="node-core" r={radius}>
+        <title>{label}</title>
+      </circle>
+      {iconPath && (!compact || selected || pathStart) ? (
+        <image
+          className="node-icon"
+          href={iconPath}
+          x={-visual.iconSize / 2}
+          y={-visual.iconSize / 2}
+          width={visual.iconSize}
+          height={visual.iconSize}
+          clipPath={`url(#${iconClipPathId})`}
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+        />
+      ) : renderNodeGlyph(visual)}
+      {debug.showNodeIds ? <text className="node-id-label" y={-radius - 8}>{node.id}</text> : null}
+    </>
+  );
+
+  // One persistent hit target per passive. Adding artwork beside it never
+  // remounts a focused button, even when hover or zoom changes its detail.
+  if (dense) return (
+    <>
+      <circle {...button} className={`tree-node ${classes} ${dot ? "tree-dot" : "node-hit-target"}`}
+        cx={node.position.x} cy={node.position.y}
+        r={visual.frameRadius + (dot ? 0 : 16 * nodeVisualScale)}
+        strokeWidth={dot ? 32 * nodeVisualScale : undefined} />
+      {art && <g className={`node-art ${classes}`} transform={transform} aria-hidden="true"
+        data-ascendancy-id={ascendancyId}>{art}</g>}
+    </>
+  );
   return (
-    <g
-      className={`tree-node ${typeClass} ${visual.accentClass}${ascendancyClass ? ` ${ascendancyClass}` : ""}${weaponSetClass ? ` ${weaponSetClass}` : ""}${selected ? " selected" : ""}${pathStart ? " path-start" : ""}${noAllocationPath ? " no-allocation-path" : ""}${buildGoal ? " build-goal" : ""}${allocated ? " allocated" : ""}${allocationPath ? " allocation-path" : ""}${hoverAllocationPath ? " hover-allocation-path" : ""}${missingStats ? " missing-stats" : ""}${orphan ? " orphan-node" : ""}`}
-      transform={`translate(${node.position.x} ${node.position.y})`}
-      data-node-id={node.id}
-      data-ascendancy-id={node.flags.ascendancy ? node.ascendancy?.id : undefined}
-      role="button"
-      tabIndex={0}
-      aria-label={label}
-      aria-pressed={selected}
-      onPointerDown={(event) => onBeginNodePress(node.id, event)}
-      onClick={handleSelect}
-      onKeyDown={handleKeyDown}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
-    >
-      {dot ? (
-        <circle className="node-core tree-dot" r={visual.frameRadius}
-          style={{ strokeWidth: 32 * nodeVisualScale }} />
-      ) : (
-        <>
-          <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
-          {orphan ? <circle className="debug-ring orphan-ring" r={radius + 14 * nodeVisualScale} /> : null}
-          {missingStats ? <circle className="debug-ring missing-stats-ring" r={radius + 8 * nodeVisualScale} /> : null}
-          {visual.haloRadius ? <circle className="node-halo" r={visual.haloRadius} /> : null}
-          {buildGoal ? <circle className="build-goal-marker" r={visual.frameRadius + 52 * nodeVisualScale} /> : null}
-          {pathStart ? <circle className="path-start-marker" r={visual.frameRadius + 44 * nodeVisualScale} /> : null}
-          {hoverAllocationPath ? <circle className="hover-path-marker" r={visual.frameRadius + 24 * nodeVisualScale} /> : null}
-          {noAllocationPath ? <circle className="no-path-marker" r={visual.frameRadius + 28 * nodeVisualScale} /> : null}
-          {selected ? <circle className="target-marker" r={visual.frameRadius + 34 * nodeVisualScale} /> : null}
-          <circle className="node-frame" r={visual.frameRadius} />
-          <circle className="node-core" r={radius}>
-            <title>{label}</title>
-          </circle>
-          {iconPath && (!compact || selected || pathStart) ? (
-            <image
-              className="node-icon"
-              href={iconPath}
-              x={-visual.iconSize / 2}
-              y={-visual.iconSize / 2}
-              width={visual.iconSize}
-              height={visual.iconSize}
-              clipPath={`url(#${iconClipPathId})`}
-              preserveAspectRatio="xMidYMid meet"
-              aria-hidden="true"
-            />
-          ) : renderNodeGlyph(visual)}
-          {debug.showNodeIds ? <text className="node-id-label" y={-radius - 8}>{node.id}</text> : null}
-        </>
-      )}
+    <g {...button} className={`tree-node node-art ${classes}`} transform={transform}>
+      <circle className="node-hit-target" r={visual.frameRadius + 16 * nodeVisualScale} />
+      {art}
     </g>
   );
 });
@@ -1346,7 +1360,7 @@ function tooltipPositionFromClientPoint(clientX: number, clientY: number): Point
   });
 }
 
-function tooltipPositionFromElement(element: SVGGElement): Point {
+function tooltipPositionFromElement(element: SVGGraphicsElement): Point {
   const elementRect = element.getBoundingClientRect();
 
   return clampTooltipPosition({

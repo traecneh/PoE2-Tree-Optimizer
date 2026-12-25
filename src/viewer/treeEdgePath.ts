@@ -70,5 +70,9 @@ function positiveAngleDelta(fromAngle: number, toAngle: number): number {
 }
 
 function formatPathNumber(value: number): string {
+  // Most endpoints already have at most six fractional digits.
+  const exact = String(value);
+  const dot = exact.indexOf(".");
+  if (Number.isInteger(value) || (dot !== -1 && exact.length - dot <= 7 && !exact.includes("e"))) return exact;
   return Number(value.toFixed(6)).toString();
 }

@@ -435,6 +435,16 @@ describe("App", () => {
     expect(screen.queryByText(/nodes, .*links, version/i)).toBeNull();
   });
 
+  it("can show the loading view without mounting the sample tree, then recover if the download fails", async () => {
+    const loadTree = vi.fn(async (): Promise<TreeGraph> => { throw new Error("offline"); });
+    render(<App loadTree={loadTree} loadingView={<div role="status">Opening tree</div>} />);
+    expect(screen.getByText("Opening tree")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Precise Shot" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Precise Shot" })).toBeDefined();
+    expect(screen.queryByText("Opening tree")).toBeNull();
+    expect(loadTree).toHaveBeenCalledOnce();
+  });
+
   it("shows the version of the loaded tree instead of a hardcoded game version", async () => {
     stubTreeFetchWithGraph({ ...sampleGraph, gameVersion: "0.5.5f" });
 

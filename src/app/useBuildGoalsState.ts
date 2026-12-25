@@ -67,10 +67,23 @@ export function useBuildGoalsState({
   const optimizerRun = useRef<BuildGoalsOptimizationRun | undefined>(undefined);
   const allocationBeforeOptimization = useRef<AllocationPlan | undefined>(undefined);
   const optimizationRequest = useRef<BuildGoalsOptimizeRequest | undefined>(undefined);
-  const treeFingerprint = useMemo(() => optimizerTreeFingerprint(visibleGraph), [visibleGraph]);
-  const currentScoreVersion = useMemo<RouteScoreVersion>(() => ({
-    treeVersion: visibleGraph.gameVersion, treeFingerprint, scoringVersion: currentPassiveScoringVersion,
-  }), [visibleGraph.gameVersion, treeFingerprint]);
+  // Browsing the tree does not require a fingerprint. Compute it once, on
+  // first score/route use (including restoration), for this immutable graph.
+  const currentScoreVersion = useMemo<RouteScoreVersion>(() => {
+    let fingerprint: string | undefined;
+    return {
+      treeVersion: visibleGraph.gameVersion,
+      get treeFingerprint() { return fingerprint ??= optimizerTreeFingerprint(visibleGraph); },
+      scoringVersion: currentPassiveScoringVersion,
+    };
+  }, [visibleGraph]);
+  // Prepare the first ranking while the user chooses a Build Focus. A score
+  // request that arrives earlier reads the same fingerprint synchronously.
+  useEffect(() => {
+    if (optimizerSettings.mode !== "weighted" || typeof requestIdleCallback === "undefined") return;
+    const id = requestIdleCallback(() => { void currentScoreVersion.treeFingerprint; });
+    return () => cancelIdleCallback(id);
+  }, [currentScoreVersion, optimizerSettings.mode]);
   const allocationScoreInputs = useMemo<AllocatedTreeScoreInputs>(() => ({
     splitPersonality: allocationPlan.splitPersonality,
     graph: visibleGraph, nodeIds: allocationPlan.committedNodePath, edgeKeys: allocationPlan.committedEdgeKeys,
@@ -80,11 +93,16 @@ export function useBuildGoalsState({
   }), [visibleGraph, allocationPlan.splitPersonality, allocationPlan.committedNodePath, allocationPlan.committedEdgeKeys, rootNodeId, selectedAscendancyId,
     allocatedAscendancyNodeIds, weaponSetAllocationNodeIds, optimizerSettings, attributeBaseline, currentScoreVersion]);
   const displayedAllocationScore = useMemo(() => currentAllocatedTreeScore(allocationScore, allocationScoreInputs), [allocationScore, allocationScoreInputs]);
-  const validationKey = JSON.stringify([treeFingerprint, allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, [...(allocatedAscendancyNodeIds ?? [])].sort(), mainPointLimit,
+  const validationKey = JSON.stringify([allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, [...(allocatedAscendancyNodeIds ?? [])].sort(), mainPointLimit,
     weaponSetAllocationNodeIds[1], weaponSetAllocationNodeIds[2], weaponSetAttachmentNodeIds, scoringBaselineKey]);
-  const currentValidationState = useRef({ visibleGraph, splitPersonality: allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline });
-  currentValidationState.current = { visibleGraph, splitPersonality: allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId, allocatedAscendancyNodeIds, mainPointLimit, treeFingerprint, validationKey, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline };
-  const validationCache = useRef<{ request: BuildGoalsOptimizeRequest; key: string; validation: BuildGoalsValidation } | undefined>(undefined);
+  const validationState = {
+    visibleGraph, splitPersonality: allocationPlan.splitPersonality, rootNodeId, selectedAscendancyId,
+    allocatedAscendancyNodeIds, mainPointLimit, scoreVersion: currentScoreVersion, validationKey,
+    weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, scoringAttributeBaseline,
+  };
+  const currentValidationState = useRef(validationState);
+  currentValidationState.current = validationState;
+  const validationCache = useRef<{ request: BuildGoalsOptimizeRequest; graph: TreeGraph; key: string; validation: BuildGoalsValidation } | undefined>(undefined);
 
   const buildGoalNodeIdSet = useMemo(
     () => new Set(buildGoalNodeIds),
@@ -206,7 +224,7 @@ export function useBuildGoalsState({
     if (!request) return buildGoalsValidationFailure([{ code: "stale-run", kind: "invalid", message: "This route has no active optimization request. Optimize again." }]);
     const current = currentValidationState.current;
     const cached = validationCache.current;
-    const validation = cached?.request === request && cached.key === current.validationKey ? cached.validation : createBuildGoalsValidation({
+    const validation = cached?.request === request && cached.graph === current.visibleGraph && cached.key === current.validationKey ? cached.validation : createBuildGoalsValidation({
       ...request, graph: current.visibleGraph, rootNodeId: current.rootNodeId ?? request.rootNodeId,
       splitPersonality: current.splitPersonality,
       attributeBaseline: current.scoringAttributeBaseline,
@@ -214,7 +232,7 @@ export function useBuildGoalsState({
       totalPointLimit: current.mainPointLimit,
       weaponSets: fixedWeapons(current.visibleGraph, current.weaponSetAllocationNodeIds, current.weaponSetAttachmentNodeIds, request.baseNodeIds, current.rootNodeId),
     });
-    validationCache.current = { request, key: current.validationKey, validation };
+    validationCache.current = { request, graph: current.visibleGraph, key: current.validationKey, validation };
     const issues = validation.validateResult(result, true);
     return issues.length ? buildGoalsValidationFailure(issues) : result;
   }, []);
@@ -233,7 +251,7 @@ export function useBuildGoalsState({
         && current.committedEdgeKeys.length === original.committedEdgeKeys.length
         && current.committedEdgeKeys.every((id, i) => id === original.committedEdgeKeys[i]);
       if (!sameCommitted) return current;
-      if (request?.treeFingerprint === currentValidationState.current.treeFingerprint) return original;
+      if (request?.treeFingerprint === currentValidationState.current.scoreVersion.treeFingerprint) return original;
       return { ...current, previewNodePath: [], previewEdgeKeys: [], previewRouteNodePath: [], previewHighlightNodeIds: [], previewHighlightEdgeKeys: [] };
     });
     setBuildGoalStatus({ kind: "error", message: result.message ?? "The optimized route failed validation. Optimize again." });
@@ -330,7 +348,7 @@ export function useBuildGoalsState({
       allocationPool: "main",
       splitPersonality: baseAllocation.splitPersonality,
       rootNodeId: rootNodeId ?? baseNodeIds[0],
-      treeFingerprint,
+      treeFingerprint: currentScoreVersion.treeFingerprint,
       visibility: { selectedAscendancyId, allocatedAscendancyNodeIds },
       totalPointLimit: mainPointLimit,
       weaponSets: fixedWeapons(visibleGraph, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, baseNodeIds, rootNodeId),
@@ -347,7 +365,7 @@ export function useBuildGoalsState({
     };
     optimizationRequest.current = request;
     const validation = createBuildGoalsValidation(request);
-    validationCache.current = { request, key: currentValidationState.current.validationKey, validation };
+    validationCache.current = { request, graph: visibleGraph, key: currentValidationState.current.validationKey, validation };
     if (validation.issues.length) { rejectOptimizedResult(buildGoalsValidationFailure(validation.issues)); return; }
     const run = runOptimization(request, {
       onProgress: (result) => {
@@ -377,7 +395,7 @@ export function useBuildGoalsState({
     optimizedPreview,
     visibleGraph,
     rootNodeId,
-    treeFingerprint,
+    currentScoreVersion,
     selectedAscendancyId,
     allocatedAscendancyNodeIds,
     rejectOptimizedResult,
@@ -438,11 +456,11 @@ export function useBuildGoalsState({
     const baseNodeIds = allocationPlan.committedNodePath;
     return {
       graph: visibleGraph, rootNodeId, mode: "shortest", goalNodeIds: buildGoalNodeIds,
-      treeFingerprint, totalPointLimit: mainPointLimit, visibility: { selectedAscendancyId, allocatedAscendancyNodeIds },
+      treeFingerprint: currentScoreVersion.treeFingerprint, totalPointLimit: mainPointLimit, visibility: { selectedAscendancyId, allocatedAscendancyNodeIds },
       baseNodeIds, baseEdgeKeys: allocationPlan.committedEdgeKeys, splitPersonality: allocationPlan.splitPersonality,
       weaponSets: fixedWeapons(visibleGraph, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds, baseNodeIds, rootNodeId),
     };
-  }, [rootNodeId, buildGoalNodeIds, canDiscardPreview, allocationPlan, visibleGraph, treeFingerprint,
+  }, [rootNodeId, buildGoalNodeIds, canDiscardPreview, allocationPlan, visibleGraph, currentScoreVersion,
     mainPointLimit, selectedAscendancyId, allocatedAscendancyNodeIds, weaponSetAllocationNodeIds, weaponSetAttachmentNodeIds]);
 
   return {

@@ -965,20 +965,24 @@ button {
   stroke-width: 12px;
 }
 
-.tree-node .node-hit-target,
-.tree-node .node-halo,
-.tree-node .node-frame,
-.tree-node .node-core {
+.node-art[aria-hidden="true"] { pointer-events: none; }
+
+.node-art .node-hit-target,
+.node-art .node-halo,
+.node-art .node-frame,
+.node-art .node-core {
   cursor: pointer;
 }
 
-.tree-node .node-hit-target {
+.tree-node.node-hit-target,
+.node-art .node-hit-target {
+  cursor: pointer;
   fill: transparent;
   pointer-events: all;
   stroke: none;
 }
 
-.tree-node .target-marker {
+.node-art .target-marker {
   fill: rgba(255, 232, 154, 0.12);
   pointer-events: none;
   stroke: #ffe89a;
@@ -986,7 +990,7 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node .path-start-marker {
+.node-art .path-start-marker {
   fill: rgba(112, 212, 255, 0.12);
   pointer-events: none;
   stroke: #70d4ff;
@@ -995,7 +999,7 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node .hover-path-marker {
+.node-art .hover-path-marker {
   fill: rgba(145, 232, 255, 0.1);
   pointer-events: none;
   stroke: #91e8ff;
@@ -1003,7 +1007,7 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node .no-path-marker {
+.node-art .no-path-marker {
   fill: rgba(255, 126, 92, 0.12);
   pointer-events: none;
   stroke: #ff7e5c;
@@ -1011,13 +1015,13 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node .node-halo {
+.node-art .node-halo {
   fill: #263648;
   opacity: 0.34;
   pointer-events: none;
 }
 
-.tree-node .build-goal-marker {
+.node-art .build-goal-marker {
   fill: rgba(194, 137, 255, 0.12);
   pointer-events: none;
   stroke: #c289ff;
@@ -1026,19 +1030,19 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node .node-frame {
+.node-art .node-frame {
   fill: #10161e;
   stroke: #2f3a49;
   stroke-width: 3;
 }
 
-.tree-node .node-core {
+.node-art .node-core {
   fill: #8fa4bb;
   stroke: #0a0f16;
   stroke-width: 2;
 }
 
-.tree-node .node-glyph {
+.node-art .node-glyph {
   fill: none;
   pointer-events: none;
   stroke: #dce6f1;
@@ -1047,163 +1051,176 @@ button {
   stroke-width: 3;
 }
 
-.tree-node .node-icon {
+.node-art .node-icon {
   opacity: 0.94;
   pointer-events: none;
 }
 
-.tree-node.small .node-frame,
-.tree-node.attribute .node-frame {
+.node-art.small .node-frame,
+.node-art.attribute .node-frame {
   stroke: #506173;
 }
 
-.tree-node.small .node-core,
-.tree-node.attribute .node-core {
+.node-art.small .node-core,
+.node-art.attribute .node-core {
   fill: #8fa4bb;
 }
 
-.tree-node.attribute .node-glyph {
+.node-art.attribute .node-glyph {
   stroke: #e2ebf4;
   stroke-width: 2.5;
 }
 
-.tree-node.notable .node-core {
+.node-art.notable .node-core {
   fill: #6c5323;
 }
 
-.tree-node.notable .node-halo {
+.node-art.notable .node-halo {
   fill: #5f451f;
 }
 
-.tree-node.notable .node-frame {
+.node-art.notable .node-frame {
   stroke: #caa557;
   stroke-width: 4;
 }
 
-.tree-node.notable .node-glyph {
+.node-art.notable .node-glyph {
   fill: rgba(214, 179, 93, 0.32);
   stroke: #f1d391;
 }
 
-.tree-node.keystone .node-core {
+.node-art.keystone .node-core {
   fill: #5e2a20;
 }
 
-.tree-node.keystone .node-halo {
+.node-art.keystone .node-halo {
   fill: #623021;
 }
 
-.tree-node.keystone .node-frame {
+.node-art.keystone .node-frame {
   stroke: #c9704c;
   stroke-width: 5;
 }
 
-.tree-node.keystone .node-glyph {
+.node-art.keystone .node-glyph {
   fill: rgba(201, 112, 76, 0.38);
   stroke: #f0b28f;
 }
 
-.tree-node.jewel-socket .node-core {
+.node-art.jewel-socket .node-core {
   fill: #184842;
 }
 
-.tree-node.jewel-socket .node-halo {
+.node-art.jewel-socket .node-halo {
   fill: #1d514a;
 }
 
-.tree-node.jewel-socket .node-frame {
+.node-art.jewel-socket .node-frame {
   stroke: #66b5a4;
   stroke-width: 4;
 }
 
-.tree-node.jewel-socket .node-glyph {
+.node-art.jewel-socket .node-glyph {
   fill: rgba(107, 182, 166, 0.3);
   stroke: #a6eadf;
 }
 
-.tree-node.class-start .node-core {
+.node-art.class-start .node-core {
   fill: #4c5e70;
 }
 
-.tree-node.class-start .node-halo {
+.node-art.class-start .node-halo {
   fill: #66788c;
 }
 
-.tree-node.class-start .node-frame {
+.node-art.class-start .node-frame {
   stroke: #c9d8e8;
   stroke-width: 5;
 }
 
-.tree-node.class-start .node-glyph {
+.node-art.class-start .node-glyph {
   stroke: #f2f7fb;
   stroke-width: 3.2;
 }
 
-.tree-node.node-accent-strength .node-core {
+.tree-dot.node-accent-strength,
+.node-art.node-accent-strength .node-core {
   fill: #a45f54;
 }
 
-.tree-node.node-accent-dexterity .node-core {
+.tree-dot.node-accent-dexterity,
+.node-art.node-accent-dexterity .node-core {
   fill: #639a73;
 }
 
-.tree-node.node-accent-intelligence .node-core {
+.tree-dot.node-accent-intelligence,
+.node-art.node-accent-intelligence .node-core {
   fill: #5c79b6;
 }
 
-.tree-node.node-accent-critical .node-core {
+.tree-dot.node-accent-critical,
+.node-art.node-accent-critical .node-core {
   fill: #b08a46;
 }
 
-.tree-node.node-accent-evasion .node-core {
+.tree-dot.node-accent-evasion,
+.node-art.node-accent-evasion .node-core {
   fill: #5f947f;
 }
 
-.tree-node.node-accent-energy-shield .node-core,
-.tree-node.node-accent-spell .node-core {
+.tree-dot.node-accent-energy-shield,
+.node-art.node-accent-energy-shield .node-core,
+.tree-dot.node-accent-spell,
+.node-art.node-accent-spell .node-core {
   fill: #637db2;
 }
 
-.tree-node.node-accent-armour .node-core {
+.tree-dot.node-accent-armour,
+.node-art.node-accent-armour .node-core {
   fill: #967057;
 }
 
-.tree-node.node-accent-minion .node-core {
+.tree-dot.node-accent-minion,
+.node-art.node-accent-minion .node-core {
   fill: #806aa6;
 }
 
-.tree-node.node-accent-fire .node-core {
+.tree-dot.node-accent-fire,
+.node-art.node-accent-fire .node-core {
   fill: #a66545;
 }
 
-.tree-node.node-accent-cold .node-core {
+.tree-dot.node-accent-cold,
+.node-art.node-accent-cold .node-core {
   fill: #6f9fb3;
 }
 
-.tree-node.node-accent-lightning .node-core {
+.tree-dot.node-accent-lightning,
+.node-art.node-accent-lightning .node-core {
   fill: #aaa054;
 }
 
-.tree-node.node-accent-chaos .node-core {
+.tree-dot.node-accent-chaos,
+.node-art.node-accent-chaos .node-core {
   fill: #755a91;
 }
 
 /* The transparent stroke preserves the detailed node's original hit area. */
-.tree-node .tree-dot { pointer-events: all; stroke: transparent; }
-.tree-node.notable .tree-dot { fill: #c9a35e; }
-.tree-node.keystone .tree-dot { fill: #db8a58; }
-.tree-node.jewel-socket .tree-dot { fill: #72bcad; }
-.tree-node:focus-visible .tree-dot { fill: white; outline: 2px solid white; outline-offset: 2px; }
+.tree-dot { fill: #8fa4bb; stroke: transparent; pointer-events: all; cursor: pointer; }
+.tree-node.notable.tree-dot { fill: #c9a35e; }
+.tree-node.keystone.tree-dot { fill: #db8a58; }
+.tree-node.jewel-socket.tree-dot { fill: #72bcad; }
+.tree-node:focus-visible.tree-dot { fill: white; outline: 2px solid white; outline-offset: 2px; }
 
-.tree-node.inactive-ascendancy {
+:is(.tree-node, .node-art).inactive-ascendancy {
   opacity: 0.14;
 }
 
-.tree-node.inactive-ascendancy.class-ascendancy,
+:is(.tree-node, .node-art).inactive-ascendancy.class-ascendancy,
 .search-match-node.inactive-ascendancy.class-ascendancy,
 .search-focus-node.inactive-ascendancy.class-ascendancy { opacity: 0.32; }
 
-.tree-node.inactive-ascendancy.ascendancy-inspected { opacity: 1; }
+:is(.tree-node, .node-art).inactive-ascendancy.ascendancy-inspected { opacity: 1; }
 .search-match-node.inactive-ascendancy,
 .search-focus-node.inactive-ascendancy { opacity: 0.14; }
 .search-match-node.inactive-ascendancy.ascendancy-inspected,
@@ -1218,130 +1235,131 @@ button {
   opacity: 1;
 }
 
-.tree-node.active-ascendancy .node-halo {
+.node-art.active-ascendancy .node-halo {
   fill: #7f6f37;
   opacity: 0.42;
 }
 
-.tree-node.active-ascendancy .node-frame {
+.node-art.active-ascendancy .node-frame {
   stroke: #d8c06d;
   stroke-width: 5;
 }
 
-.tree-node.active-ascendancy.class-start .node-frame {
+.node-art.active-ascendancy.class-start .node-frame {
   stroke-width: 7;
 }
 
-.tree-node.active-ascendancy .node-core {
+.node-art.active-ascendancy .node-core {
   stroke: #fff0a8;
   stroke-width: 2.5;
 }
 
-.tree-node.selected .node-frame,
-.tree-node:focus-visible .node-frame {
+.node-art.selected .node-frame,
+.tree-node:focus-visible + .node-art .node-frame,
+.node-art:focus-visible .node-frame {
   stroke: #ffffff;
   stroke-width: 6;
 }
 
-.tree-node.build-goal .node-frame {
+.node-art.build-goal .node-frame {
   stroke: #c289ff;
   stroke-width: 8;
 }
 
-.tree-node.weapon-set-node .node-frame {
+.node-art.weapon-set-node .node-frame {
   stroke-width: 5;
 }
 
-.tree-node.weapon-set-1 .node-frame {
+.node-art.weapon-set-1 .node-frame {
   stroke: #ffbf5f;
 }
 
-.tree-node.weapon-set-2 .node-frame {
+.node-art.weapon-set-2 .node-frame {
   stroke: #74cfff;
 }
 
-.tree-node.weapon-set-both .node-frame {
+.node-art.weapon-set-both .node-frame {
   stroke: #f2f1a1;
   stroke-dasharray: 10 6;
 }
 
-.tree-node.inactive-weapon-set-node:not(.allocated) .node-frame {
+.node-art.inactive-weapon-set-node:not(.allocated) .node-frame {
   opacity: 0.82;
   stroke-width: 4;
 }
 
-.tree-node.active-weapon-set-node .node-core {
+.node-art.active-weapon-set-node .node-core {
   stroke-width: 3;
 }
 
-.tree-node.weapon-set-1.active-weapon-set-node .node-core {
+.node-art.weapon-set-1.active-weapon-set-node .node-core {
   stroke: #ffe4a8;
 }
 
-.tree-node.weapon-set-2.active-weapon-set-node .node-core {
+.node-art.weapon-set-2.active-weapon-set-node .node-core {
   stroke: #c7f0ff;
 }
 
-.tree-node.weapon-set-both.active-weapon-set-node .node-core {
+.node-art.weapon-set-both.active-weapon-set-node .node-core {
   stroke: #ffffcf;
 }
 
-.tree-node.allocated .node-halo {
+.node-art.allocated .node-halo {
   fill: #54b899;
   opacity: 0.35;
 }
 
-.tree-node.allocated .node-frame {
+.node-art.allocated .node-frame {
   stroke: #78d6bd;
   stroke-width: 6;
 }
 
-.tree-node.allocated .node-core {
+.node-art.allocated .node-core {
   stroke: #d4fff4;
   stroke-width: 3;
 }
 
-.tree-node.path-start .node-frame {
+.node-art.path-start .node-frame {
   stroke: #70d4ff;
   stroke-width: 8;
 }
 
-.tree-node.path-start .node-core {
+.node-art.path-start .node-core {
   stroke: #e8f8ff;
   stroke-width: 3.5;
 }
 
-.tree-node.no-allocation-path .node-frame {
+.node-art.no-allocation-path .node-frame {
   stroke: #ff7e5c;
   stroke-width: 7;
 }
 
-.tree-node.no-allocation-path .node-core {
+.node-art.no-allocation-path .node-core {
   stroke: #ffd2c4;
   stroke-width: 3;
 }
 
-.tree-node.allocation-path .node-halo {
+.node-art.allocation-path .node-halo {
   fill: #d5b45a;
   opacity: 0.42;
 }
 
-.tree-node.allocation-path .node-frame {
+.node-art.allocation-path .node-frame {
   stroke: #f3d67a;
   stroke-width: 7;
 }
 
-.tree-node.allocation-path .node-core {
+.node-art.allocation-path .node-core {
   stroke: #fff1b6;
   stroke-width: 3;
 }
 
-.tree-node.hover-allocation-path .node-frame {
+.node-art.hover-allocation-path .node-frame {
   stroke: #91e8ff;
   stroke-width: 6;
 }
 
-.tree-node.hover-allocation-path .node-core {
+.node-art.hover-allocation-path .node-core {
   stroke: #e9fbff;
   stroke-width: 2.5;
 }
@@ -1378,23 +1396,24 @@ button {
   vector-effect: non-scaling-stroke;
 }
 
-.tree-node.selected .node-core,
-.tree-node:focus-visible .node-core {
+.node-art.selected .node-core,
+.tree-node:focus-visible + .node-art .node-core,
+.node-art:focus-visible .node-core {
   stroke: #ffffff;
   stroke-width: 2.5;
 }
 
-.tree-node .debug-ring {
+.node-art .debug-ring {
   fill: none;
   pointer-events: none;
   stroke-width: 4;
 }
 
-.tree-node .missing-stats-ring {
+.node-art .missing-stats-ring {
   stroke: #ff4d4d;
 }
 
-.tree-node .orphan-ring {
+.node-art .orphan-ring {
   stroke: #ffcc4d;
 }
 

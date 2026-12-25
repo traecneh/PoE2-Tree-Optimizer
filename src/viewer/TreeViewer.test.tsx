@@ -50,6 +50,38 @@ describe("TreeViewer", () => {
     });
   }
 
+  it("keeps one stable keyboard and pointer target per node when a large tree gains detail", () => {
+    const nodes = { ...sampleGraph.nodes };
+    for (let i = 0; i < 260; i++) {
+      const id = "extra-" + i;
+      nodes[id] = { id, stats: [], flags: { small: true }, position: { x: i * 100, y: 0 } };
+    }
+    const graph = { ...sampleGraph, nodes };
+    const onSelectNode = vi.fn();
+    const props = { graph, debug: debugOff, onSelectNode };
+    const { container, rerender } = render(<TreeViewer {...props} />);
+    const id = "precise_shot";
+    const target = () => container.querySelector<SVGCircleElement>('[data-node-id="precise_shot"]')!;
+    const button = target();
+    expect(container.querySelectorAll(".tree-node").length).toBe(Object.keys(nodes).length);
+    expect(button.classList.contains("tree-dot")).toBe(true);
+    const hitRadius = Number(button.getAttribute("r")) + Number(button.getAttribute("stroke-width")) / 2;
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(onSelectNode).toHaveBeenCalledWith(id);
+    rerender(<TreeViewer {...props} selectedNodeId={id} />);
+    expect(target()).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(Number(button.getAttribute("r"))).toBe(hitRadius);
+    expect(button.nextElementSibling?.querySelector(".target-marker")).toBeTruthy();
+    fireEvent.click(button);
+    expect(onSelectNode).toHaveBeenCalledTimes(2);
+    rerender(<TreeViewer {...props} />);
+    expect(target()).toBe(button);
+    expect(button.classList.contains("tree-dot")).toBe(true);
+  });
+
   it("resets the view after zooming", () => {
     render(<TreeViewer graph={sampleGraph} onSelectNode={vi.fn()} debug={debugOff} />);
 

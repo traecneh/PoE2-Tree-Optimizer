@@ -29,32 +29,25 @@ export function useGraphPathStartState({
     () => buildClassStartOptions(baseGraph),
     [baseGraph],
   );
-  const selectedClassStartOption = useMemo(
-    () => (selectedClassStartId
-      ? classStartOptions.find((option) => option.id === selectedClassStartId)
-      : undefined),
-    [classStartOptions, selectedClassStartId],
-  );
+  // Resolve the start before projecting the tree. The fixture's class ID
+  // may not exist in the real snapshot, which would cause a second layout.
+  const selectedClassStartOption = classStartOptions.find(option => option.id === selectedClassStartId)
+    ?? classStartOptions.find(option => option.nodeId === pathStartNodeId)
+    ?? classStartOptions[0];
   const selectedAscendancy = selectedClassStartOption?.ascendancy;
   const graph = useMemo(() =>
     withPassiveOverrides(baseGraph, passiveOverridesFor(baseGraph, selectedClassStartOption)),
   [baseGraph, selectedClassStartOption]);
 
   useLayoutEffect(() => {
-    const currentOption = selectedClassStartId
-      ? classStartOptions.find((option) => option.id === selectedClassStartId)
-      : undefined;
-    const nextOption = currentOption
-      ?? (pathStartNodeId ? classStartOptions.find((option) => option.nodeId === pathStartNodeId) : undefined)
-      ?? classStartOptions[0];
-
+    const nextOption = selectedClassStartOption;
     if (nextOption?.id !== selectedClassStartId) {
       setSelectedClassStartId(nextOption?.id);
     }
     if (nextOption?.nodeId !== pathStartNodeId) {
       setPathStartNodeId(nextOption?.nodeId);
     }
-  }, [classStartOptions, pathStartNodeId, selectedClassStartId]);
+  }, [selectedClassStartOption, pathStartNodeId, selectedClassStartId]);
 
   useEffect(() => {
     let active = true;
@@ -81,11 +74,11 @@ export function useGraphPathStartState({
     graph,
     graphLoadStatus,
     classStartOptions,
-    selectedClassStartId,
+    selectedClassStartId: selectedClassStartOption?.id,
     setSelectedClassStartId,
     selectedClassStartOption,
     selectedAscendancy,
-    pathStartNodeId,
+    pathStartNodeId: selectedClassStartOption?.nodeId,
     setPathStartNodeId,
   };
 }
