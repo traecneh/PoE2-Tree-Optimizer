@@ -7,7 +7,7 @@ import {
 } from "./spectreCatalog";
 import { parseSpectreLevel, skillHitRanges, skillTypes, type SpectreSkill } from "./spectreSkills";
 import { reservationEfficiencyPreset } from "./spectreSpirit";
-import { defaultSpiritBudget, scoreSpectre, viabilityLevel, type SpectreViability } from "./spectreViability";
+import { defaultMovementMode, defaultSpiritBudget, movementScenario, scoreSpectre, viabilityLevel, type SpectreViability } from "./spectreViability";
 import { bossingScoreRange } from "./spectreBossingRange";
 import { ScoringEvidence } from "./ScoringEvidence";
 import type { MovementMode } from "./spectreEvidence";
@@ -38,7 +38,7 @@ const initialFilters = {
 export function Monsters() {
   const [spirit, setSpirit] = useState(String(defaultSpiritBudget));
   const [useEfficiencyPreset, setUseEfficiencyPreset] = useState(false);
-  const [movementMode, setMovementMode] = useState<MovementMode>("base");
+  const [movementMode, setMovementMode] = useState<MovementMode>(defaultMovementMode);
   const [levelInput, setLevelInput] = useState("65");
   const [filters, setFilters] = useState<Omit<SpectreFilters, "budget">>(initialFilters);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -49,7 +49,7 @@ export function Monsters() {
   const reservationEfficiency = useEfficiencyPreset ? reservationEfficiencyPreset : 0;
   const spectreLevel = parseSpectreLevel(levelInput);
   const allEntries = useMemo(() => {
-    if (scoreBudget === defaultSpiritBudget && !reservationEfficiency && movementMode === "base") return catalog.entries;
+    if (scoreBudget === defaultSpiritBudget && !reservationEfficiency && movementMode === defaultMovementMode) return catalog.entries;
     return catalog.entries.map(entry => {
       const candidate = { ...entry, movementMode };
       return { ...candidate, viability: scoreSpectre(candidate, scoreBudget, { reservationEfficiency }) };
@@ -113,9 +113,9 @@ export function Monsters() {
             setMovementMode(event.currentTarget.value as MovementMode);
             setPage(1);
           }}>
-            <option value="base">Base speed</option>
-            <option value="run">Faster stance</option>
-            <option value="walk">Slower stance</option>
+            <option value="run">Fastest Available</option>
+            <option value="base">Base Speed</option>
+            <option value="walk">Slowest Available</option>
           </select>
         </label>
         <div className="monsters-quick-filters monsters-reservation">
@@ -135,7 +135,7 @@ export function Monsters() {
       </div>
     </section>
 
-    <SpectreLineup budget={budget} reservationEfficiency={reservationEfficiency} filteredEntries={entries}
+    <SpectreLineup budget={budget} reservationEfficiency={reservationEfficiency} allEntries={allEntries} filteredEntries={entries}
       movementMode={movementMode} searchKey={JSON.stringify([budget, reservationEfficiency, movementMode, filters])}
       hideUnverified={filters.hideUnverified} hideSlower={filters.hideSlower} />
 
@@ -223,8 +223,8 @@ export function Monsters() {
       <p className="monsters-score-note">
         Scores out of 100 for a single variant at level {viabilityLevel} with {scoreBudget} free Spirit
         {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}. Overall averages Clear and Bossing.
-        {movementMode !== "base" && <> Testing the {movementMode === "run" ? "faster" : "slower"} stance where supported.
-          Speed filters still use base tags{filters.hideSlower ? " · uncheck Hide medium and slower to see slow starters" : ""}.</>}
+        {movementMode !== "base" && <> Scores and filters use each Spectre’s {movementMode === "run" ? "fastest" : "slowest"} supported speed.
+          Stance uptime is unknown.</>}
       </p>
 
       {entries.length ? <>
@@ -251,7 +251,7 @@ export function Monsters() {
 
     <footer className="monsters-source">
       <p>Bind Spectre starts at character level 22. Encounter levels are area levels.
-        Life and damage are base multipliers. Listed movement is a data tag.</p>
+        Life and damage are base multipliers. Movement tags describe base speed. Alternate speed groups are estimated from the selected stance.</p>
       <p>{number.format(catalog.coverage.sourceForms)} source forms matched to Steam build {catalog.steamBuild}.
         Bind Spectre eligibility is checked on the wild form. Forms that bind to the same summon share a row.
         Base Spirit uses the reservation formula from the installed Steam client.</p>
@@ -348,6 +348,7 @@ function ScoreCell({ entry, label, score }: {
 function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps) {
   const [first, ...otherAreas] = visibleEncounters(entry, availability);
   const { spiritCost } = entry.viability;
+  const movement = movementScenario(entry);
   const capacity = budget === undefined ? undefined : spiritCapacity(budget, spiritCost);
   // A timing-only action already appears on the damage card it triggers.
   const skills = entry.kit?.skills ?? [];
@@ -374,7 +375,8 @@ function SpectreDetails({ entry, budget, availability, spectreLevel }: RowProps)
           <div><dt>Role</dt><dd>{entry.role}</dd></div>
           <div><dt>Life</dt><dd>{entry.life}%</dd></div>
           <div><dt>Damage</dt><dd>{entry.damage}%</dd></div>
-          <div><dt>Movement</dt><dd>{movementLabel(entry)} · {entry.movementSpeed}</dd></div>
+          <div><dt>{movement.mode === "base" ? "Movement" : "Selected speed"}</dt><dd>{movementLabel(entry)} · {movement.speed}</dd></div>
+          {movement.mode !== "base" && <div><dt>Base speed</dt><dd>{entry.movementSpeed}</dd></div>}
           <div><dt>Base attack time</dt><dd>{entry.attackTimeMs ? seconds(entry.attackTimeMs) : "Unavailable"}</dd></div>
         </dl>
         {entry.kit?.physicalAttackLifeLeechPercent ? <p>

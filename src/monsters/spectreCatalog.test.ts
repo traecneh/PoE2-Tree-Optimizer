@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalog, defaultSpectreVisibility, filterSpectres, movementLabel, parseSpirit, spiritCapacity, visibleEncounters, type SpectreFilters } from "./spectreCatalog";
 import { ailmentThresholdAt, parseSpectreLevel, shockRules, skillHitRanges } from "./spectreSkills";
-import { clearWindowSeconds, defaultSpiritBudget, lineupGroupDelivery, scoreSpectre, viabilityLevel } from "./spectreViability";
+import { clearWindowSeconds, defaultSpiritBudget, lineupGroupDelivery, movementScenario, scoreSpectre, viabilityLevel } from "./spectreViability";
 import { reservationEfficiencyPreset, spectreSpiritCost } from "./spectreSpirit";
 import { bossingScoreRange } from "./spectreBossingRange";
 
@@ -600,6 +600,47 @@ describe("campaign spectre catalog", () => {
     expect(filterSpectres([unknown], filters)).toEqual([]);
     expect(filterSpectres([unknown], { ...filters, hideUnverified: false })).toEqual([unknown]);
     expect(filterSpectres([unknown], { ...filters, hideUnverified: false, availability: "act4" })).toEqual([]);
+  });
+
+  it("defaults to the fastest available speed with no switch cost for base fallbacks", () => {
+    const brute = catalog.entries.find(e => e.name === "Azak Brute")!;
+    expect(movementScenario(brute)).toEqual({ mode: "run", speed: 53.1, transition: 1.6 });
+    expect(movementLabel(brute)).toBe("Very fast");
+    expect(brute.viability).toEqual(scoreSpectre({ ...brute, movementMode: "run" }));
+    expect(brute.viability.score).toBeGreaterThan(scoreSpectre({ ...brute, movementMode: "base" }).score);
+    const dread = catalog.entries.find(e => e.name === "Dread Abomination")!;
+    expect(movementScenario(dread)).toEqual({ mode: "base", speed: 55, transition: 0 });
+    expect(movementScenario({ ...dread, movementMode: "walk" }).speed).toBe(22);
+    expect(movementScenario({ ...brute, movementMode: "walk" })).toEqual({ mode: "base", speed: 15, transition: 0 });
+
+    for (const entry of catalog.entries) {
+      const available = [entry.movementSpeed, entry.evidence?.run?.speed, entry.evidence?.walk?.speed]
+        .filter((value): value is number => value !== undefined);
+      expect(movementScenario(entry).speed).toBe(Math.max(...available));
+      expect(movementScenario({ ...entry, movementMode: "walk" }).speed).toBe(Math.min(...available));
+    }
+  });
+
+  it("keeps the speed filters, tag search and movement ordering in sync with the selected model", () => {
+    const filters = { ...defaults, ...defaultSpectreVisibility, sort: "movement" as const };
+    const fastest = filterSpectres(catalog.entries, filters);
+    const base = filterSpectres(catalog.entries.map(e => ({ ...e, movementMode: "base" })), filters);
+    const slowest = filterSpectres(catalog.entries.map(e => ({ ...e, movementMode: "walk" })), filters);
+    expect([fastest.length, base.length, slowest.length]).toEqual([291, 249, 201]);
+    expect(fastest.filter(e => !base.some(other => other.id === e.id))).toHaveLength(42);
+    expect(fastest.some(e => e.name === "Azak Brute")).toBe(true);
+    expect(base.some(e => e.name === "Azak Brute")).toBe(false);
+    expect(slowest.some(e => e.name === "Dread Abomination")).toBe(false);
+    expect(fastest.some(e => e.name === "Nymph Wasp")).toBe(false);
+    for (const pool of [fastest, base, slowest]) {
+      const speeds = pool.map(e => movementScenario(e).speed);
+      expect(speeds).toEqual([...speeds].sort((a, b) => b - a));
+    }
+    const shrike = catalog.entries.find(e => e.name === "Raven Shrike")!;
+    expect(filterSpectres([shrike], { ...filters, movement: "Fast", query: "fast_movement" })).toHaveLength(1);
+    expect(filterSpectres([shrike], { ...filters, query: "slow_movement" })).toHaveLength(0);
+    expect(movementLabel({ ...shrike, movementMode: "base" })).toBe("Slow");
+    expect(shrike.movementTags).toContain("slow_movement");
   });
 
   it("defaults to hiding unverified locations and medium-or-slower variants independently", () => {

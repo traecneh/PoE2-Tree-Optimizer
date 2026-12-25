@@ -4,6 +4,7 @@ import { spectreSpiritCost } from "./spectreSpirit";
 
 export const viabilityLevel = 65;
 export const defaultSpiritBudget = 450;
+export const defaultMovementMode = "run" as const;
 export const clearWindowSeconds = 5;
 export const clearPackSize = 8;
 export const bossWindowSeconds = 8;
@@ -34,10 +35,15 @@ const movementPressure = {
 };
 const inRangeFloor = { clear: 0.05, boss: 0.15 };
 
-export function movementScenario(spectre: ScoreInput) {
-  const mode = spectre.movementMode ?? "base";
+export function movementScenario(spectre: Pick<Spectre, "movementMode" | "movementSpeed" | "evidence">) {
+  const mode = spectre.movementMode ?? defaultMovementMode;
+  const base = spectre.movementSpeed;
   const stance = mode === "base" ? undefined : spectre.evidence?.[mode];
-  return { speed: stance?.speed ?? spectre.movementSpeed, transition: (stance?.transitionMs ?? 0) / 1000 };
+  // Base speed is always available. A fallback doesn't pay a stance switch.
+  if (stance && (mode === "run" ? stance.speed > base : stance.speed < base)) {
+    return { mode, speed: stance.speed, transition: (stance.transitionMs ?? 0) / 1000 };
+  }
+  return { mode: "base" as const, speed: base, transition: 0 };
 }
 
 function movementUptime(speed: number, reach: Reach, clear: boolean, extraReach: number) {

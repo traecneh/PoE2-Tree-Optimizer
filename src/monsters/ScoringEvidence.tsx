@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import type { Spectre } from "./spectreCatalog";
 import type { MovementMode } from "./spectreEvidence";
-import { scoreSpectre } from "./spectreViability";
+import { movementScenario, scoreSpectre } from "./spectreViability";
 
 const seconds = (ms: number) => (ms / 1000).toLocaleString("en", { maximumFractionDigits: 3 }) + " s";
 
@@ -45,10 +45,10 @@ export function scoreConfidence(entry: Spectre) {
 }
 
 export function ScoringEvidence({ entry }: { entry: Spectre }) {
-  const { evidence, movementMode = "base", viability, kit } = entry;
+  const { evidence, viability, kit } = entry;
   const { level, notes } = scoreConfidence(entry);
   const rate = (candidate: Spectre) => scoreSpectre(candidate, viability.budget, { reservationEfficiency: viability.reservationEfficiency });
-  const selectedMode = movementMode !== "base" && evidence?.[movementMode] ? movementMode : "base";
+  const selectedMode = movementScenario(entry).mode;
   const rows = (["base", "run", "walk"] as MovementMode[]).flatMap(mode => {
     const stance = mode === "base" ? undefined : evidence?.[mode];
     if (mode !== "base" && !stance) return [];

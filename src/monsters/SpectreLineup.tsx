@@ -43,9 +43,9 @@ function versusSpark(value: number, baseline: number) {
   return baseline > 0 ? `${percentage.format(100 * (value / baseline - 1))}% vs. Spark` : undefined;
 }
 
-export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, searchKey, hideUnverified, hideSlower, movementMode }: {
+export function SpectreLineup({ budget, reservationEfficiency, allEntries, filteredEntries, searchKey, hideUnverified, hideSlower, movementMode }: {
   budget: number | undefined; reservationEfficiency: number;
-  filteredEntries: Spectre[]; searchKey: string; movementMode: MovementMode;
+  allEntries: Spectre[]; filteredEntries: Spectre[]; searchKey: string; movementMode: MovementMode;
 } & SpectreVisibility) {
   const [draft, setDraft] = useState(() => starterLineup(budget, reservationEfficiency, { hideUnverified, hideSlower }));
   const [query, setQuery] = useState("");
@@ -53,11 +53,11 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
   const searchBox = useRef<HTMLInputElement>(null);
   const costOf = (spectre: Spectre) => spectreSpiritCost(spectre.spirit, reservationEfficiency);
   const pool = movementMode + "|" + draft.map(({ spectre }) => spectre.id).join("|");
-  const matches = useMemo(() => query.trim() ? filterSpectres(catalog.entries, {
+  const matches = useMemo(() => query.trim() ? filterSpectres(allEntries, {
     query, sort: "name", availability: "all", role: "", movement: "", skillType: "", affordable: false, budget,
     hideUnverified, hideSlower,
   }).filter(spectre => !draft.some(member => member.spectre.id === spectre.id)).slice(0, 6) : [],
-  [query, draft, budget, hideUnverified, hideSlower]);
+  [query, draft, budget, hideUnverified, hideSlower, allEntries]);
   const members = useMemo(() => draft.map(({ spectre, count }) => ({
     spectre: { ...spectre, movementMode }, copies: parseSpirit(count) ?? 0,
   })), [draft, movementMode]);
@@ -156,7 +156,7 @@ export function SpectreLineup({ budget, reservationEfficiency, filteredEntries, 
                 : "Add at least one copy to score your lineup."}
         </p>}
         <p className="monsters-lineup-note">Modeled output at level {viabilityLevel}.
-          {movementMode !== "base" && (movementMode === "run" ? " Faster" : " Slower") + " stance where available."}
+          {movementMode !== "base" && (movementMode === "run" ? " Fastest" : " Slowest") + " available speed."}
           {baseline ? ` Compared with ${sparkCopies} × Chaos Zealot Spark at this budget.` : ""}</p>
         <AutomaticMixSearch key={searchKey} candidates={filteredEntries} budget={budget}
           reservationEfficiency={reservationEfficiency} baseline={baseline} onApply={members => {

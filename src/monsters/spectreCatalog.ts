@@ -1,7 +1,7 @@
 import snapshot from "../../data/spectres.json";
 import { skillDataVersion, skillTypes, spectreKit, type SpectreKit } from "./spectreSkills";
 import { spectreEvidence, type MovementMode, type SpectreEvidence } from "./spectreEvidence";
-import { scoreSpectre, type SpectreViability } from "./spectreViability";
+import { defaultMovementMode, movementScenario, scoreSpectre, type SpectreViability } from "./spectreViability";
 
 export type Encounter = {
   name: string;
@@ -51,6 +51,7 @@ export const catalog: {
     const spectre = {
       ...entry,
       evidence,
+      movementMode: defaultMovementMode,
       kit: matchingSkillSnapshot ? spectreKit(id, evidence) : undefined,
       encounters: entry.encounters.map(area => ({ ...area, stage: encounterStage("stage" in area ? area.stage : undefined) })),
     };
@@ -63,12 +64,14 @@ function encounterStage(value: string | undefined): Encounter["stage"] {
   throw new Error(`Unknown spectre encounter stage: ${value}`);
 }
 
+// Only alternate stances need inferred labels. Use the usual lower bounds
+// observed in the 1.0.1 catalog and keep authored tags for base speeds.
 const speeds = [
-  ["very_fast_movement", "Very fast"],
-  ["fast_movement", "Fast"],
-  ["medium_movement", "Medium"],
-  ["slow_movement", "Slow"],
-  ["very_slow_movement", "Very slow"],
+  ["very_fast_movement", "Very fast", 49],
+  ["fast_movement", "Fast", 38],
+  ["medium_movement", "Medium", 29],
+  ["slow_movement", "Slow", 21],
+  ["very_slow_movement", "Very slow", 0],
 ] as const;
 
 export const movementLabels = speeds.map(([, label]) => label);
@@ -82,7 +85,7 @@ export const sortOptions = {
   spirit: "Lowest Spirit cost",
   life: "Highest base life",
   damage: "Highest base damage",
-  movement: "Fastest base movement",
+  movement: "Fastest movement",
 } as const;
 
 export const availabilityOptions = {
@@ -115,8 +118,15 @@ export type SpectreFilters = SpectreVisibility & {
   sort: keyof typeof sortOptions;
 };
 
+function movementBand(spectre: Spectre) {
+  const { mode, speed } = movementScenario(spectre);
+  return mode === "base"
+    ? speeds.find(([tag]) => spectre.movementTags.includes(tag))
+    : speeds.find(([, , minimum]) => speed >= minimum);
+}
+
 export function movementLabel(spectre: Spectre) {
-  return speeds.find(([tag]) => spectre.movementTags.includes(tag))?.[1] ?? "Unclassified";
+  return movementBand(spectre)?.[1] ?? "Unclassified";
 }
 
 export function isSpectreVisible(spectre: Spectre, { hideUnverified, hideSlower }: SpectreVisibility) {
@@ -151,7 +161,7 @@ const comparators: Record<Exclude<SpectreFilters["sort"], "encounter">, (a: Spec
   spirit: (a, b) => a.viability.spiritCost - b.viability.spiritCost || a.spirit - b.spirit,
   life: (a, b) => b.life - a.life,
   damage: (a, b) => b.damage - a.damage,
-  movement: (a, b) => b.movementSpeed - a.movementSpeed,
+  movement: (a, b) => movementScenario(b).speed - movementScenario(a).speed,
 };
 
 export function encounterLabel(area: Encounter) {
@@ -188,8 +198,10 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
     if (!encounter && filters.availability !== "all") return [];
 
     if (!words.length) return [{ entry, encounter }];
+    const band = movementBand(entry);
+    const movementTags = movementScenario(entry).mode === "base" ? entry.movementTags : [band?.[0]];
     const haystack = [
-      entry.name, entry.variant, entry.role, entry.skills, movementLabel(entry), ...entry.movementTags,
+      entry.name, entry.variant, entry.role, entry.skills, band?.[1] ?? "Unclassified", ...movementTags,
       ...(entry.kit?.skills.flatMap(skill => [skill.name, ...skill.tags,
         ...(skill.conversion?.map(({ to }) => to) ?? []), (skill.corruptedBloodStacks || skill.corruptedBloodDamagePercent) ? "Corrupted Blood" : "",
         skill.oilExposurePercent ? "Elemental Exposure" : ""]) ?? []),
