@@ -1,4 +1,5 @@
 import snapshot from "../../data/spectres.json";
+import type { CombatOptions } from "./spectreEffects";
 import { skillDataVersion, skillTypes, spectreKit, type SpectreKit } from "./spectreSkills";
 import { spectreEvidence, type MovementMode, type SpectreEvidence } from "./spectreEvidence";
 import { defaultMovementMode, movementScenario, scoreSpectre, type SpectreViability } from "./spectreViability";
@@ -32,6 +33,7 @@ export type Spectre = {
   kit?: SpectreKit;
   evidence?: SpectreEvidence;
   movementMode?: MovementMode;
+  options?: CombatOptions;
   viability: SpectreViability;
 };
 
@@ -179,6 +181,19 @@ export function visibleEncounters(entry: Spectre, availability: SpectreFilters["
     case "encounter": return entry.encounters.filter(area => area.stage === "encounter" || area.encounter);
     default: return entry.encounters.filter(area => area.act !== undefined && area.act <= Number(availability.slice(3)));
   }
+}
+
+// Group after filtering and ranking so each name leads with its best matching
+// variant for the chosen order. Lineup search still gets every matching ID.
+export function groupSpectres(ranked: readonly Spectre[], groupNames: boolean) {
+  if (!groupNames) return ranked.map(entry => [entry]);
+  const groups = new Map<string, Spectre[]>();
+  for (const entry of ranked) {
+    const matches = groups.get(entry.name);
+    if (matches) matches.push(entry);
+    else groups.set(entry.name, [entry]);
+  }
+  return [...groups.values()];
 }
 
 export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilters) {

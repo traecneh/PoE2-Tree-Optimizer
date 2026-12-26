@@ -34,6 +34,14 @@ const shock = {
   baseMagnitude: positiveConstant("BaseShockMagnitude") / 100,
   durationSeconds: positiveConstant("BaseShockDuration"),
 };
+const ailments = {
+  igniteChanceScale: positiveConstant("IgniteChanceMultiplier") / 100,
+  ignitePerSecond: positiveConstant("IgniteHitDamagePercentPerMinute") / 6000,
+  igniteSeconds: positiveConstant("BaseIgniteDuration"),
+  flammabilitySeconds: positiveConstant("BaseFlammabilityDuration"),
+  poisonPerSecond: positiveConstant("PoisonHitDamagePercentPerMinute") / 6000,
+  poisonSeconds: positiveConstant("BasePoisonDuration"),
+};
 for (const [name, byLevel] of [["minion damage", attackDamageByLevel], ["ailment threshold", ailmentThresholdByLevel]]) {
   if (!Array.from({ length: 100 }, (_, i) => byLevel[i + 1]).every(value => Number.isFinite(value) && value > 0)) {
     throw new Error(`Missing level-based ${name} in the Steam tables.`);
@@ -41,6 +49,27 @@ for (const [name, byLevel] of [["minion damage", attackDamageByLevel], ["ailment
 }
 const firstLevel = new Map(table("GrantedEffectsPerLevel").filter(row => row.Level === 1)
   .map(row => [row.GrantedEffect, row]));
+// Only offer cost-neutral comparisons. A changed reservation multiplier must
+// be reflected in the slot budget before a new patch can use these presets.
+function support(id, stat) {
+  const effect = effects.find(row => row.IsSupport && row.Id === id);
+  const set = sets[effect?.StatSet];
+  const value = set?.ConstantStatsValues[set.ConstantStats.findIndex(i => stats[i]?.Id === stat)]
+    ?? (set?.ImplicitStats.some(i => stats[i]?.Id === stat) ? true : undefined);
+  if (value === undefined || firstLevel.get(effect._index)?.ReservationMultiplier !== 100) {
+    throw new Error(`Review support effect and reservation for ${id}.`);
+  }
+  return value;
+}
+const supports = {
+  attackSpeed: support("SupportRapidAttacksPlayerTwo", "attack_speed_+%") / 100,
+  projectiles: support("SupportMultishotPlayerTwo", "number_of_additional_projectiles"),
+  multishotDamage: 1 + support("SupportMultishotPlayerTwo", "support_multiple_damage_+%_final") / 100,
+  multishotSpeed: 1 + support("SupportMultishotPlayerTwo", "support_scattershot_skill_speed_+%_final") / 100,
+  pierceLoss: -support("SupportPiercePlayerThree", "support_pierce_damage_+%_final_per_pierced_target") / 100,
+  pierce: support("SupportPiercePlayerThree", "always_pierce"),
+  meleeSplash: support("SupportMinionMeleeSplashPlayer", "minion_melee_splash"),
+};
 const setLevels = new Map();
 for (const row of table("GrantedEffectStatSetsPerLevel")) {
   if (!setLevels.has(row.StatSet)) setLevels.set(row.StatSet, []);
@@ -206,6 +235,13 @@ const statFields = {
   corrupted_blood_on_hit_num_stacks: "corruptedBloodStacks",
   "inflict_%_of_damage_as_corrupted_blood_on_hit": "corruptedBloodDamagePercent",
   corrupted_blood_on_hit_duration: "corruptedBloodDurationMs",
+  "ignite_chance_+%": "igniteChanceIncrease",
+  "active_skill_ignite_chance_+%_final": "igniteChanceMore",
+  "active_skill_ignite_effect_+%_final": "igniteEffectMore",
+  "active_skill_poison_effect_+%_final": "poisonEffectMore",
+  "poison_chance_+%": "poisonChanceIncrease",
+  "base_chance_to_ignite_%": "igniteChance",
+  leap_slam_minimum_distance: "leapMinDistance",
   "base_projectile_speed_+%": "projectileSpeedPercent",
   "active_skill_attack_speed_+%_final": "attackSpeedPercent",
 };
@@ -280,6 +316,17 @@ function buildSkill(idx) {
   if (level?.Cooldown > 0) metrics.cooldownMs = level.Cooldown;
   if (level?.StoredUses > 1) metrics.storedUses = level.StoredUses;
   if (attack && setLevel?.BaseMultiplier) metrics.attackDamagePercent = 100 + setLevel.BaseMultiplier / 100;
+  const poisonChance = (rawStats.get("base_chance_to_poison_on_hit_%") ?? 0)
+    + (attack ? rawStats.get("chance_to_poison_on_hit_with_attacks_%") ?? 0 : 0)
+    + (spell ? rawStats.get("spells_chance_to_poison_on_hit_%") ?? 0 : 0);
+  if (poisonChance || flags.has("global_poison_on_hit")) metrics.poisonChance = flags.has("global_poison_on_hit") ? 100 : poisonChance;
+  if (flags.has("poison_duration_is_skill_duration")) metrics.poisonUsesDuration = true;
+  if (flags.has("base_fire_damage_can_poison")) metrics.firePoisons = true;
+  if (flags.has("base_chaos_damage_can_ignite")) metrics.chaosIgnites = true;
+  if (flags.has("always_ignite")) metrics.alwaysIgnite = true;
+  if (flags.has("never_ignite")) metrics.neverIgnite = true;
+  if (activeTypes.has("Strike") && melee) metrics.strike = true;
+  if (activeTypes.has("Grenade") || flags.has("base_projectiles_cannot_pierce")) metrics.noPierce = true;
   for (const [id, field] of Object.entries(statFields)) {
     const value = rawStats.get(id);
     if (value) metrics[field] = value;
@@ -403,6 +450,8 @@ const snapshot = `{
   "attackDamageByLevel": ${JSON.stringify(attackDamageByLevel)},
   "ailmentThresholdByLevel": ${JSON.stringify(ailmentThresholdByLevel)},
   "shock": ${JSON.stringify(shock)},
+  "ailments": ${JSON.stringify(ailments)},
+  "supports": ${JSON.stringify(supports)},
   "skills": {
 ${rows(skills)}
   },

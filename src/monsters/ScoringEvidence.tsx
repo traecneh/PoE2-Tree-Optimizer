@@ -26,6 +26,12 @@ export function scoreConfidence(entry: Spectre) {
     ? "One inferred impact per parent cast. Wall hits and other triggers are excluded."
     : "The attack association is inferred from its weapon or animation data.");
   if (any(s => s.evidence?.uncertainTime)) notes.push("At least one action uses a nominal time because the exact clip is uncertain.");
+  if (any(s => Boolean(s.sequenceMs))) notes.push("Basic attack timing averages the linked melee sequence. Interruptions can change the mix.");
+  if (viability.combat.clear.jump || viability.combat.boss.jump) notes.push("The leap scenario assumes a valid approach. Actual leap frequency is unknown.");
+  if (entry.kit?.combatSkills.some(s => s.inferredImpact)) notes.push(entry.options?.followUp
+    ? "Tentacle impact uses an inferred weapon hit. Alternating attacks are a scenario."
+    : "Tentacle damage is unconfirmed. Try Corrupted Blood follow-up in Combat settings.");
+  if (viability.combat.clear.ignite || viability.combat.boss.ignite) notes.push("Ignite uses a level 65 threshold and estimated Flammability buildup.");
   if (any(s => s.bossAdditionalContactsUnverified)) notes.push("Clear includes separate strikes. Bossing counts only the first confirmed opportunity.");
   if (any(s => s.evidence?.distributed)) notes.push("The volley splits across contact events. Bossing assumes one hit per volley.");
   if (any(s => s.animationCastChoicesMs !== undefined)) notes.push("The game files do not give the frequency of each cast animation.");
@@ -59,12 +65,18 @@ export function ScoringEvidence({ entry }: { entry: Spectre }) {
       note: !stance ? "" : stance.transitionMs === undefined ? "Switch time unknown" :
         stance.transitionMs === 0 ? "Starting stance" : seconds(stance.transitionMs) + " to switch" }];
   });
-  if (kit) for (const skill of selectedActions(entry)) {
-    const duration = skill.evidence?.otherClip;
-    if (!duration || !skill.castMs) continue;
-    const score = rate({ ...entry, kit: { ...kit, combatSkills: kit.combatSkills.map(s =>
-      s.id === skill.id ? { ...s, animationCastMs: duration } : s) } });
-    rows.push({ label: "Full clip · " + seconds(duration), note: "Instead of " + seconds(skill.castMs) + " cast", active: false, score });
+  if (kit?.combatSkills.some(s => s.castMs && (s.evidence?.otherClip ?? 0) > s.castMs && !s.animationCastMs)) {
+    const fullClip = !entry.options?.fullClip;
+    const score = rate({ ...entry, options: { ...entry.options, fullClip } });
+    const skill = [...selectedActions(entry), ...selectedActions({ ...entry, viability: score })]
+      .find(s => s.castMs && (s.evidence?.otherClip ?? 0) > s.castMs && !s.animationCastMs);
+    if (skill) rows.push({ label: fullClip ? "Longer animations" : "Skill cast time",
+      note: (skill.name ?? "Cast") + " · " + seconds(fullClip ? skill.evidence!.otherClip! : skill.castMs!),
+      active: false, score });
+  }
+  if (entry.options && Object.values(entry.options).some(Boolean)) {
+    rows.push({ label: "Default combat", note: "Same movement and Spirit", active: false,
+      score: rate({ ...entry, options: undefined }) });
   }
   return <section className="monsters-evidence" data-confidence={level}>
     <div>

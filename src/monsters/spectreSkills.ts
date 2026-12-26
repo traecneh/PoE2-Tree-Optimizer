@@ -1,4 +1,5 @@
 import snapshot from "../../data/spectre-skills.json";
+import motion from "../../data/spectre-motion.json";
 
 import type { ActionEvidence, SpectreEvidence } from "./spectreEvidence";
 
@@ -64,7 +65,31 @@ export type CombatSkill = {
   corruptedBloodStacks?: number;
   corruptedBloodDamagePercent?: number;
   corruptedBloodDurationMs?: number;
+  strike?: boolean;
+  noPierce?: boolean;
+  igniteChance?: number;
+  igniteChanceIncrease?: number;
+  igniteChanceMore?: number;
+  igniteEffectMore?: number;
+  alwaysIgnite?: boolean;
+  neverIgnite?: boolean;
+  chaosIgnites?: boolean;
+  poisonChance?: number;
+  poisonChanceIncrease?: number;
+  poisonEffectMore?: number;
+  poisonUsesDuration?: boolean;
+  firePoisons?: boolean;
+  leapMinDistance?: number;
+  jumpMs?: number;
+  sequenceMs?: number[];
+  inferredImpact?: boolean;
 };
+
+type MotionRecord = { sequence?: number[]; contacts?: number[]; jumpMs?: number; impactMs?: number };
+const motionEntries: Record<string, Record<string, MotionRecord>> =
+  motion.steamBuild === snapshot.steamBuild ? motion.entries : {};
+export const ailmentRules = snapshot.ailments;
+export const supportRules = snapshot.supports;
 
 export type SpectreSkill = CombatSkill & { name: string; parentAction?: CombatSkill };
 type CombatSkillEntry = CombatSkill & { id: string };
@@ -102,6 +127,9 @@ export function spectreKit(monsterId: string, evidence?: SpectreEvidence) {
   const combatSkills: CombatSkillEntry[] = effectIds.map(id => {
     const record = evidence?.actions?.[id];
     const skill = skills[id];
+    const timing = motionEntries[monsterId.toLowerCase()]?.[id];
+    const sequence = !record?.ms && !animationCastMs?.[id] && !record?.contacts && timing?.sequence;
+    const contacts = sequence && timing?.contacts?.some(n => n > 1) ? timing.contacts : undefined;
     return {
       id, ...skill, animationCastMs: animationCastMs?.[id] ?? record?.ms,
       animationCastChoicesMs: animationCastChoicesMs?.[id],
@@ -111,6 +139,14 @@ export function spectreKit(monsterId: string, evidence?: SpectreEvidence) {
       ...(record?.weapon && { attackHit: true, name: record.name }),
       ...(record?.contacts && { animationHits: [record.contacts], bossAdditionalContactsUnverified: true }),
       ...(record?.castSpeed && skill.castMs && { castMs: Math.round(skill.castMs / (1 + record.castSpeed / 100)) }),
+      ...(timing?.jumpMs && { jumpMs: timing.jumpMs, name: skill.name ?? "Leap" }),
+      ...(sequence && {
+        sequenceMs: sequence, animationCastMs: sequence.reduce((a, b) => a + b, 0) / sequence.length,
+        evidence: { ...record, uncertainTime: false },
+      }),
+      ...(contacts && { animationHits: contacts.map(n => Array(n).fill(1)), bossAdditionalContactsUnverified: true }),
+      ...(timing?.impactMs && { name: skill.name ?? "Tentacle impact", inferredImpact: true,
+        attackHit: true, animationCastMs: timing.impactMs, evidence: { ...record, inferred: true } }),
     };
   });
   for (const action of combatSkills) {

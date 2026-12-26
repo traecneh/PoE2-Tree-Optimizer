@@ -1,4 +1,5 @@
 import type { Spectre } from "./spectreCatalog";
+import { addDelivery } from "./spectreEffects";
 import { spectreSpiritCost } from "./spectreSpirit";
 import { lineupGroupDelivery, sharedShockOutput, type DamageDelivery } from "./spectreViability";
 
@@ -46,13 +47,9 @@ function sumOutput(groups: readonly LineupGroup[]) {
   for (const group of groups) {
     for (const phase of group.clear) {
       const overlap = packOverlap(groups, group, phase.footprint);
-      clear.damageRate += phase.damageRate * overlap;
-      clear.shockRate += phase.shockRate * overlap;
-      clear.weightedShockMagnitude += phase.weightedShockMagnitude * overlap;
+      addDelivery(clear, phase, overlap);
     }
-    boss.damageRate += group.boss.damageRate;
-    boss.shockRate += group.boss.shockRate;
-    boss.weightedShockMagnitude += group.boss.weightedShockMagnitude;
+    addDelivery(boss, group.boss);
   }
   return { clear: sharedShockOutput(clear, true), boss: sharedShockOutput(boss, false) };
 }

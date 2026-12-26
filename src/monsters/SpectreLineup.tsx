@@ -52,23 +52,25 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
   const [comparison, setComparison] = useState<Comparison>();
   const searchBox = useRef<HTMLInputElement>(null);
   const costOf = (spectre: Spectre) => spectreSpiritCost(spectre.spirit, reservationEfficiency);
-  const pool = movementMode + "|" + draft.map(({ spectre }) => spectre.id).join("|");
+  const currentEntries = useMemo(() => new Map(allEntries.map(e => [e.id, e])), [allEntries]);
+  const spark = reference && currentEntries.get(reference.id);
+  const pool = JSON.stringify([movementMode, allEntries[0]?.options]) + "|" + draft.map(({ spectre }) => spectre.id).join("|");
   const matches = useMemo(() => query.trim() ? filterSpectres(allEntries, {
     query, sort: "name", availability: "all", role: "", movement: "", skillType: "", affordable: false, budget,
     hideUnverified, hideSlower,
   }).filter(spectre => !draft.some(member => member.spectre.id === spectre.id)).slice(0, 6) : [],
   [query, draft, budget, hideUnverified, hideSlower, allEntries]);
   const members = useMemo(() => draft.map(({ spectre, count }) => ({
-    spectre: { ...spectre, movementMode }, copies: parseSpirit(count) ?? 0,
-  })), [draft, movementMode]);
+    spectre: currentEntries.get(spectre.id) ?? spectre, copies: parseSpirit(count) ?? 0,
+  })), [draft, currentEntries]);
   const spent = lineupSpirit(members, reservationEfficiency);
   const invalidCounts = draft.some(({ count }) => parseSpirit(count) === undefined);
   const fits = budget !== undefined && Number.isSafeInteger(spent) && spent <= budget;
   const valid = fits && !invalidCounts && spent > 0;
   const current = useMemo(() => valid ? scoreLineup(members) : undefined, [members, valid]);
-  const sparkCopies = reference && budget !== undefined ? Math.floor(budget / costOf(reference)) : 0;
-  const baseline = useMemo(() => reference && sparkCopies ? scoreLineup([{ spectre: { ...reference, movementMode }, copies: sparkCopies }]) : undefined,
-    [sparkCopies, movementMode]);
+  const sparkCopies = spark && budget !== undefined ? Math.floor(budget / costOf(spark)) : 0;
+  const baseline = useMemo(() => spark && sparkCopies ? scoreLineup([{ spectre: spark, copies: sparkCopies }]) : undefined,
+    [sparkCopies, spark]);
   const results = comparison?.budget === budget && comparison?.reservationEfficiency === reservationEfficiency
     && comparison?.pool === pool ? comparison.result : undefined;
 

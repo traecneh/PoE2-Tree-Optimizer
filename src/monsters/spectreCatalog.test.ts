@@ -382,9 +382,15 @@ describe("campaign spectre catalog", () => {
 
   it.each(["Corrupted Elite Guard"])(
     "limits Iron Thaumaturgist %s to one Fireball hit per cast against a boss", variant => {
-      const entry = catalog.entries.find(entry => entry.name === "Iron Thaumaturgist" && entry.variant === variant)!;
+      const source = catalog.entries.find(entry => entry.name === "Iron Thaumaturgist" && entry.variant === variant)!;
+      // Isolate the hit-count bounds from the separately modeled Ignite.
+      const entry = { ...source, options: { hitsOnly: true } };
       const guard = { ...entry, viability: scoreSpectre(entry, 300) };
       const { boss, clear } = guard.viability.combat;
+      const withIgnite = scoreSpectre(source, 300).combat.boss;
+      expect(withIgnite.contactsPerSecond).toBe(boss.contactsPerSecond);
+      expect(withIgnite.ignite).toBeGreaterThan(0);
+      expect(withIgnite.score).toBe(60);
       expect(guard.kit?.animationCombo).toEqual({ effectId: "MPSCorruptedCourtGuardFireball", hits: [[1], [1, 1]] });
       expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 59 });
       expect(boss.contactsPerSecond).toBeCloseTo(guard.viability.copies * boss.attackUptime / boss.interval);

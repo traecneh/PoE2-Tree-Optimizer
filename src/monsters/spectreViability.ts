@@ -1,6 +1,8 @@
 import type { Spectre } from "./spectreCatalog";
-import { ailmentThresholdAt, shockRules, skillHitRanges, type CombatSkill } from "./spectreSkills";
+import { ailmentThresholdAt, supportRules, shockRules, skillHitRanges, type CombatSkill } from "./spectreSkills";
 import { spectreSpiritCost } from "./spectreSpirit";
+import { addDelivery, applyEffects, effectOutput, hitEffects, type DamageDelivery } from "./spectreEffects";
+export type { DamageDelivery } from "./spectreEffects";
 
 export const viabilityLevel = 65;
 export const defaultSpiritBudget = 450;
@@ -70,8 +72,10 @@ function category(label: string, max: number, fraction: number, reason: string) 
 function hitAverages(skill: CombatSkill, damagePercent: number) {
   return skillHitRanges(skill, damagePercent, viabilityLevel).reduce((totals, { type, min, max }) => {
     const hit = (min + max) / 2;
-    return { total: totals.total + hit, lightning: totals.lightning + (type === "lightning" ? hit : 0) };
-  }, { total: 0, lightning: 0 });
+    totals.total += hit;
+    if (type === "lightning" || type === "fire" || type === "physical" || type === "chaos") totals[type] += hit;
+    return totals;
+  }, { total: 0, lightning: 0, physical: 0, chaos: 0, fire: 0 });
 }
 
 const baseAttack: CombatSkill = { tags: ["Attack"], attackHit: true };
@@ -93,12 +97,20 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
   if (!(hit.total > 0)) return;
 
   const projectile = damageSkill.tags.includes("Projectile");
-  const projectiles = projectile ? projectileCount(damageSkill) : 1;
+  const options = spectre.options;
+  const multishot = Boolean(options?.multishot && projectile && spectre.kit?.additionalProjectilesAllowed
+    && damageSkill.projectileOverride === undefined);
+  const pierce = Boolean(options?.pierce && supportRules.pierce && projectile && !damageSkill.noPierce
+    && !damageSkill.projectileBounces && !damageSkill.projectileAlwaysPierces && !damageSkill.fuseMs);
+  const splash = Boolean(options?.splash && supportRules.meleeSplash && damageSkill.strike
+    && damageSkill.tags.includes("Melee") && !projectile);
+  const rapid = Boolean(options?.rapid && skill.tags.includes("Attack"));
+  const projectiles = projectile ? projectileCount(damageSkill) + (multishot ? supportRules.projectiles : 0) : 1;
   // A follow-up needs another target along the path or in chain range. Each
   // successive contact assumes a one-in-two chance to find one in the pack.
   const followUps = projectile ? Math.min(clearPackSize - 1, Math.max(
     damageSkill.projectileChains ?? 0,
-    damageSkill.projectileAlwaysPierces ? clearPackSize - 1 : (damageSkill.projectilePierces ?? 0),
+    pierce || damageSkill.projectileAlwaysPierces ? clearPackSize - 1 : (damageSkill.projectilePierces ?? 0),
   )) : 0;
   const pathTargets = 2 - 0.5 ** followUps;
   // A targeted impact starts with one enemy. At one enemy per four square
@@ -107,15 +119,21 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
   // a single volley over time. These are unique pack targets, never boss hits.
   const radius = (damageSkill.areaRadiusDecimetres ?? 0) / 10
     * Math.max(0, 1 + (damageSkill.evidence?.radiusPercent ?? 0) / 100);
-  const area = Math.PI * radius ** 2;
+  const area = Math.PI * Math.max(radius, splash ? 1.5 : 0) ** 2;
   const neighbours = clearPackSize - 1;
   const footprint = 1 + neighbours * -Math.expm1(-area / (4 * neighbours));
   const perPath = Math.min(clearPackSize, pathTargets * footprint);
   const packTargets = clearPackSize * (1 - (1 - perPath / clearPackSize) ** projectiles);
+  // Additional pierce contacts lose 20% per prior enemy. Weight the new
+  // coverage only, preserving full damage on the initial target.
+  const piercePaths = pierce ? Array.from({ length: followUps + 1 }, (_, i) => {
+    const width = Math.min(1, (2 - 0.5 ** i) * footprint / clearPackSize);
+    return 1 - (1 - width) ** projectiles;
+  }) : undefined;
   const extraReach = damageSkill.tags.includes("Attack") && !projectile
     ? (damageSkill.extraReachDecimetres ?? 0) + Math.max(0, (damageSkill.evidence?.baseReach ?? 0) - 10) : 0;
   const rehit = damageSkill.sameTargetIntervalMs && damageSkill.durationMs
-    ? Math.min(projectiles, Math.max(1, Math.ceil(damageSkill.durationMs / damageSkill.sameTargetIntervalMs))) : 1;
+    ? Math.min(projectileCount(damageSkill), Math.max(1, Math.ceil(damageSkill.durationMs / damageSkill.sameTargetIntervalMs))) : 1;
   const combo = spectre.kit?.animationCombo;
   const animations = skill.animationHits ?? (combo?.effectId === skill.id ? combo.hits : []);
   const meanContacts = animations.length ? animations.flat().length / animations.length : 1;
@@ -123,11 +141,17 @@ function hitProfile(skill: CandidateSkill, damageSkill: CandidateSkill, spectre:
   const firstContactDamage = damageSkill.bossAdditionalContactsUnverified && animations.length
     ? animations.reduce((sum, [first]) => sum + first, 0) / animations.length : undefined;
 
+  const multiplier = multishot ? supportRules.multishotDamage : 1;
+  const reference = damageSkill.spellHit ? spellReference : attackReference;
+  const effects = options?.hitsOnly ? undefined : hitEffects(damageSkill, hit,
+    multiplier * spectreDamageMultiplier / reference, multiplier * spectreDamageMultiplier, ailmentThresholdAt(viabilityLevel));
   return {
+    effects, piercePaths, multishot, rapid,
+    supports: [rapid && "Rapid Attacks II", splash && "Melee splash", multishot && "Multishot II", pierce && "Pierce III"].filter(Boolean).join(", "),
     name: damageSkill.name ?? actionLabels[damageSkill.id] ?? ["Unnamed", damageSkill.spellHit?.ranges[0]?.type,
       projectile && "projectile", damageSkill.spellHit ? "spell" : "attack"].filter(Boolean).join(" "),
-    normalizedHit: hit.total / (damageSkill.spellHit ? spellReference : attackReference),
-    lightning: hit.lightning * Math.max(0, 1 + (damageSkill.moreShockDamagePercent ?? 0) / 100),
+    normalizedHit: hit.total * multiplier / reference,
+    lightning: hit.lightning * multiplier * Math.max(0, 1 + (damageSkill.moreShockDamagePercent ?? 0) / 100),
     shockChanceMultiplier: Math.max(0, 1 + (damageSkill.increasedShockChancePercent ?? 0) / 100)
       * Math.max(0, 1 + (damageSkill.moreShockChancePercent ?? 0) / 100),
     shockMagnitudeBonus: damageSkill.increasedShockMagnitudePercent ?? 0,
@@ -147,7 +171,11 @@ function attackProfile(skill: CandidateSkill, spectre: ScoreInput, payload?: Can
   if (!damage) return;
   const actionDealsAttackDamage = skill.tags.includes("Attack") && (skill.attackDamagePercent ?? 0) > 0;
   const attackTime = skill.attackMs ?? (skill.attackHit || actionDealsAttackDamage ? spectre.attackTimeMs : 0);
-  const action = skill.animationCastMs ?? skill.castMs ?? (attackTime / Math.max(0.1, 1 + (skill.attackSpeedPercent ?? 0) / 100));
+  const clip = spectre.options?.fullClip && !skill.animationCastMs && skill.castMs
+    ? Math.max(skill.evidence?.otherClip ?? 0, skill.castMs) : undefined;
+  const baseTime = (clip ?? skill.animationCastMs ?? skill.castMs)
+    ?? (attackTime / Math.max(0.1, 1 + (skill.attackSpeedPercent ?? 0) / 100));
+  const action = baseTime / ((damage.rapid ? 1 + supportRules.attackSpeed : 1) * (damage.multishot ? supportRules.multishotSpeed : 1));
   if (!(action > 0)) return;
 
   // The parent can have its own hit. Both hits use a single action interval and reserve animation time once.
@@ -160,7 +188,7 @@ function attackProfile(skill: CandidateSkill, spectre: ScoreInput, payload?: Can
     fuse: (skill.fuseMs ?? 0) / 1000,
     endsSummon: Boolean(skill.endsSummon || payload?.endsSummon),
     repeatRateUnverified: Boolean(skill.repeatRateUnverified || payload?.repeatRateUnverified),
-    animationTiming: Boolean(skill.animationTiming || skill.animationCastMs),
+    animationTiming: Boolean(skill.animationTiming || skill.animationCastMs || (clip && clip !== skill.castMs)),
     reach: damage.reach,
     packTargets: Math.max(damage.packTargets, parentHit?.packTargets ?? 0),
     combo: damage.combo,
@@ -179,6 +207,7 @@ function baseDamageProfile(spectre: ScoreInput): AttackProfile {
     endsSummon: false, animationTiming: false, repeatRateUnverified: false,
     packTargets: 1, combo: false, reach: "close", footprintNote: undefined,
     hits: spectre.evidence?.noHit ? [] : [{
+      effects: undefined, piercePaths: undefined, multishot: false, rapid: false, supports: "",
       name, extraReach: 0, normalizedHit: spectre.damage / 100,
       lightning: 0, shockChanceMultiplier: 0, shockMagnitudeBonus: 0,
       packTargets: 1, bossHits: 1, meanContacts: 1, damagePerUse: 1, firstContactDamage: undefined,
@@ -206,7 +235,8 @@ function shockUptime(rate: number, packWindow: boolean) {
   return Math.max(0, (ramp + sustained) / clearWindowSeconds);
 }
 
-function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnType<typeof movementScenario>, clear: boolean, windowSeconds: number) {
+function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnType<typeof movementScenario>, clear: boolean, windowSeconds: number,
+  jump?: CombatSkill) {
   const interval = Math.max(skill.actionTime, Math.min(skill.cooldown, windowSeconds));
   const arrival = clear ? Math.max(0, 1 - skill.fuse / clearWindowSeconds) : 1;
   // In a stance scenario pay a single switch at the start of the encounter.
@@ -214,10 +244,19 @@ function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnTy
   const landsInWindow = skill.actionTime + skill.fuse <= available;
   const useRate = skill.endsSummon ? Number(clear && landsInWindow) / clearWindowSeconds
     : Number(landsInWindow) * arrival / interval;
-  const uptime = (hit: HitProfile) => movementUptime(movement.speed, hit.reach, clear, hit.extraReach)
-    * (skill.endsSummon ? 1 : Math.max(0, 1 - movement.transition / windowSeconds));
+  const uptime = (hit: HitProfile) => {
+    const walking = movementUptime(movement.speed, hit.reach, clear, hit.extraReach);
+    // Optional approach scenario. Charge the entire jump and credit at most
+    // the out-of-range time it could replace, once per available cooldown.
+    let inRange = walking;
+    if (hit.reach === "close" && jump?.jumpMs && jump.cooldownMs && available > 0) {
+      const cycle = Math.min(available, jump.cooldownMs / 1000);
+      inRange = Math.max(walking, 1 - jump.jumpMs / 1000 / cycle);
+    }
+    return inRange * (skill.endsSummon ? 1 : Math.max(0, 1 - movement.transition / windowSeconds));
+  };
   const attackUptime = skill.hits.length ? uptime(skill.hits[0]) : 0;
-  const delivery = { contactsPerSecond: 0, damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
+  const delivery: DamageDelivery & { contactsPerSecond: number } = { contactsPerSecond: 0, damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
   for (const hit of skill.hits) {
     const firstContactDamage = clear ? undefined : hit.firstContactDamage;
     const contacts = firstContactDamage === undefined ? hit.meanContacts : 1;
@@ -225,15 +264,29 @@ function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnTy
     const bossHits = firstContactDamage === undefined ? hit.bossHits : 1;
     const cover = clear ? clearPackSize * (1 - (1 - hit.packTargets / clearPackSize) ** copies) : copies * bossHits;
     const baseHitRate = cover * useRate * uptime(hit);
-    const damageWeightedHitRate = baseHitRate * damagePerUse;
+    let damageTargets = cover;
+    if (clear && hit.piercePaths) {
+      let previous = 0;
+      damageTargets = 0;
+      for (const [i, width] of hit.piercePaths.entries()) {
+        const covered = clearPackSize * (1 - (1 - width) ** copies);
+        damageTargets += (covered - previous) * Math.max(0, 1 - supportRules.pierceLoss * i);
+        previous = covered;
+      }
+    }
+    const damageWeightedHitRate = damageTargets * useRate * uptime(hit) * damagePerUse;
     const rate = shockRate(hit, damageWeightedHitRate / (clear ? clearPackSize : 1));
     delivery.contactsPerSecond += baseHitRate * contacts;
-    delivery.damageRate += hit.normalizedHit * spectreDamageMultiplier * damageWeightedHitRate;
+    const direct = hit.normalizedHit * spectreDamageMultiplier * damageWeightedHitRate;
+    delivery.damageRate += direct;
+    applyEffects(delivery, hit.effects, baseHitRate * contacts, damageWeightedHitRate, direct);
     delivery.shockRate += rate;
     delivery.weightedShockMagnitude += rate * shockRules.baseMagnitude * Math.max(0, 1 + hit.shockMagnitudeBonus / 100);
   }
   return {
     ...delivery,
+    supports: skill.hits.map(h => h.supports).filter(Boolean).join(", "),
+    jump: skill.reach === "close" && jump?.jumpMs ? jump.jumpMs : undefined,
     actionId: skill.actionId, skill: skill.name,
     packTargets: skill.packTargets, interval, fuse: skill.fuse, attackUptime,
     endsSummon: skill.endsSummon, animationTiming: skill.animationTiming,
@@ -243,34 +296,32 @@ function actionDelivery(skill: AttackProfile, copies: number, movement: ReturnTy
   };
 }
 
-export type DamageDelivery = { damageRate: number; shockRate: number; weightedShockMagnitude: number };
-
-export function sharedShockOutput(delivery: DamageDelivery, clear: boolean) {
-  const { damageRate, shockRate: rate, weightedShockMagnitude } = delivery;
-  const uptime = shockUptime(rate, clear);
-  const magnitude = rate > 0 ? weightedShockMagnitude / rate : 0;
+export function sharedShockOutput(delivery: DamageDelivery, clear: boolean, windowSeconds = clear ? clearWindowSeconds : bossWindowSeconds) {
+  const uptime = shockUptime(delivery.shockRate, clear);
+  const magnitude = delivery.shockRate > 0 ? delivery.weightedShockMagnitude / delivery.shockRate : 0;
   const shockBonus = uptime * magnitude;
-  return { shockUptime: uptime, shockBonus, output: damageRate * (1 + shockBonus) };
+  const effects = effectOutput(delivery, clear ? clearPackSize : 1, windowSeconds);
+  return { ...effects, shockUptime: uptime, shockBonus,
+    output: (delivery.damageRate + effects.ignite + effects.poison + effects.blood) * (1 + shockBonus) };
 }
 
-function rotationDelivery(main: ReturnType<typeof actionDelivery>, clear: boolean, burst?: ReturnType<typeof actionDelivery>, burstUse = 1) {
+function rotationDelivery(main: ReturnType<typeof actionDelivery>, clear: boolean, burst?: ReturnType<typeof actionDelivery>, burstUse = 1, windowSeconds?: number) {
   const burstShare = (burst?.actionShare ?? 0) * burstUse;
   const mainShare = 1 - burstShare;
-  const totals = {
-    damageRate: main.damageRate * mainShare + (burst?.damageRate ?? 0) * burstUse,
-    shockRate: main.shockRate * mainShare + (burst?.shockRate ?? 0) * burstUse,
-    weightedShockMagnitude: main.weightedShockMagnitude * mainShare + (burst?.weightedShockMagnitude ?? 0) * burstUse,
-  };
+  const totals: DamageDelivery = { damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
+  addDelivery(totals, main, mainShare);
+  if (burst) addDelivery(totals, burst, burstUse);
   const result = {
     ...main,
     contactsPerSecond: main.contactsPerSecond * mainShare + (burst?.contactsPerSecond ?? 0) * burstUse,
     attackUptime: main.attackUptime * mainShare + (burst?.attackUptime ?? 0) * burstShare,
-    ...sharedShockOutput(totals, clear),
+    ...sharedShockOutput(totals, clear, windowSeconds),
+    supports: [...new Set([main.supports, burst?.supports].filter(Boolean))].join(", "),
     bossFirstContactOnly: main.bossFirstContactOnly || (burst?.bossFirstContactOnly ?? false),
     openingActionId: burst?.actionId, openingSkill: burst?.skill,
     footprintNote: burst?.footprintNote ?? main.footprintNote,
   };
-  return { result, totals, main, burst, burstShare };
+  return { result, totals, main, burst, burstShare, burstUse };
 }
 
 function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof defaultBossCadence) {
@@ -288,6 +339,7 @@ function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof 
       }, spectre);
       return nova ? [{ ...nova, footprintNote: "One Spark Nova per pack · selection rate unverified" }] : [];
     }
+    if (skill.inferredImpact && !spectre.options?.followUp) return [];
     if (skill.secondaryAction || skill.unverifiedCadence || payloads.has(skill.id)
       || (spectre.kit?.detonationMelee && skill.id === "MeleeAtAnimationSpeed")) return [];
     const link = links[skill.id];
@@ -296,20 +348,31 @@ function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof 
   });
   const basis = profiles.length ? "Extracted skill model" : spectre.evidence?.noHit ? "No supported hit" : "Base damage estimate";
   const movement = movementScenario(spectre);
+  const jump = spectre.options?.engage ? active.find(s => s.jumpMs && s.leapMinDistance && s.cooldownMs && !s.secondaryAction) : undefined;
   const best = (clear: boolean) => {
     const eligible = clear ? profiles : profiles.filter(profile => !profile.repeatRateUnverified);
     const candidates = eligible.length ? eligible : [baseDamageProfile(spectre)];
     const windowSeconds = clear ? clearWindowSeconds : bossCadence.windowSeconds;
-    const actions = candidates.map(skill => actionDelivery(skill, copies, movement, clear, windowSeconds));
+    const actions = candidates.map(skill => actionDelivery(skill, copies, movement, clear, windowSeconds, jump));
     const repeatable = actions.filter((action, index) => {
       const { cooldown, actionTime } = candidates[index];
       return cooldown <= actionTime && !action.endsSummon;
     });
     const openers = actions.filter((action, index) => candidates[index].cooldown && !action.endsSummon && action.actionShare < 1);
-    const standalone = actions.map(action => rotationDelivery(action, clear));
+    const standalone = actions.map(action => rotationDelivery(action, clear, undefined, 1, windowSeconds));
     const burstUse = clear ? 1 : bossCadence.burstUse;
     const rotations = burstUse > 0
-      ? repeatable.flatMap(main => openers.map(opener => rotationDelivery(main, clear, opener, burstUse))) : [];
+      ? repeatable.flatMap(main => openers.map(opener => rotationDelivery(main, clear, opener, burstUse, windowSeconds))) : [];
+    // Explicit what-if only. Model one application followed by one ordinary
+    // attack, paying for both actions and sharing the debuff across the group.
+    if (spectre.options?.followUp && !spectre.options.hitsOnly) {
+      for (const apply of repeatable.filter(a => a.effects?.blood)) {
+        const consume = repeatable.find(a => a.actionId === "MeleeAtAnimationSpeed" && !a.effects?.blood);
+        if (consume && apply.interval + consume.interval <= windowSeconds) {
+          rotations.push(rotationDelivery(consume, clear, apply, apply.interval / (apply.interval + consume.interval), windowSeconds));
+        }
+      }
+    }
     return [...standalone, ...rotations].reduce((highest, candidate) => candidate.result.output > highest.result.output ? candidate : highest);
   };
   return { active, basis, clear: best(true), boss: best(false) };
@@ -318,14 +381,12 @@ function spectreCombat(spectre: ScoreInput, copies: number, bossCadence: typeof 
 export function lineupGroupDelivery(spectre: ScoreInput, copies: number) {
   const { clear, boss } = spectreCombat(spectre, copies, defaultBossCadence);
   const phases = [{ damage: clear.main, share: 1 - clear.burstShare, rateWeight: 1 - clear.burstShare }];
-  if (clear.burst) phases.push({ damage: clear.burst, share: clear.burstShare, rateWeight: 1 });
-  return { clear: phases.map(({ damage, share, rateWeight }) => ({
-    footprint: damage.packTargets / clearPackSize,
-    share,
-    damageRate: damage.damageRate * rateWeight,
-    shockRate: damage.shockRate * rateWeight,
-    weightedShockMagnitude: damage.weightedShockMagnitude * rateWeight,
-  })), boss: boss.totals };
+  if (clear.burst) phases.push({ damage: clear.burst, share: clear.burstShare, rateWeight: clear.burstUse });
+  return { clear: phases.map(({ damage, share, rateWeight }) => {
+    const phase: DamageDelivery = { damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
+    addDelivery(phase, damage, rateWeight);
+    return { footprint: damage.packTargets / clearPackSize, share, ...phase };
+  }), boss: boss.totals };
 }
 
 export function scoreSpectre(spectre: ScoreInput, budget = defaultSpiritBudget, {

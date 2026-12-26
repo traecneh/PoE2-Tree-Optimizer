@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowDownUp, ChevronDown, CircleGauge, Heart, MapPin, Minus, Plus, Search, Sparkles, Swords } from "lucide-react";
 import { ControlTooltip } from "../viewer/ControlTooltip";
 import {
-  availabilityOptions, catalog, defaultSpectreVisibility, encounterLabel, filterSpectres, movementLabel, movementLabels,
+  availabilityOptions, catalog, defaultSpectreVisibility, encounterLabel, filterSpectres, groupSpectres, movementLabel, movementLabels,
   parseSpirit, roles, sortOptions, spiritCapacity, visibleEncounters, type Spectre, type SpectreFilters,
 } from "./spectreCatalog";
 import { parseSpectreLevel, skillHitRanges, skillTypes, type SpectreSkill } from "./spectreSkills";
@@ -12,6 +12,8 @@ import { bossingScoreRange } from "./spectreBossingRange";
 import { ScoringEvidence } from "./ScoringEvidence";
 import type { MovementMode } from "./spectreEvidence";
 import { SpectreLineup } from "./SpectreLineup";
+import { CombatSettings } from "./CombatSettings";
+import type { CombatOptions } from "./spectreEffects";
 
 const number = new Intl.NumberFormat("en");
 const hitDamageNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
@@ -32,13 +34,15 @@ const initialFilters = {
   movement: "",
   skillType: "",
   affordable: false,
-  sort: "encounter",
+  sort: "viability",
 } satisfies Omit<SpectreFilters, "budget">;
 
 export function Monsters() {
   const [spirit, setSpirit] = useState(String(defaultSpiritBudget));
   const [useEfficiencyPreset, setUseEfficiencyPreset] = useState(false);
   const [movementMode, setMovementMode] = useState<MovementMode>(defaultMovementMode);
+  const [options, setOptions] = useState<CombatOptions>({});
+  const [groupNames, setGroupNames] = useState(true);
   const [levelInput, setLevelInput] = useState("65");
   const [filters, setFilters] = useState<Omit<SpectreFilters, "budget">>(initialFilters);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -49,17 +53,19 @@ export function Monsters() {
   const reservationEfficiency = useEfficiencyPreset ? reservationEfficiencyPreset : 0;
   const spectreLevel = parseSpectreLevel(levelInput);
   const allEntries = useMemo(() => {
-    if (scoreBudget === defaultSpiritBudget && !reservationEfficiency && movementMode === defaultMovementMode) return catalog.entries;
+    if (scoreBudget === defaultSpiritBudget && !reservationEfficiency && movementMode === defaultMovementMode
+      && !Object.values(options).some(Boolean)) return catalog.entries;
     return catalog.entries.map(entry => {
-      const candidate = { ...entry, movementMode };
+      const candidate = { ...entry, movementMode, options };
       return { ...candidate, viability: scoreSpectre(candidate, scoreBudget, { reservationEfficiency }) };
     });
-  }, [scoreBudget, reservationEfficiency, movementMode]);
+  }, [scoreBudget, reservationEfficiency, movementMode, options]);
   const entries = useMemo(() => filterSpectres(allEntries, { ...filters, budget }), [allEntries, filters, budget]);
   const affordableCount = entries.filter(entry => budget !== undefined && entry.viability.spiritCost <= budget).length;
   const activeOptions = [filters.availability !== initialFilters.availability, filters.role,
     filters.movement, filters.skillType, filters.sort !== initialFilters.sort].filter(Boolean).length;
-  const pageCount = Math.ceil(entries.length / pageSize);
+  const groups = useMemo(() => groupSpectres(entries, groupNames), [entries, groupNames]);
+  const pageCount = Math.ceil(groups.length / pageSize);
   const offset = (page - 1) * pageSize;
 
   function setFilter<Key extends keyof typeof filters>(key: Key, value: (typeof filters)[Key]) {
@@ -135,8 +141,9 @@ export function Monsters() {
       </div>
     </section>
 
+    <CombatSettings options={options} onChange={next => { setOptions(next); setPage(1); }} />
     <SpectreLineup budget={budget} reservationEfficiency={reservationEfficiency} allEntries={allEntries} filteredEntries={entries}
-      movementMode={movementMode} searchKey={JSON.stringify([budget, reservationEfficiency, movementMode, filters])}
+      movementMode={movementMode} searchKey={JSON.stringify([budget, reservationEfficiency, movementMode, filters, options])}
       hideUnverified={filters.hideUnverified} hideSlower={filters.hideSlower} />
 
     <section className="atlas-overview-panel monsters-controls" aria-label="Spectre catalog filters">
@@ -198,10 +205,17 @@ export function Monsters() {
       <div className="monsters-results-heading">
         <div>
           <h2 id="spectres-title" ref={resultsTitle} tabIndex={-1}>Spectre rankings</h2>
-          <p role="status">{number.format(entries.length)} of {number.format(catalog.entries.length)} variants
+          <p role="status">{groupNames && <>{number.format(groups.length)} names · </>}{number.format(entries.length)} of {number.format(catalog.entries.length)} variants
             {budget !== undefined ? ` · ${number.format(affordableCount)} fit your budget` : ""}</p>
         </div>
         <div className="monsters-quick-filters" role="group" aria-label="Quick filters">
+          <label>
+            <input type="checkbox" checked={groupNames} onChange={event => {
+              setGroupNames(event.currentTarget.checked);
+              setPage(1);
+            }} />
+            Group variants
+          </label>
           <label>
             <input type="checkbox" checked={filters.affordable} disabled={budget === undefined}
               onChange={event => setFilter("affordable", event.currentTarget.checked)} />
@@ -221,10 +235,10 @@ export function Monsters() {
       </div>
 
       <p className="monsters-score-note">
-        Scores out of 100 for a single variant at level {viabilityLevel} with {scoreBudget} free Spirit
-        {reservationEfficiency ? ` with +${reservationEfficiency}% reservation efficiency` : ""}. Overall averages Clear and Bossing.
-        {movementMode !== "base" && <> Scores and filters use each Spectre’s {movementMode === "run" ? "fastest" : "slowest"} supported speed.
-          Stance uptime is unknown.</>}
+        Level {viabilityLevel} · {scoreBudget} Spirit{reservationEfficiency ? ` · +${reservationEfficiency}% efficiency` : ""}.
+        {" "}Overall averages Clear and Bossing.
+        {movementMode !== "base" && <> Stance uptime is unknown.</>}
+        {groupNames && <> Each name shows its first match. Lineups use all matching variants.</>}
       </p>
 
       {entries.length ? <>
@@ -239,13 +253,13 @@ export function Monsters() {
           </button>)}
         </div>
         <ul className="monsters-list">
-          {entries.slice(offset, offset + pageSize).map(entry => <SpectreRow key={entry.id}
-            entry={entry} budget={budget} availability={filters.availability} spectreLevel={spectreLevel} />)}
+          {groups.slice(offset, offset + pageSize).map(([entry, ...alternates]) => <SpectreRow key={entry.id}
+            entry={entry} alternates={alternates} budget={budget} availability={filters.availability} spectreLevel={spectreLevel} />)}
         </ul>
         {pageCount > 1 && <PageControls page={page} pageCount={pageCount} location="bottom" onChange={goToPage} />}
       </> : <div className="monsters-empty">
         <p>No spectres match these filters.</p>
-        <button type="button" onClick={() => { setFilters(initialFilters); setPage(1); }}>Reset filters</button>
+        <button type="button" onClick={() => { setFilters(initialFilters); setGroupNames(true); setPage(1); }}>Reset filters</button>
       </div>}
     </section>
 
@@ -283,8 +297,9 @@ type RowProps = {
   spectreLevel: number | undefined;
 };
 
-function SpectreRow(props: RowProps) {
+function SpectreRow({ alternates, ...props }: RowProps & { alternates?: Spectre[] }) {
   const { entry, availability } = props;
+  const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const [first] = visibleEncounters(entry, availability);
@@ -294,6 +309,10 @@ function SpectreRow(props: RowProps) {
     <div className="monsters-row-grid">
       <span className="monsters-name">
         <strong>{entry.name}</strong>
+        {alternates && alternates.length > 0 && <button type="button" className="monsters-variants"
+          aria-label={`${entry.name} variants`} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {alternates.length + 1} variants <ChevronDown size={12} aria-hidden="true" />
+        </button>}
         {entry.variant && <small>{entry.variant}</small>}
       </span>
       <span className="monsters-encounter">
@@ -308,6 +327,9 @@ function SpectreRow(props: RowProps) {
       </button>
     </div>
     {open && <div id={detailsId} className="monsters-detail"><SpectreDetails {...props} /></div>}
+    {expanded && alternates && alternates.length > 0 && <ul className="monsters-list monsters-alternates">
+      {alternates.map(other => <SpectreRow key={other.id} {...props} entry={other} />)}
+    </ul>}
   </li>;
 }
 
@@ -485,6 +507,18 @@ function CombatNotes({ viability }: { viability: SpectreViability }) {
       </div>)}
     </div>
     {clear.footprintNote && <p>{clear.footprintNote}.</p>}
+    {[clear, boss].map((scene, i) => {
+      const share = (amount: number) => uptimePercent.format(amount * (1 + scene.shockBonus) / scene.output);
+      const parts = [scene.ignite > 0 && "Ignite " + share(scene.ignite),
+        scene.poison > 0 && "Poison " + share(scene.poison),
+        scene.blood > 0 && "Corrupted Blood " + share(scene.blood)].filter(Boolean);
+      return <p key={i}><strong>{i ? "Bossing" : "Clear"}</strong> · {scene.skill} · {number.format(scene.interval)} s base cycle
+        {scene.openingSkill && <> · Combined with {scene.openingSkill}</>}
+        {scene.supports && <> · {scene.supports}</>}
+        {parts.length > 0 && <> · Estimated output share · {parts.join(" · ")}</>}
+      </p>;
+    })}
+    {(clear.blood > 0 || boss.blood > 0) && <p>Corrupted Blood requires later damage. The estimate assumes enough remaining life and no recovery.</p>}
     {(clear.endsSummon || boss.endsSummon) && <p>Clear counts the detonation once per copy.</p>}
     {(clear.combo || boss.combo) && <p>Combo damage uses distinct contact windows and their extracted damage multipliers.</p>}
     {boss.bossFirstContactOnly && <p>Bossing counts one hit per cast when additional hits on the same target are unverified.</p>}
@@ -506,6 +540,12 @@ function SkillCard({ skill, spectreLevel, monsterDamagePercent, baseAttackMs }: 
   const castMs = animationCastMs ?? skill.parentAction?.castMs ?? (skill.parentAction ? undefined : skill.castMs);
   const cooldown = skill.parentAction?.cooldownMs ?? skill.cooldownMs;
   const metrics = [
+    skill.sequenceMs && ["Melee sequence", skill.sequenceMs.map(seconds).join(" → ")],
+    skill.sequenceMs && skill.animationHits && ["Contact windows per clip", skill.animationHits.map(h => h.length).join(" / ")],
+    skill.jumpMs && ["Leap animation", seconds(skill.jumpMs)],
+    skill.leapMinDistance && ["Minimum leap distance", `${skill.leapMinDistance / 10} m`],
+    skill.poisonChance && ["Base poison chance", `${skill.poisonChance}%`],
+    skill.inferredImpact && ["Damage basis", "Inferred weapon hit"],
     skill.attackDamagePercent !== undefined && ["Attack damage", `${skill.attackDamagePercent}%`],
     !skill.unverifiedCadence && castMs
       && [animationCastMs ? "Animation time" : skill.evidence?.castSpeed ? "Adjusted cast time" : "Base cast time",
