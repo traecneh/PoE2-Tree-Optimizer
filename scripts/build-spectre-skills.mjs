@@ -9,6 +9,19 @@ if (!tableDir || gameVersion !== catalog.gameVersion || Number(steamBuild) !== c
 
 const table = name => JSON.parse(readFileSync(join(tableDir, `${name}.json`), "utf8"));
 const monsters = new Map(table("MonsterVarieties").map(row => [row.Id.toLowerCase(), row]));
+const monsterTypes = table("MonsterTypes");
+const resistances = table("MonsterResistances");
+// Use the first resistance tier for the summoned form. Multiple resistance
+// tags (e.g. fire weakness and cold resistance) contribute independently.
+function baseFireResistance(monster) {
+  const rows = monsterTypes[monster.MonsterType]?.MonsterResistances;
+  if (!rows?.length) throw Error("Missing resistance data for " + monster.Id);
+  return rows.reduce((fire, index) => {
+    const values = resistances[index]?.Fire1;
+    if (values?.length !== 1 || !Number.isFinite(values[0])) throw Error("Review fire resistance for " + monster.Id);
+    return fire + values[0];
+  }, 0);
+}
 const effects = table("GrantedEffects");
 const active = table("ActiveSkills");
 const types = table("ActiveSkillType");
@@ -62,6 +75,11 @@ function support(id, stat) {
   return value;
 }
 const supports = {
+  wildshardsChance: support("SupportWildshardsPlayerTwo", "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova") / 100,
+  wildshardsProjectiles: 8, // Encoded in the stat ID above.
+  projectileSpeedPercent: support("SupportProjectileAccelerationPlayer", "base_projectile_speed_+%"),
+  phasingSpeedPercent: support("SupportProjectileAccelerationPlayerTwo", "base_projectile_speed_+%"),
+  phasingDistance: support("SupportProjectileAccelerationPlayerTwo", "enemies_within_x_units_avoid_your_projectiles") / 10,
   attackSpeed: support("SupportRapidAttacksPlayerTwo", "attack_speed_+%") / 100,
   projectiles: support("SupportMultishotPlayerTwo", "number_of_additional_projectiles"),
   multishotDamage: 1 + support("SupportMultishotPlayerTwo", "support_multiple_damage_+%_final") / 100,
@@ -69,6 +87,121 @@ const supports = {
   pierceLoss: -support("SupportPiercePlayerThree", "support_pierce_damage_+%_final_per_pierced_target") / 100,
   pierce: support("SupportPiercePlayerThree", "always_pierce"),
   meleeSplash: support("SupportMinionMeleeSplashPlayer", "minion_melee_splash"),
+};
+// Only Spirit-neutral supports with reviewed hit or action-level effects enter the automatic search.
+const popup = new Map(table("KeywordPopups").map(row => [row.Id, row.Definition]));
+const summonTypes = active.find(row => row.Id === "summon_spectre").ActiveSkillTypes.map(i => types[i].Id);
+for (const [id, required] of [
+  ["SupportImpalePlayer", "Attack,Hit,AND"],
+  ["SupportExecutePlayerThree", "Hit"],
+  ["SupportInfernalLegionPlayerTwo", "CreatesMinion"],
+  ["SupportTecrodsRevengePlayer", "CreatesMinion,Persistent,AND"],
+]) {
+  const row = effects.find(e => e.Id === id);
+  if (row.AllowedActiveSkillTypes.map(i => types[i].Id).join() !== required
+    || row.ExcludedActiveSkillTypes.some(i => summonTypes.includes(types[i].Id))) throw Error("Review " + id);
+}
+if (!["CreatesMinion", "Persistent"].every(t => summonTypes.includes(t))
+  || !popup.get("Impale")?.includes("cannot Extract Impale")
+  || !popup.get("Impale")?.includes("Extracts a single Impale")
+  || !popup.get("Flammability")?.includes("reaches 50%")) throw Error("Review conditional supports.");
+// Tooltip numbers are also mechanics. Fail the export on changed wording so a
+// later patch cannot silently inherit this build's conditions or timer rules.
+function keywordValue(id, pattern) {
+  const value = Number(popup.get(id)?.match(pattern)?.[1]);
+  if (!(value > 0 && Number.isFinite(value))) throw Error("Review keyword " + id);
+  return value;
+}
+const buffs = new Map(table("BuffDefinitions").map(b => [b.Id, b]));
+const soul = buffs.get("soul_eater");
+const soulLimit = keywordValue("EatenSoul", /up to (\d+) eaten Souls/);
+const revival = keywordValue("Reviving", /each addition to the timer capped at the maximum (\d+) seconds/);
+if (!soul?.CancelOnDeath || soul.BuffLimit !== soulLimit || !soul.Stats.some(i => stats[i].Id === "skill_speed_+%")
+  || !popup.get("SkillSpeed")?.includes("stack additively")
+  || !popup.get("SoulEater")?.includes("enemies that die in your [Presence]")
+  || !popup.get("Reviving")?.includes("8/2") || !popup.get("Reviving").includes("8/3") || revival !== 8
+  || !buffs.get("minion_resummon_timer")?.Description.includes("non-[Companion]")
+  || !table("MinionStats").some(row => stats[row.MinionStat]?.Id === "support_last_gasp_minion_soul_eater_while_undying"
+    && row.PlayerStat.some(i => stats[i]?.Id === "support_last_gasp_soul_eater_while_undying"))) {
+  throw Error("Review Soul Eater and Spectre revival rules.");
+}
+function executeHit(stat) {
+  if (stats.find(s => s.Id === stat)?.CannotGrantToMinion !== false) throw Error("Review Execute III minion eligibility.");
+  return support("SupportExecutePlayerThree", stat);
+}
+const leechText = popup.get("LifeLeech");
+const leechCap = positiveConstant("EffectiveMaxDamageForLeech");
+if (!leechText?.includes("one second") || !leechText.includes("single instance")
+    || !leechText.includes("when Life is filled") || !leechText.includes(leechCap.toLocaleString("en-US"))) {
+  throw Error("Review Life Leech duration, limits and recovery.");
+}
+const leechResistance = Object.fromEntries(defaultMonsterStats.map(row => {
+  const value = row.LeechResistance;
+  if (!Number.isInteger(value) || value < 0 || value > 10000 || value !== row.RareUniqueLeechResistance) {
+    throw Error("Review monster leech resistance at level " + row.DisplayLevel);
+  }
+  return [row.DisplayLevel, value / 10000];
+}));
+const autoSupports = {
+  leech: { cap: leechCap, seconds: 1, resistance: leechResistance },
+  execute: {
+    self: executeHit("support_executioner_damage_+%_final_while_on_low_life"),
+    target: executeHit("support_executioner_damage_vs_enemies_on_low_life_+%_final"),
+    lowLife: keywordValue("LowLife", /(\d+)% of its Maximum Life or less/) / 100,
+  },
+  souls: {
+    limit: soulLimit,
+    speed: keywordValue("EatenSoul", /grants (\d+)% increased/) / 100,
+    delay: keywordValue("EatenSoul", /in the past (\d+) seconds/),
+    interval: keywordValue("EatenSoul", /lose a Soul every ([\d.]+) seconds/),
+    presence: keywordValue("Presence", /a (\d+) metre radius/),
+  },
+  revival,
+  frenzy: ["SupportFeedingFrenzyPlayer", "SupportFeedingFrenzyPlayerTwo"].map(id => ({
+    damage: support(id, "feeding_frenzy_minion_damage_+%_final"),
+    taken: support(id, "feeding_frenzy_minion_damage_taken_+%_final"),
+  })),
+  muster: support("SupportMusterPlayer", "support_undead_minion_damage_+%_final_per_different_persistent_undead_minion"),
+  splashArea: support("SupportMinionMeleeSplashPlayerTwo", "minion_skill_area_of_effect_+%"),
+  splash: support("SupportMinionMeleeSplashPlayerTwo", "minion_melee_splash"),
+  casting: support("SupportRapidCastingPlayerTwo", "base_cast_speed_+%"),
+  heft: support("SupportHeftPlayer", "support_heft_maximum_physical_damage_+%_final"),
+  swing: support("SupportMeleePhysicalDamagePlayer", "support_melee_physical_damage_+%_final"),
+  swingSpeed: support("SupportMeleePhysicalDamagePlayer", "support_melee_physical_damage_attack_speed_+%_final"),
+  pure: support("SupportBrutalityPlayerThree", "support_brutality_physical_damage_+%_final"),
+  brutality: support("SupportBrutalityPlayerTwo", "non_skill_base_all_damage_%_to_gain_as_physical"),
+  brutalityPenalty: support("SupportBrutalityPlayerTwo", "support_steel_infusion_elemental_damage_+%_final"),
+  fire: support("SupportAddedFireDamagePlayer", "non_skill_base_all_damage_%_to_gain_as_fire"),
+  cold: support("SupportAddedColdDamagePlayer", "non_skill_base_all_damage_%_to_gain_as_cold"),
+  lightning: support("SupportAddedLightningDamagePlayer", "non_skill_base_all_damage_%_to_gain_as_lightning"),
+  chaos: support("SupportAddedChaosDamagePlayer", "non_skill_base_all_damage_%_to_gain_as_chaos"),
+  firePenalty: support("SupportAddedFireDamagePlayer", "support_cold_and_lightning_damage_+%_final"),
+  coldPenalty: support("SupportAddedColdDamagePlayer", "support_fire_and_lightning_damage_+%_final"),
+  lightningPenalty: support("SupportAddedLightningDamagePlayer", "support_cold_and_fire_damage_+%_final"),
+  esh: support("SupportEshsRadiancePlayer", "non_skill_base_lightning_damage_%_to_gain_as_chaos"),
+  chaosShocks: support("SupportEshsRadiancePlayer", "chaos_damage_can_shock"),
+  uul: support("SupportUulNetolsEmbracePlayer", "non_skill_base_physical_damage_%_to_gain_as_chaos"),
+  rage: support("SupportRagePlayerThree", "gain_x_rage_on_melee_hit"),
+  rageSpeed: support("SupportRagePlayerThree", "support_rage_attack_speed_+%_while_not_at_maximum_rage"),
+  impale: {
+    count: support("SupportImpalePlayer", "inflict_impale_X_times_on_hit"),
+    stored: positiveConstant("ImpalePercentage"),
+    limit: positiveConstant("ImpaleMaximumStacks"),
+  },
+  legion: {
+    igniteBase: support("SupportInfernalLegionPlayerTwo", "support_minions_ignite_for_%_max_life") / 100,
+    selfPerSecond: support("SupportInfernalLegionPlayerTwo", "minion_fire_damage_%_of_maximum_life_taken_per_minute") / 6000,
+    fireResistance: support("SupportInfernalLegionPlayerTwo", "minion_fire_damage_resistance_%"),
+    radius: support("SupportInfernalLegionPlayerTwo", "infernal_legion_minion_burning_effect_radius") / 10,
+    threshold: positiveConstant("NonHitFlammabilityPermyriadThresholdToIgnite") / 10000,
+  },
+  tecrod: {
+    duration: support("SupportTecrodsRevengePlayer", "support_last_gasp_duration_ms") / 1000,
+    speed: support("SupportTecrodsRevengePlayer", "support_last_gasp_attack_and_cast_speed_+%_while_undying") / 100,
+    soulEater: support("SupportTecrodsRevengePlayer", "support_last_gasp_minion_soul_eater_while_undying"),
+  },
+  maxRage: positiveConstant("BaseMaximumRage"),
+  rageDelay: positiveConstant("BaseRageLossDelayMs") / 1000,
 };
 const setLevels = new Map();
 for (const row of table("GrantedEffectStatSetsPerLevel")) {
@@ -268,6 +401,28 @@ function readSpellHit(set, setLevel) {
   };
 }
 
+// For these minute-based stats, the Steam level-one resolved integer is
+// round(float * effectiveness * 1000 / 60), independently of the hit roll.
+// Reject mismatches rather than assigning every duration a damage rate.
+function persistentEffect(set, level, rawStats, activeTypes, flags, hasHit) {
+  if (!level || level.ActorLevel !== 1 || !rawStats.has("base_skill_effect_duration")
+    || activeTypes.has("Channel") || flags.has("base_deal_no_damage_over_time") || flags.has("base_deal_no_damage")) return;
+  if (!hasHit && !activeTypes.has("DegenOnlySpellDamage")) return;
+  const parts = [];
+  for (const [i, id] of level.FloatStats.entries()) {
+    const type = /^base_(physical|fire|cold|lightning|chaos)_damage_to_deal_per_minute$/.exec(stats[id]?.Id)?.[1];
+    if (!type) continue;
+    const coefficient = level.FloatStatsValues[i] * 1000 / 60;
+    const resolved = Math.round(spellBaseEffectiveness * set.BaseEffectiveness * coefficient);
+    if (level.StatInterpolations[i] !== 3 || !(coefficient > 0) || level.BaseResolvedValues[i] !== resolved) return;
+    parts.push({ type, coefficient });
+  }
+  if (!parts.length) return;
+  return { parts, baseEffectiveness: set.BaseEffectiveness, incrementalEffectiveness: set.IncrementalEffectiveness,
+    damageIncrementalEffectiveness: set.DamageIncrementalEffectiveness,
+    durationMs: Math.round(rawStats.get("base_skill_effect_duration") * (1 + (rawStats.get("skill_effect_duration_+%") ?? 0) / 100)) };
+}
+
 function buildSkill(idx) {
   const effect = effects[idx];
   if (!effect || effect.IsSupport) return;
@@ -316,6 +471,13 @@ function buildSkill(idx) {
   if (level?.Cooldown > 0) metrics.cooldownMs = level.Cooldown;
   if (level?.StoredUses > 1) metrics.storedUses = level.StoredUses;
   if (attack && setLevel?.BaseMultiplier) metrics.attackDamagePercent = 100 + setLevel.BaseMultiplier / 100;
+  const persistent = skillSetLevels?.length === 1 && persistentEffect(set, setLevel, rawStats, activeTypes, flags,
+    spellHit || (attack && metrics.attackDamagePercent > 0 && activeTypes.has("Hit")));
+  if (persistent) metrics.persistent = persistent;
+  if (activeTypes.has("Grenade") && activeTypes.has("DetonatesAfterTime") && activeTypes.has("Area")
+    && activeTypes.has("Hit") && !flags.has("base_deal_no_damage") && metrics.attackDamagePercent > 0) {
+    metrics.grenadeBlast = true;
+  }
   const poisonChance = (rawStats.get("base_chance_to_poison_on_hit_%") ?? 0)
     + (attack ? rawStats.get("chance_to_poison_on_hit_with_attacks_%") ?? 0 : 0)
     + (spell ? rawStats.get("spells_chance_to_poison_on_hit_%") ?? 0 : 0);
@@ -384,6 +546,32 @@ function physicalLeech(monster) {
   }
 }
 
+// Start of each distinct damage pattern in attack_01, attack_02 and
+// attack_combo_01, in seconds. The alternating rectangles in attack_02
+// exclude their predecessors. PlagueBringer/rig.amd supplies clip lengths.
+// These are recovery scenarios only. They do not prescribe an AI rotation.
+function recoveryAttacks(monster, effectIds) {
+  const actor = monster.AOFiles[0].split("/").pop().toLowerCase();
+  const expedition = actor === "plaguebringerexpedition.ao";
+  const combo = effects.find(e => e.Id === "MeleeAtAnimationSpeedComboTEMP2");
+  if ((!expedition && !["twilightplaguebringer.ao", "plaguebringer.ao"].includes(actor))
+      || !effectIds.includes(combo.Id) || !effectIds.includes("MASExtraAttackDistance6")) {
+    throw Error("Review leech attack timings for " + monster.Id);
+  }
+  const slots = [combo.StatSet, ...combo.AdditionalStatSets];
+  const pattern = (seconds, slot, contacts) => {
+    const level = setLevels.get(slots[slot])?.find(row => row.GemLevel === 1);
+    const damage = 1 + level?.BaseMultiplier / 10000;
+    if (!(damage > 0)) throw Error("Review leech damage for " + monster.Id);
+    return { seconds, damage, contacts };
+  };
+  return {
+    single: pattern(1.2, 0, [0.407692]),
+    double: pattern(1.2, 3, [0.351955, 0.452]),
+    combo: pattern(1.833, expedition ? 7 : 5, [0.353846, 0.416, 0.448, 0.504, 0.608, 0.684]),
+  };
+}
+
 const skills = new Map();
 const kits = new Map();
 for (const entry of catalog.entries) {
@@ -398,6 +586,7 @@ for (const entry of catalog.entries) {
     if (skills.get(effectId)) effectIds.push(effectId);
   }
   const physicalAttackLifeLeechPercent = physicalLeech(monster);
+  const fireResistance = baseFireResistance(monster);
   const monsterTags = new Set(monster.Tags.map(idx => tags[idx]?.Id));
   const actionFile = monster.ACTFiles[0]?.toLowerCase();
   const combo = comboAnimations[actionFile];
@@ -429,6 +618,11 @@ for (const entry of catalog.entries) {
   }
   kits.set(id, {
     effectIds,
+    // VaalGuardMortar.act maps ExplosiveGrenade to throw_underarm_01.
+    // Living.ao has one contact at 0.691105 s in the trapper rig's 1500 ms
+    // animation. The Incursion .act does not establish the same mapping.
+    ...(actionFile === "metadata/monsters/vaalmonsters/living/vaalguardmortar.act"
+      && effectIds.includes("MMSVaalGuardGrenade") && { grenadeRelease: { contactMs: 691, clipMs: 1500 } }),
     ...(animationCombo && { animationCombo }),
     ...(Object.keys(animationCastMs).length && { animationCastMs }),
     ...(Object.keys(animationCastChoicesMs).length && { animationCastChoicesMs }),
@@ -436,7 +630,8 @@ for (const entry of catalog.entries) {
     ...(Object.keys(linkedEffects).length && { linkedEffects }),
     ...(monsterTags.has("allows_additional_projectiles") && { additionalProjectilesAllowed: true }),
     ...(monsterTags.has("allows_inc_aoe") && { increasedAreaAllowed: true }),
-    ...(physicalAttackLifeLeechPercent && { physicalAttackLifeLeechPercent }),
+    ...(fireResistance && { fireResistance }),
+    ...(physicalAttackLifeLeechPercent && { physicalAttackLifeLeechPercent, recoveryAttacks: recoveryAttacks(monster, effectIds) }),
   });
 }
 
@@ -447,11 +642,13 @@ const snapshot = `{
   "gameVersion": ${JSON.stringify(gameVersion)},
   "steamBuild": ${Number(steamBuild)},
   "spellBaseEffectiveness": ${spellBaseEffectiveness},
+  "allyLifeByLevel": ${JSON.stringify(Object.fromEntries(defaultMonsterStats.map(r => [r.DisplayLevel, r.AllyLife])))},
   "attackDamageByLevel": ${JSON.stringify(attackDamageByLevel)},
   "ailmentThresholdByLevel": ${JSON.stringify(ailmentThresholdByLevel)},
   "shock": ${JSON.stringify(shock)},
   "ailments": ${JSON.stringify(ailments)},
   "supports": ${JSON.stringify(supports)},
+  "autoSupports": ${JSON.stringify(autoSupports)},
   "skills": {
 ${rows(skills)}
   },

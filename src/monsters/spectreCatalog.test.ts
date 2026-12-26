@@ -12,7 +12,7 @@ const defaults: SpectreFilters = {
   movement: "",
   skillType: "",
   affordable: false,
-  hideUnverified: true,
+  ...defaultSpectreVisibility,
   hideSlower: false,
   budget: defaultSpiritBudget,
   sort: "encounter",
@@ -120,7 +120,7 @@ describe("campaign spectre catalog", () => {
     expect(chaos.viability).toEqual(powered.viability);
     for (const sort of ["viability", "clear", "boss"] as const) {
       const results = filterSpectres(catalog.entries, { ...defaults, sort });
-      expect(results).toHaveLength(catalog.entries.filter(entry => entry.encounters.length > 0).length);
+      expect(results).toHaveLength(catalog.entries.filter(entry => entry.encounters.length > 0 && !entry.captureUnverified).length);
       const scores = results.map(entry => sort === "viability" ? entry.viability.score : entry.viability.combat[sort].score);
       expect(scores.every(score => Number.isInteger(score) && score >= 0 && score <= 100)).toBe(true);
       expect(scores).toEqual([...scores].sort((a, b) => b - a));
@@ -174,8 +174,9 @@ describe("campaign spectre catalog", () => {
       skill: "Spark", openingSkill: "Spark Nova", packTargets: 1,
       footprintNote: "One Spark Nova per pack · selection rate unverified",
     });
-    const phases = lineupGroupDelivery(chaos, lineup.copies).clear;
-    expect(phases[1].share).toBeCloseTo(1.2 / clearWindowSeconds);
+    for (const phases of lineupGroupDelivery(chaos, lineup.copies).packs) {
+      expect(phases[1].share).toBeCloseTo(1.2 / clearWindowSeconds);
+    }
   });
 
   it("applies the inherent damage bonus once to extracted attacks and base estimates", () => {
@@ -225,8 +226,18 @@ describe("campaign spectre catalog", () => {
     const grenadeOnly = { ...guard, kit: { ...guard.kit!, combatSkills: guard.kit!.combatSkills.filter(skill => skill.id === "MMSVaalGuardGrenade") } };
     const grenade = scoreSpectre(grenadeOnly, guard.spirit).combat;
     expect(grenade.clear).toMatchObject({ skill: "Explosive Grenade", interval: 2, fuse: 1.5 });
-    expect(grenade.clear.contactsPerSecond).toBeCloseTo(grenade.clear.packTargets * 0.7 / 2 * grenade.clear.attackUptime);
-    expect(grenade.boss.contactsPerSecond).toBeCloseTo(grenade.boss.attackUptime / 2);
+    expect(grenade.clear.contactsPerSecond).toBeCloseTo(grenade.clear.packTargets * 0.7 / 2 * grenade.clear.attackUptime * Math.exp(-1.5 / 2));
+    // One second is spent switching stance. At 691 ms to launch plus a
+    // 1500 ms fuse, three detonations fit in the remaining seven seconds.
+    expect(grenade.boss.contactsPerSecond).toBeCloseTo(grenade.boss.attackUptime * 3 / 7);
+    for (const [windowSeconds, explosions] of [[8.18, 3], [8.20, 4]]) {
+      const { boss } = scoreSpectre({ ...grenadeOnly, movementMode: "base" }, guard.spirit,
+        { bossCadence: { windowSeconds, burstUse: 1 } }).combat;
+      expect(boss.contactsPerSecond).toBeCloseTo(boss.attackUptime * explosions / windowSeconds);
+    }
+    const sustained = scoreSpectre(grenadeOnly, guard.spirit,
+      { bossCadence: { windowSeconds: Infinity, burstUse: 1 } }).combat.boss;
+    expect(sustained.contactsPerSecond).toBeCloseTo(sustained.attackUptime / 2);
     const mine = catalog.entries.find(entry => entry.name === "Skitter Mine")!;
     const detonation = scoreSpectre(mine, mine.spirit).combat;
     expect(mine.kit?.combatSkills).toContainEqual(expect.objectContaining({ id: "SkitterMineDetonate", endsSummon: true }));
@@ -260,7 +271,8 @@ describe("campaign spectre catalog", () => {
     const solo = score([basic]);
     const conservative = score([basic, whip]);
     expect(conservative.clear.skill).toBe("Whip");
-    expect(conservative.clear.output).toBeCloseTo(2 * solo.clear.output);
+    expect(score([whip]).clear.output).toBeCloseTo(2 * solo.clear.output);
+    expect(conservative.clear.output).toBeCloseTo((.75 * 2 + .25) * solo.clear.output);
     expect(conservative.boss.skill).toBe("Swing");
     expect(score([whip]).boss.output).toBeCloseTo(0.4 * solo.boss.output);
     const repeats = score([basic, { ...whip, bossAdditionalContactsUnverified: false }]);
@@ -394,7 +406,7 @@ describe("campaign spectre catalog", () => {
       expect(guard.kit?.animationCombo).toEqual({ effectId: "MPSCorruptedCourtGuardFireball", hits: [[1], [1, 1]] });
       expect(boss).toMatchObject({ skill: "Fireball", bossFirstContactOnly: true, interval: 1.416, score: 59 });
       expect(boss.contactsPerSecond).toBeCloseTo(guard.viability.copies * boss.attackUptime / boss.interval);
-      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 56 });
+      expect(clear).toMatchObject({ skill: "Fireball", combo: true, interval: 1.416, score: 54 });
       expect(bossingScoreRange(guard)).toMatchObject({
         min: 56, max: 67,
         scenarios: [
@@ -520,8 +532,9 @@ describe("campaign spectre catalog", () => {
     }
     expect(lineups[0].clear.attackUptime).toBeLessThan(0.15);
     expect(lineups[1].clear.attackUptime).toBeLessThan(0.4);
-    expect(lineups[2].clear.attackUptime).toBeCloseTo(0.525);
-    expect(lineups[4].clear.attackUptime).toBeGreaterThan(0.85);
+    expect(lineups[2].clear.packs[0].attackUptime).toBeCloseTo(0.525);
+    expect(lineups[2].clear.packs[2].attackUptime).toBeLessThan(0.525);
+    expect(lineups[4].clear.packs[0].attackUptime).toBeGreaterThan(0.85);
     const spark = catalog.entries.find(entry => entry.name === "Chaos Zealot" && entry.variant === "Spark")!;
     const slowSpark = scoreSpectre({ ...spark, movementSpeed: elite.movementSpeed }).combat;
     expect(slowSpark.clear.attackUptime).toBeGreaterThan(elite.viability.combat.clear.attackUptime);
@@ -553,6 +566,32 @@ describe("campaign spectre catalog", () => {
     }));
     const [vulture] = filterSpectres(catalog.entries, { ...defaults, query: "Vile Vulture Deshar" });
     expect(vulture?.spectreId).toBe("Metadata/Monsters/VultureZombie/VultureDemonSpectre");
+  });
+
+  it("excludes the two unkillable Maraketh guards even with all visibility filters off", () => {
+    for (const [name, suffix] of [["Emal", "01___"], ["Tanim", "02"]]) {
+      const summonId = "Metadata/Monsters/MarakethGuards/MarakethHeroGuard" + suffix;
+      expect(catalog.coverage.captureExclusions).toContainEqual(expect.objectContaining({
+        name, summonId, reason: "unkillable-allied-guard",
+      }));
+      expect(filterSpectres(catalog.entries, { ...defaults, query: name, hideUnverified: false })
+        .some(entry => entry.name === name)).toBe(false);
+    }
+  });
+
+  it("excludes unusable corpses and the cosmetic burrower by ID while keeping their playable variants", () => {
+    const exclusions = catalog.coverage.captureExclusions;
+    expect(exclusions.filter(e => e.reason === "actor-corpse-unusable")).toHaveLength(27);
+    expect(exclusions).toContainEqual(expect.objectContaining({
+      summonId: "Metadata/Monsters/Mtx/BrambleBash/BrambleBurrower", reason: "unkillable-cosmetic-actor",
+    }));
+    const ids = new Set(catalog.entries.map(e => e.monsterId));
+    expect(ids.has("Metadata/Monsters/MudBurrower/BrambleBurrower")).toBe(true);
+    for (const name of ["Mauler", "Cloven", "Brutaliser", "Crawler", "Stalker", "Stag", "Satyr"]) {
+      const fullName = "Forgotten " + name;
+      expect(exclusions).toContainEqual(expect.objectContaining({ name: fullName, reason: "actor-corpse-unusable" }));
+      expect(catalog.entries.some(e => e.name === fullName && e.encounters.some(area => area.act === 5))).toBe(true);
+    }
   });
 
   it("matches the 1.0.1 Nexus of Nightmare pack and refreshed summon stats", () => {
@@ -647,6 +686,27 @@ describe("campaign spectre catalog", () => {
     expect(filterSpectres([shrike], { ...filters, query: "slow_movement" })).toHaveLength(0);
     expect(movementLabel({ ...shrike, movementMode: "base" })).toBe("Slow");
     expect(shrike.movementTags).toContain("slow_movement");
+  });
+
+  it("hides the 19 unverified captures independently of speed, location and score order", () => {
+    const filters = { ...defaults, hideUnverified: false, hideSlower: false };
+    expect(defaultSpectreVisibility.hideUnverifiedCaptures).toBe(true);
+    const reviewed = catalog.entries.filter(e => e.captureUnverified);
+    expect(reviewed).toHaveLength(19);
+    expect(reviewed.filter(e => e.encounters.length)).toHaveLength(3);
+    expect(reviewed.filter(e => e.name === "Quadrilla").map(e => e.variant).sort())
+      .toEqual(["Quadrilla Caged", "Quadrilla Incursion"]);
+    for (const sort of ["clear", "boss", "viability"] as const) {
+      const visible = filterSpectres(catalog.entries, { ...filters, sort });
+      const all = filterSpectres(catalog.entries, { ...filters, sort, hideUnverifiedCaptures: false });
+      expect(all).toHaveLength(catalog.entries.length);
+      expect(visible.map(e => e.id)).toEqual(all.filter(e => !e.captureUnverified).map(e => e.id));
+      expect(visible.filter(e => e.name === "Quadrilla").map(e => e.monsterId)).toEqual(["Metadata/Monsters/Quadrilla/Quadrilla"]);
+    }
+    const corpse = { ...defaults, query: "Metadata/Monsters/Zombies/Maraketh/MarakethZombieCorpse" };
+    expect(filterSpectres(catalog.entries, corpse)).toHaveLength(0);
+    expect(filterSpectres(catalog.entries, { ...corpse, hideUnverifiedCaptures: false })
+      .map(e => e.name)).toEqual(["Maraketh Undead"]);
   });
 
   it("defaults to hiding unverified locations and medium-or-slower variants independently", () => {

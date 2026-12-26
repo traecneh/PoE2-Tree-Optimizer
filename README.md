@@ -26,6 +26,11 @@ when an override exists. Wild forms that share a summoned form appear in a
 single row. A Spectre flag on a summon model alone does not establish that
 Bind Spectre can capture it. The `captureExclusions` audit records rejected
 boss Companion models, other summoned actors, and disputed forms by Steam ID.
+In 1.0.1, the exclusions also cover two unkillable allied guards, 27 variants
+with unusable corpses and one unkillable cosmetic Bramble Burrower. Check
+the source actor and its inherited templates before excluding a form. An
+unrewarded kill, temporary targeting restriction or scripted spawn alone
+does not establish that the corpse is unusable.
 
 The catalog records its Steam build, source IDs, and binding conflicts. Named
 areas are matched to the installed world-area and pack tables. Community-reported
@@ -33,6 +38,103 @@ special encounters link to their sources when the name, stats, and cost
 identify one summon form. The Spectres page hides unverified locations and
 variants tagged Medium or slower by default. The monster catalog is reviewed
 independently of passive-tree snapshot updates.
+
+The **Hide unverified captures** filter is on by default. The 19 variants
+under review in 1.0.1 carry `captureUnverified: true` on their exact records.
+This flag is independent of location and movement speed. It applies to
+rankings, lineup suggestions and manual lineup search. Re-enabling the
+filter pauses selected unverified captures until they are shown again or
+the lineup is replaced.
+
+**Supported Potential** checks up to five reservation-neutral supports per
+solo Spectre against the chosen sort goal. It keeps a single set across the
+three columns. The lineup builder keeps its own manual supports. Open
+`/monsters/?supported=overall&efficiency=40` to review the 450 Spirit preset
+or replace `overall` with `clear` or `boss`. Reviving Undead types start at one.
+The search pool, categories, assumptions and omitted effects are listed on
+the page. The usual game-data extraction also checks the support modifiers.
+
+After changing the scoring model, supported gem pool or extracted data,
+run `node --import tsx scripts/build-spectre-potential.ts` from the repo root.
+This rebuilds the compact 450 Spirit presets for both efficiency settings.
+Other copy counts and combat scenarios are computed by background workers.
+The preset stores winning gem masks. Displayed values always come from the
+current combat calculation.
+
+On a Supported Potential row, open **+ → Compare conditional supports**.
+Each comparison consumes actual sockets and reoptimizes just that Spectre.
+The ranking assumes one explosion per target, no external Impale extraction,
+and no fatal damage or pre-existing Flammability. The comparison can pin
+Multishot II to test grenade overlap, Impale with an outside attack rate on
+one boss, Infernal Legion II with movement and sufficient Flammability,
+or Tecrod’s Revenge with the whole encounter inside the 20-second window.
+Impale uses the mean stored physical damage and reserves one outside attack
+interval before extraction. Outside attackers contribute no other damage.
+Execute III uses two separate 30% more hit modifiers for attacker and enemy
+Low Life (35% or less). They multiply when both are selected. Neither directly
+boosts Infernal Legion’s Ignite or persistent damage. Soul Eater adds 1% skill
+speed per soul to attack or cast speed, capped at 50. Held stacks in this
+snapshot apply to both Clear and Bossing.
+
+**Infernal Legion II** needs 50% Flammability in both comparisons. The 2 m
+radius follows the summon. Estimate contact with the close movement curve
+(or the movement skill curve), the selected stance and its switch time.
+Clear also charges for crossing groups without projectile carryover. Assume
+uniform target distance up to melee reach or the ranged action distance
+(20 m before modifiers, limited by pack depth in Clear). Only the share
+inside 2 m counts. These distances approximate positioning. We have no
+observed AI paths. Weight actions by time, cap coverage at one enemy per
+copy and keep the stronger Ignite per target. Display contact as a fraction
+of that cap across active phases. Self-burn and leech timing are independent.
+
+**Compare a full revival cycle** is an independent, optional search. Pin Infernal
+Legion II and Tecrod’s Revenge, keep the same links throughout, average raw
+encounter outputs by phase duration, then use the usual scoring curve. No
+assumed enemy Low Life. The Spectre counts as Low Life while draining through
+35%. Whether Execute III still checks the Spectre at zero is a separate switch,
+off by default. The comparison also reports Feeding Frenzy II, Muster and
+Execute III in the three remaining sockets when eligible.
+
+The Steam extraction checks GrantedEffects and reservation, Stats,
+MinionStats, BuffDefinitions and KeywordPopups. The 1.0.1 gem descriptions
+identify both Execute modifiers as hit-only and the 20 s Tecrod delay as time
+before death. Soul Eater ends on death. The non-Companion revival countdown
+adds 8/n seconds on death n, capped at 8 seconds remaining, then resets.
+The cycle assumes synchronized deaths, no outside damage, other healing or
+revival modifiers, and Feeding Frenzy scaling self-burn.
+Auto fire resistance sums the summoned form’s MonsterResistances.Fire1 values
+and Legion’s +20%, capped at 75%. The first tier is an estimate. A manual total
+replaces that sum. All damage stops for the revival wait.
+
+For Gargantuan Wasp, Plague Harvester and Starlit Harvester, the model tests
+one repeated recovery attack per Spectre. Default to a single strike against
+a level-80 enemy. Enemy level sets leech resistance independently of the
+level-65 benchmark. Compare the two-hit and six-hit alternatives or disable
+leech. These choices affect recovery only. Each contact uses that set’s
+physical hit before armour, its fraction of the 40,000 total damage limit,
+and the resistance for that enemy level. Only the strongest one-second
+instance heals. Full life clears pending recovery. Count actual time on Low
+Life even when healing crosses the threshold. If a set never reaches zero in
+120 seconds, score that sample without Tecrod, Soul Eater or revival downtime.
+When refreshing, verify PlagueBringer/rig.amd, the three summoned forms’
+attack_01, attack_02 and attack_combo_01 damage patterns, and their stat-set
+slots. Starlit Harvester uses slot 7 on the six-hit clip, the other two use 5.
+
+Clear starts empty, gains two souls per
+second per Spectre by default for the first 10 s at zero life, then loses one
+every 0.5 s after a 4 s grace period (first loss at 4.5 s). A lone boss supplies
+none. These are sampled combat rates, not a frame-by-frame simulation of a
+particular map. Timers, enemy deaths and triggers are never assumed in the
+default rankings.
+
+Timed damage comes from the same action’s level-scaled per-minute stat.
+Its level-one value must match the client’s resolved value. The model uses
+one refreshable application per target, pooled across copies, with the
+existing encounter windows. Independent ground emitters, channels and extra
+pod bursts without an established delivery rate stay outside the ranking.
+For the living Vaal Guard, recheck the contact in the throw_underarm_01 clip
+of VaalGuardMortarLiving.ao before carrying the 691 ms release offset into
+a new Steam build. The Incursion action mapping differs.
 
 Skill details come from the summoned form’s granted effects in the matching
 Steam build. They include named skills and reviewed labels for some effects with
@@ -61,9 +163,10 @@ from Lord of Horrors and The Soul Meridian, 8% from a helmet suffix, and
 1.4 and rounded to the nearest whole Spirit.
 
 **Find best mixes** uses the budget and current catalog filters to suggest
-Clear and Bossing lineups. The search compares affordable pairs and uses a
-shortlist for larger mixes. **Compare mixes** uses the variants selected in
-the lineup builder.
+Clear, Bossing, and Overall lineups. Overall compares each result with the
+best outputs found for Clear and Bossing and maximizes the lower of the two
+percentages. The search compares affordable pairs and uses a shortlist for
+larger mixes. **Compare mixes** uses the variants selected in the lineup builder.
 
 The model compares single actions and rotations with one cooldown action,
 deducting that action's time from the repeatable attack or cast. Damage is

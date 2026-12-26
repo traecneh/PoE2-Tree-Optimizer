@@ -33,6 +33,11 @@ describe("mixed Spectre lineups", () => {
     expect(at300.complete).toBe(true);
     expect(at300.mixed.clear?.members.map(({ spectre, copies }) => [spectre.id, copies]))
       .toEqual([[spark.id, 1], [lightning.id, 4]]);
+    expect(at300.mixed.clear!.output.clear.output).toBeGreaterThan(
+      scoreLineup([{ spectre: spark, copies: 3 }, { spectre: fiery, copies: 3 }, { spectre: lightning, copies: 1 }]).clear.output);
+    const ideal = compareLineups(candidates.map(e => ({ ...e, options: { idealClear: true } })), 300);
+    expect(ideal.mixed.clear?.members.map(({ spectre, copies }) => [spectre.id, copies]))
+      .toEqual([[spark.id, 6], [lightning.id, 1]]);
     expect(at300.mixed.boss?.members.map(({ spectre, copies }) => [spectre.id, copies]))
       .toEqual([[fiery.id, 6], [lightning.id, 1]]);
     const at290 = compareLineups(candidates, 290);
@@ -79,7 +84,7 @@ describe("mixed Spectre lineups", () => {
     const bestClear = result.mixed.clear!.output.clear.output;
     const bestBoss = result.mixed.boss!.output.boss.output;
     expect(overall.lineup.spirit).toBe(448);
-    expect(overall.lineup.members).toEqual([{ spectre: fiery, copies: 14 }, { spectre: spark, copies: 2 }]);
+    expect(overall.lineup.members.map(m => [m.spectre.id, m.copies])).toEqual([[spark.id, 8], [fiery.id, 8]]);
     expect(overall.clearShare).toBeCloseTo(overall.lineup.output.clear.output / bestClear);
     expect(overall.bossShare).toBeCloseTo(overall.lineup.output.boss.output / bestBoss);
     expect(Math.min(overall.clearShare!, overall.bossShare!)).toBeGreaterThan(Math.max(

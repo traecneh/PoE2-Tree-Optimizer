@@ -1,4 +1,5 @@
 import snapshot from "../../data/spectres.json";
+import { supportMerit, type SupportGoal } from "./spectreSupportSearch";
 import type { CombatOptions } from "./spectreEffects";
 import { skillDataVersion, skillTypes, spectreKit, type SpectreKit } from "./spectreSkills";
 import { spectreEvidence, type MovementMode, type SpectreEvidence } from "./spectreEvidence";
@@ -27,6 +28,7 @@ export type Spectre = {
   movementSpeed: number;
   movementTags: string[];
   monsterId: string;
+  captureUnverified?: boolean;
   spectreId?: string;
   alternateMonsterIds?: string[];
   sourceUrl: string;
@@ -34,6 +36,7 @@ export type Spectre = {
   evidence?: SpectreEvidence;
   movementMode?: MovementMode;
   options?: CombatOptions;
+  potential?: { mask: number; goal: SupportGoal; tested: number };
   viability: SpectreViability;
 };
 
@@ -104,10 +107,15 @@ export const availabilityOptions = {
 
 export type SpectreVisibility = {
   hideUnverified: boolean;
+  hideUnverifiedCaptures: boolean;
   hideSlower: boolean;
 };
 
-export const defaultSpectreVisibility: SpectreVisibility = { hideUnverified: true, hideSlower: true };
+export const defaultSpectreVisibility: SpectreVisibility = {
+  hideUnverified: true,
+  hideUnverifiedCaptures: true,
+  hideSlower: true,
+};
 
 export type SpectreFilters = SpectreVisibility & {
   query: string;
@@ -131,8 +139,9 @@ export function movementLabel(spectre: Spectre) {
   return movementBand(spectre)?.[1] ?? "Unclassified";
 }
 
-export function isSpectreVisible(spectre: Spectre, { hideUnverified, hideSlower }: SpectreVisibility) {
-  return (!hideUnverified || spectre.encounters.length > 0)
+export function isSpectreVisible(spectre: Spectre, { hideUnverified, hideUnverifiedCaptures, hideSlower }: SpectreVisibility) {
+  return (!hideUnverifiedCaptures || !spectre.captureUnverified)
+    && (!hideUnverified || spectre.encounters.length > 0)
     && (!hideSlower || !["Medium", "Slow", "Very slow"].includes(movementLabel(spectre)));
 }
 
@@ -226,6 +235,8 @@ export function filterSpectres(entries: readonly Spectre[], filters: SpectreFilt
     ].join(" ").toLowerCase();
     return words.every(word => haystack.includes(word)) ? [{ entry, encounter }] : [];
   }).sort((a, b) => (filters.sort === "encounter" ? 0 : comparators[filters.sort](a.entry, b.entry))
+    || (a.entry.potential && b.entry.potential && (filters.sort === "viability" || filters.sort === "clear" || filters.sort === "boss")
+      ? supportMerit(b.entry.viability, filters.sort) - supportMerit(a.entry.viability, filters.sort) : 0)
     || compareEncounters(a.encounter, b.encounter) || a.entry.name.localeCompare(b.entry.name))
     .map(result => result.entry);
 }

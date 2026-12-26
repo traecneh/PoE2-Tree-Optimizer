@@ -1,10 +1,15 @@
 import snapshot from "../../data/spectre-skills.json";
 import motion from "../../data/spectre-motion.json";
+import clearData from "../../data/spectre-clear.json";
 
 import type { ActionEvidence, SpectreEvidence } from "./spectreEvidence";
 
 type SkillConversion = { from: string; to: string; percent: number };
 type HitRange = { type: string; min: number; max: number };
+type ClearEvidence = { speed?: number; ballisticTarget?: boolean; lifetimeMs?: number; impactMs?: number };
+const clearEntries: Record<string, ClearEvidence> = clearData.steamBuild === snapshot.steamBuild
+  && clearData.gameVersion === snapshot.gameVersion ? clearData.entries : {};
+export const medianProjectileSpeed = clearData.median;
 
 export type CombatSkill = {
   name?: string;
@@ -26,6 +31,7 @@ export type CombatSkill = {
   // One multiplier per contact per clip. Some kits have two distinct combo effects.
   animationHits?: number[][];
   evidence?: ActionEvidence;
+  clearEvidence?: ClearEvidence;
   animationCastChoicesMs?: number[];
   castMs?: number;
   attackMs?: number;
@@ -54,6 +60,13 @@ export type CombatSkill = {
   durationMs?: number;
   secondaryDurationMs?: number;
   fuseMs?: number;
+  grenadeBlast?: boolean;
+  release?: { contactMs: number; clipMs: number };
+  persistent?: {
+    parts: { type: string; coefficient: number }[];
+    baseEffectiveness: number; incrementalEffectiveness: number; damageIncrementalEffectiveness: number;
+    durationMs: number;
+  };
   areaRadiusDecimetres?: number;
   extraReachDecimetres?: number;
   increasedShockChancePercent?: number;
@@ -90,6 +103,27 @@ const motionEntries: Record<string, Record<string, MotionRecord>> =
   motion.steamBuild === snapshot.steamBuild ? motion.entries : {};
 export const ailmentRules = snapshot.ailments;
 export const supportRules = snapshot.supports;
+const allyLife: Record<number, number> = snapshot.allyLifeByLevel;
+export function minionLifeAt(lifePercent: number, level: number) {
+  return Math.floor(allyLife[level] * lifePercent / 100);
+}
+
+// Float stats are normalized to per-minute coefficients in the extractor.
+// Use the skill's own effectiveness, even for an action with a weapon hit.
+export function persistentDamage(skill: CombatSkill, level?: number) {
+  const effect = skill.persistent;
+  if (!effect || !level || !allyLife[level]) return [];
+  const base = snapshot.spellBaseEffectiveness * effect.baseEffectiveness
+    * (1 + effect.incrementalEffectiveness * (level - 1)) * (1 + effect.damageIncrementalEffectiveness) ** (level - 1);
+  return effect.parts.map(part => ({ type: part.type, perSecond: Math.round(part.coefficient * base) / 60 }));
+}
+export const autoSupportRules = snapshot.autoSupports;
+export type RecoveryAttack = "single" | "double" | "combo";
+export type RecoveryClip = { seconds: number; damage: number; contacts: number[] };
+const leechResistance: Record<number, number> = snapshot.autoSupports.leech.resistance;
+export function leechResistanceAt(level: number) {
+  return leechResistance[Math.max(1, Math.min(100, Math.round(level)))];
+}
 
 export type SpectreSkill = CombatSkill & { name: string; parentAction?: CombatSkill };
 type CombatSkillEntry = CombatSkill & { id: string };
@@ -98,7 +132,10 @@ const kits: Record<string, {
   effectIds: string[];
   additionalProjectilesAllowed?: boolean;
   increasedAreaAllowed?: boolean;
+  grenadeRelease?: CombatSkill["release"];
+  fireResistance?: number;
   physicalAttackLifeLeechPercent?: number;
+  recoveryAttacks?: Record<RecoveryAttack, RecoveryClip>;
   animationCombo?: { effectId: string; hits: number[][] };
   animationCastMs?: Record<string, number>;
   animationCastChoicesMs?: Record<string, number[]>;
@@ -131,9 +168,14 @@ export function spectreKit(monsterId: string, evidence?: SpectreEvidence) {
     const sequence = !record?.ms && !animationCastMs?.[id] && !record?.contacts && timing?.sequence;
     const contacts = sequence && timing?.contacts?.some(n => n > 1) ? timing.contacts : undefined;
     return {
-      id, ...skill, animationCastMs: animationCastMs?.[id] ?? record?.ms,
+      id, ...skill,
+      ...(skill.grenadeBlast && !skill.onDeath && modifiers.grenadeRelease && { release: modifiers.grenadeRelease }),
+      ...(skill.persistent && !skill.name && { name: skill.tags.includes("Projectile")
+        ? `Persistent ${skill.persistent.parts[0].type} projectile` : "Burning nova" }),
+      animationCastMs: animationCastMs?.[id] ?? record?.ms,
       animationCastChoicesMs: animationCastChoicesMs?.[id],
       ...(record && { evidence: record }),
+      ...(clearEntries[id] && { clearEvidence: clearEntries[id] }),
       ...(id === "RiptideColdCombo" && record?.contacts && { name: "Cold combo" }),
       ...(record?.standalone && { secondaryAction: false, name: record.name }),
       ...(record?.weapon && { attackHit: true, name: record.name }),

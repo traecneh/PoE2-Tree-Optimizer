@@ -3,7 +3,7 @@
   "steamBuild": 27643583,
   "coverage": {
     "monsterPages": 658,
-    "sourceForms": 1246,
+    "sourceForms": 1216,
     "bindingConflicts": [],
     "captureExclusions": [
       {
@@ -35,6 +35,12 @@
         ]
       },
       {
+        "name": "Bramble Burrower",
+        "summonId": "Metadata/Monsters/Mtx/BrambleBash/BrambleBurrower",
+        "reason": "unkillable-cosmetic-actor",
+        "sourceMonsterIds": []
+      },
+      {
         "name": "Caedron, the Hyena Lord",
         "summonId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion2",
         "reason": "boss-companion-model",
@@ -52,6 +58,84 @@
           "Metadata/Monsters/Bird2/MutantBird2Map",
           "Metadata/Monsters/Bird2/MutantBird2Standalone"
         ]
+      },
+      {
+        "name": "Disgust",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence3",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Disgust",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion3",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Emal",
+        "summonId": "Metadata/Monsters/MarakethGuards/MarakethHeroGuard01___",
+        "reason": "unkillable-allied-guard",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Brutaliser",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossClubHandMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Cloven",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossSplitMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Crawler",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossCrawlerMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Mauler",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossBloaterMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Satyr",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossHooksMinion__",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Stag",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossStagMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Forgotten Stalker",
+        "summonId": "Metadata/Monsters/FallenGods/FallenGodMinibossStalkerMinion",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Fury",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence5",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Fury",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion5_",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Ghost Cannon",
+        "summonId": "Metadata/Monsters/Pirates/CaptainRothBossCannon",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
       },
       {
         "name": "Gorian, the Moving Earth",
@@ -91,6 +175,66 @@
         ]
       },
       {
+        "name": "Malice",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence4",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Malice",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion4",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonColdIceSpear",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonFireSword_",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonLightningElectricFlail",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonPhysicalPizzaSlam___",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueColdIceSpear",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueFireSword",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueLightningElectricFlail",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Manifested Demon",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniquePhysicalPizzaSlam",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
         "name": "Mighty Silverfist",
         "summonId": "Metadata/Monsters/Quadrilla/QuadrillaBossMinion1",
         "reason": "boss-companion-model",
@@ -117,6 +261,18 @@
         ]
       },
       {
+        "name": "Rage",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence1",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Rage",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion1",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
         "name": "Rathbreaker",
         "summonId": "Metadata/Monsters/HyenaMonster/RathbreakerBossMinion1",
         "reason": "boss-companion-model",
@@ -131,6 +287,24 @@
         "sourceMonsterIds": [
           "Metadata/Monsters/Bird2/MutantBird2NOUltimatum"
         ]
+      },
+      {
+        "name": "Spite",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence2",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Spite",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion2",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
+      },
+      {
+        "name": "Tanim",
+        "summonId": "Metadata/Monsters/MarakethGuards/MarakethHeroGuard02",
+        "reason": "unkillable-allied-guard",
+        "sourceMonsterIds": []
       },
       {
         "name": "The Abominable Yeti",
@@ -217,6 +391,12 @@
         "sourceMonsterIds": [
           "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMap"
         ]
+      },
+      {
+        "name": "Turmoil",
+        "summonId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion6_",
+        "reason": "actor-corpse-unusable",
+        "sourceMonsterIds": []
       },
       {
         "name": "Unchained Beast",
@@ -1275,6 +1455,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/SkeletonSoldier/Rusted/RustedSoldierOneHandSwordBoss",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Ancient_Ezomyte#AncientEzomyteRustedSoldierOneHandSwordBoss",
       "generated": true
     },
@@ -1338,6 +1519,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/SkeletonSoldier/Rusted/RustedSoldierOneHandSwordShieldBoss_",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Ancient_Ezomyte#AncientEzomyteRustedSoldierOneHandSwordShieldBoss_",
       "generated": true
     },
@@ -4283,25 +4465,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/mtx/bramblebash/brambleburrower",
-      "name": "Bramble Burrower",
-      "variant": "Bramble Burrower",
-      "role": "Hybrid",
-      "skills": "",
-      "encounters": [],
-      "spirit": 99,
-      "life": 250,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Mtx/BrambleBash/BrambleBurrower",
-      "sourceUrl": "https://poe2db.tw/us/Bramble_Burrower#BrambleBurrowerBrambleBurrowerMonster",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/mudburrower/brambleburrower",
       "name": "Bramble Burrower",
       "variant": "Bramble Burrower",
@@ -4719,6 +4882,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/SummonedPhantasm/HusbandWifeSpirits",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Captured_Soul#CapturedSoulHusbandWifeSpirits",
       "generated": true
     },
@@ -4744,6 +4908,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/SummonedPhantasm/HusbandWifeSpiritsWild",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Captured_Soul#CapturedSoulHusbandWifeSpiritsWild",
       "generated": true
     },
@@ -6048,6 +6213,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/Baron/BaronWerewolfSummon",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Court_Werewolf",
       "generated": true
     },
@@ -7853,44 +8019,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/leaguedelirium/deliriumminionessence3",
-      "name": "Disgust",
-      "variant": "Delirium Minion Essence3",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 65,
-      "life": 160,
-      "damage": 160,
-      "attackTimeMs": 1500,
-      "movementSpeed": 10,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence3",
-      "sourceUrl": "https://poe2db.tw/us/Disgust#DisgustDeliriumMinionEssence3",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion3",
-      "name": "Disgust",
-      "variant": "Delirium Minion3",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 65,
-      "life": 160,
-      "damage": 160,
-      "attackTimeMs": 1500,
-      "movementSpeed": 10,
-      "movementTags": [
-        "very_slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion3",
-      "sourceUrl": "https://poe2db.tw/us/Disgust#DisgustDeliriumMinion3",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/tumourmonsters/tumourstatue3_",
       "name": "Distended Quarry",
       "role": "Unclassified",
@@ -8387,6 +8515,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/DrownedCrew/DrownedCrewGhost",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Drowned_Spectre",
       "generated": true
     },
@@ -8646,70 +8775,6 @@
       ],
       "monsterId": "Metadata/Monsters/ElephantRhino/ElephantRhino",
       "sourceUrl": "https://poe2db.tw/us/Elephant_Tortoise#ElephantTortoiseElephantRhino",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/marakethguards/marakethheroguard01___",
-      "name": "Emal",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Vastiri Outskirts",
-          "act": 2,
-          "areaLevel": 16
-        },
-        {
-          "name": "Mawdun Quarry",
-          "act": 2,
-          "areaLevel": 17
-        },
-        {
-          "name": "Traitor's Passage",
-          "act": 2,
-          "areaLevel": 19
-        },
-        {
-          "name": "The Halani Gates",
-          "act": 2,
-          "areaLevel": 20
-        },
-        {
-          "name": "Keth",
-          "act": 2,
-          "areaLevel": 21
-        },
-        {
-          "name": "Mastodon Badlands",
-          "act": 2,
-          "areaLevel": 21
-        },
-        {
-          "name": "Trial of the Sekhemas",
-          "act": 2,
-          "areaLevel": 22
-        },
-        {
-          "name": "Deshar",
-          "act": 2,
-          "areaLevel": 28
-        },
-        {
-          "name": "The Dreadnought's Wake",
-          "act": 2,
-          "areaLevel": 30
-        }
-      ],
-      "spirit": 42,
-      "life": 1200,
-      "damage": 120,
-      "attackTimeMs": 1170,
-      "movementSpeed": 26,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethGuards/MarakethHeroGuard01___",
-      "sourceUrl": "https://poe2db.tw/us/Emal",
       "generated": true
     },
     {
@@ -11452,24 +11517,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/fallengods/fallengodminibossclubhandminion",
-      "name": "Forgotten Brutaliser",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 74,
-      "life": 306,
-      "damage": 175,
-      "attackTimeMs": 1500,
-      "movementSpeed": 31,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossClubHandMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Brutaliser#ForgottenBrutaliserFallenGodMinibossClubHandMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/fallengods/fallengodsclubhand_",
       "name": "Forgotten Brutaliser",
       "role": "Unclassified",
@@ -11493,24 +11540,6 @@
       "sourceUrl": "https://poe2db.tw/us/Forgotten_Brutaliser#ForgottenBrutaliserFallenGodsClubHand_",
       "generated": true,
       "variant": "Fallen Gods Club Hand"
-    },
-    {
-      "id": "metadata/monsters/fallengods/fallengodminibosssplitminion",
-      "name": "Forgotten Cloven",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 58,
-      "life": 263,
-      "damage": 143,
-      "attackTimeMs": 1500,
-      "movementSpeed": 45,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossSplitMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Cloven#ForgottenClovenFallenGodMinibossSplitMinion",
-      "generated": true
     },
     {
       "id": "metadata/monsters/fallengods/fallengodssplit",
@@ -11560,26 +11589,6 @@
       ],
       "monsterId": "Metadata/Monsters/FallenGods/FallenGodsCrawlerFoundry_",
       "sourceUrl": "https://poe2db.tw/us/Forgotten_Crawler#ForgottenCrawlerFallenGodsCrawlerFoundry_"
-    },
-    {
-      "id": "metadata/monsters/fallengods/fallengodminibosscrawlerminion",
-      "name": "Forgotten Crawler",
-      "variant": "Fallen God Miniboss Crawler Minion",
-      "role": "Hybrid",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 30,
-      "life": 158,
-      "damage": 90,
-      "attackTimeMs": 1500,
-      "movementSpeed": 50,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossCrawlerMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Crawler#ForgottenCrawlerFallenGodMinibossCrawlerMinion",
-      "generated": true
     },
     {
       "id": "metadata/monsters/fallengods/fallengodscrawler",
@@ -11632,24 +11641,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/fallengods/fallengodminibossbloaterminion",
-      "name": "Forgotten Mauler",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 99,
-      "life": 438,
-      "damage": 250,
-      "attackTimeMs": 1500,
-      "movementSpeed": 21,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossBloaterMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Mauler#ForgottenMaulerFallenGodMinibossBloaterMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/fallengods/fallengodsbloater_",
       "name": "Forgotten Mauler",
       "role": "Unclassified",
@@ -11696,25 +11687,6 @@
       ],
       "monsterId": "Metadata/Monsters/FallenGods/FallenSolarisMonster",
       "sourceUrl": "https://poe2db.tw/us/Forgotten_Medusine",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/fallengods/fallengodminibosshooksminion__",
-      "name": "Forgotten Satyr",
-      "variant": "Fallen God Miniboss Hooks Minion",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 39,
-      "life": 230,
-      "damage": 115,
-      "attackTimeMs": 1500,
-      "movementSpeed": 43,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossHooksMinion__",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Satyr#ForgottenSatyrFallenGodMinibossHooksMinion__",
       "generated": true
     },
     {
@@ -11811,25 +11783,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/fallengods/fallengodminibossstagminion",
-      "name": "Forgotten Stag",
-      "variant": "Fallen God Miniboss Stag Minion",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Table Charge",
-      "encounters": [],
-      "spirit": 91,
-      "life": 450,
-      "damage": 225,
-      "attackTimeMs": 1500,
-      "movementSpeed": 42,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossStagMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Stag#ForgottenStagFallenGodMinibossStagMinion",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/fallengods/fallenstag",
       "name": "Forgotten Stag",
       "role": "Unclassified",
@@ -11853,26 +11806,6 @@
       "sourceUrl": "https://poe2db.tw/us/Forgotten_Stag#ForgottenStagFallenStag",
       "generated": true,
       "variant": "Fallen Stag"
-    },
-    {
-      "id": "metadata/monsters/fallengods/fallengodminibossstalkerminion",
-      "name": "Forgotten Stalker",
-      "variant": "Fallen God Miniboss Stalker Minion",
-      "role": "Melee",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 37,
-      "life": 193,
-      "damage": 110,
-      "attackTimeMs": 1500,
-      "movementSpeed": 56,
-      "movementTags": [
-        "fast_movement",
-        "very_fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/FallenGods/FallenGodMinibossStalkerMinion",
-      "sourceUrl": "https://poe2db.tw/us/Forgotten_Stalker#ForgottenStalkerFallenGodMinibossStalkerMinion",
-      "generated": true
     },
     {
       "id": "metadata/monsters/fallengods/fallengodsstalker",
@@ -12551,25 +12484,6 @@
       "sourceUrl": "https://poe2db.tw/us/Fungoid_of_the_Pit#FungoidofthePitFungalArtilleryAbyssSpectre"
     },
     {
-      "id": "metadata/monsters/leaguedelirium/deliriumminionessence5",
-      "name": "Fury",
-      "variant": "Delirium Minion Essence5",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 65,
-      "life": 160,
-      "damage": 160,
-      "attackTimeMs": 1170,
-      "movementSpeed": 35,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence5",
-      "sourceUrl": "https://poe2db.tw/us/Fury#FuryDeliriumMinionEssence5",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/deliriumtangmazu/minions/deliriumminionfury",
       "name": "Fury",
       "variant": "Delirium Minion Fury",
@@ -12586,25 +12500,6 @@
       ],
       "monsterId": "Metadata/Monsters/DeliriumTangmazu/Minions/DeliriumMinionFury",
       "sourceUrl": "https://poe2db.tw/us/Fury#FuryDeliriumMinionFury",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion5_",
-      "name": "Fury",
-      "variant": "Delirium Minion5",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 65,
-      "life": 160,
-      "damage": 160,
-      "attackTimeMs": 1170,
-      "movementSpeed": 35,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion5_",
-      "sourceUrl": "https://poe2db.tw/us/Fury#FuryDeliriumMinion5_",
       "generated": true
     },
     {
@@ -13446,24 +13341,6 @@
       ],
       "monsterId": "Metadata/Monsters/TentacleDemonFemale/TentacleWhipper",
       "sourceUrl": "https://poe2db.tw/us/Ghastly_Siren",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/pirates/captainrothbosscannon",
-      "name": "Ghost Cannon",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 80,
-      "attackTimeMs": 1500,
-      "movementSpeed": 25,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/Pirates/CaptainRothBossCannon",
-      "sourceUrl": "https://poe2db.tw/us/Ghost_Cannon#GhostCannonCaptainRothBossCannon",
       "generated": true
     },
     {
@@ -15745,6 +15622,7 @@
         "medium_movement"
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/Living/Minions/VaalJaguarMinion",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Jaguar_Familiar",
       "generated": true
     },
@@ -16315,6 +16193,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/BoneCultists/BoneCultist_Zealots/BoneCultistZealotSummoner_02",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Lost_Men_Zealot#LostMenZealotBoneCultistZealotSummoner_02",
       "generated": true
     },
@@ -16334,6 +16213,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/BoneCultists/BoneCultist_Zealots/BoneCultistZealotSummonerAbyssPit",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Lost_Men_Zealot#LostMenZealotBoneCultistZealotSummonerAbyssPit",
       "generated": true
     },
@@ -16428,6 +16308,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/BoneCultists/BoneCultist_Zealots/MedvedSummoner",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Lost_Men_Zealot#LostMenZealotMedvedSummoner",
       "generated": true
     },
@@ -16702,25 +16583,6 @@
       "variant": "Hairy Slums Prowler Harbour Team"
     },
     {
-      "id": "metadata/monsters/leaguedelirium/deliriumminionessence4",
-      "name": "Malice",
-      "variant": "Delirium Minion Essence4",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 27,
-      "life": 80,
-      "damage": 48,
-      "attackTimeMs": 675,
-      "movementSpeed": 46,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence4",
-      "sourceUrl": "https://poe2db.tw/us/Malice#MaliceDeliriumMinionEssence4",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/deliriumtangmazu/minions/deliriumminionmalice",
       "name": "Malice",
       "variant": "Delirium Minion Malice",
@@ -16737,25 +16599,6 @@
       ],
       "monsterId": "Metadata/Monsters/DeliriumTangmazu/Minions/DeliriumMinionMalice",
       "sourceUrl": "https://poe2db.tw/us/Malice#MaliceDeliriumMinionMalice",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion4",
-      "name": "Malice",
-      "variant": "Delirium Minion4",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 27,
-      "life": 80,
-      "damage": 48,
-      "attackTimeMs": 675,
-      "movementSpeed": 46,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion4",
-      "sourceUrl": "https://poe2db.tw/us/Malice#MaliceDeliriumMinion4",
       "generated": true
     },
     {
@@ -16837,142 +16680,6 @@
       ],
       "monsterId": "Metadata/Monsters/RabidFeralDogMonster/RabidDog",
       "sourceUrl": "https://poe2db.tw/us/Mangy_Dog#MangyDogRabidDog",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemoncoldicespear",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Cold Ice Spear",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonColdIceSpear",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonColdIceSpear",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonfiresword_",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Fire Sword",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonFireSword_",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonFireSword_",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonlightningelectricflail",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Lightning Electric Flail",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonLightningElectricFlail",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonLightningElectricFlail",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonphysicalpizzaslam___",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Physical Pizza Slam",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonPhysicalPizzaSlam___",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonPhysicalPizzaSlam___",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonuniquecoldicespear",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Unique Cold Ice Spear",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueColdIceSpear",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonUniqueColdIceSpear",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonuniquefiresword",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Unique Fire Sword",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueFireSword",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonUniqueFireSword",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonuniquelightningelectricflail",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Unique Lightning Electric Flail",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniqueLightningElectricFlail",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonUniqueLightningElectricFlail",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumdemonuniquephysicalpizzaslam",
-      "name": "Manifested Demon",
-      "variant": "Delirium Demon Unique Physical Pizza Slam",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 32,
-      "life": 100,
-      "damage": 100,
-      "attackTimeMs": 1005,
-      "movementSpeed": 0,
-      "movementTags": [],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumDemonUniquePhysicalPizzaSlam",
-      "sourceUrl": "https://poe2db.tw/us/Manifested_Demon#ManifestedDemonDeliriumDemonUniquePhysicalPizzaSlam",
       "generated": true
     },
     {
@@ -17217,6 +16924,7 @@
         "very_slow_movement"
       ],
       "monsterId": "Metadata/Monsters/Zombies/Maraketh/MarakethZombie",
+      "captureUnverified": true,
       "alternateMonsterIds": [
         "Metadata/Monsters/Zombies/Maraketh/MarakethZombieCorpse"
       ],
@@ -19489,6 +19197,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/Living/Minions/VaalMonkeyMinion_",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Primal_Familiar",
       "generated": true
     },
@@ -19782,6 +19491,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/LeagueIncursionNew/ViperLegionBarracks/QuadrillaCaged",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Quadrilla#QuadrillaQuadrillaCaged",
       "generated": true
     },
@@ -19801,6 +19511,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/LeagueIncursionNew/ViperLegionBarracks/QuadrillaIncursion",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Quadrilla#QuadrillaQuadrillaIncursion",
       "generated": true
     },
@@ -20003,25 +19714,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/leaguedelirium/deliriumminionessence1",
-      "name": "Rage",
-      "variant": "Delirium Minion Essence1",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Leap Slam",
-      "encounters": [],
-      "spirit": 48,
-      "life": 130,
-      "damage": 78,
-      "attackTimeMs": 1665,
-      "movementSpeed": 44,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence1",
-      "sourceUrl": "https://poe2db.tw/us/Rage#RageDeliriumMinionEssence1",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/deliriumtangmazu/minions/deliriumminionrage",
       "name": "Rage",
       "variant": "Delirium Minion Rage",
@@ -20038,25 +19730,6 @@
       ],
       "monsterId": "Metadata/Monsters/DeliriumTangmazu/Minions/DeliriumMinionRage",
       "sourceUrl": "https://poe2db.tw/us/Rage#RageDeliriumMinionRage",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion1",
-      "name": "Rage",
-      "variant": "Delirium Minion1",
-      "role": "Unclassified",
-      "skills": "Basic Attack, Leap Slam",
-      "encounters": [],
-      "spirit": 48,
-      "life": 130,
-      "damage": 78,
-      "attackTimeMs": 1665,
-      "movementSpeed": 44,
-      "movementTags": [
-        "fast_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion1",
-      "sourceUrl": "https://poe2db.tw/us/Rage#RageDeliriumMinion1",
       "generated": true
     },
     {
@@ -23217,6 +22890,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/Living/Minions/VaalSnakeMinion",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Serpentine_Familiar",
       "generated": true
     },
@@ -24282,25 +23956,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/leaguedelirium/deliriumminionessence2",
-      "name": "Spite",
-      "variant": "Delirium Minion Essence2",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 26,
-      "life": 75,
-      "damage": 75,
-      "attackTimeMs": 1320,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence2",
-      "sourceUrl": "https://poe2db.tw/us/Spite#SpiteDeliriumMinionEssence2",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/deliriumtangmazu/minions/deliriumminionspite",
       "name": "Spite",
       "variant": "Delirium Minion Spite",
@@ -24317,25 +23972,6 @@
       ],
       "monsterId": "Metadata/Monsters/DeliriumTangmazu/Minions/DeliriumMinionSpite",
       "sourceUrl": "https://poe2db.tw/us/Spite#SpiteDeliriumMinionSpite",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion2",
-      "name": "Spite",
-      "variant": "Delirium Minion2",
-      "role": "Unclassified",
-      "skills": "",
-      "encounters": [],
-      "spirit": 26,
-      "life": 75,
-      "damage": 75,
-      "attackTimeMs": 1320,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion2",
-      "sourceUrl": "https://poe2db.tw/us/Spite#SpiteDeliriumMinion2",
       "generated": true
     },
     {
@@ -24426,6 +24062,7 @@
         "medium_movement"
       ],
       "monsterId": "Metadata/Monsters/TormentedSpirits/Stag/SpiritStag",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Stag_Spirit#StagSpiritSpiritStag",
       "generated": true
     },
@@ -25057,70 +24694,6 @@
       "generated": true
     },
     {
-      "id": "metadata/monsters/marakethguards/marakethheroguard02",
-      "name": "Tanim",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [
-        {
-          "name": "Vastiri Outskirts",
-          "act": 2,
-          "areaLevel": 16
-        },
-        {
-          "name": "Mawdun Quarry",
-          "act": 2,
-          "areaLevel": 17
-        },
-        {
-          "name": "Traitor's Passage",
-          "act": 2,
-          "areaLevel": 19
-        },
-        {
-          "name": "The Halani Gates",
-          "act": 2,
-          "areaLevel": 20
-        },
-        {
-          "name": "Keth",
-          "act": 2,
-          "areaLevel": 21
-        },
-        {
-          "name": "Mastodon Badlands",
-          "act": 2,
-          "areaLevel": 21
-        },
-        {
-          "name": "Trial of the Sekhemas",
-          "act": 2,
-          "areaLevel": 22
-        },
-        {
-          "name": "Deshar",
-          "act": 2,
-          "areaLevel": 28
-        },
-        {
-          "name": "The Dreadnought's Wake",
-          "act": 2,
-          "areaLevel": 30
-        }
-      ],
-      "spirit": 42,
-      "life": 1200,
-      "damage": 120,
-      "attackTimeMs": 1170,
-      "movementSpeed": 26,
-      "movementTags": [
-        "slow_movement"
-      ],
-      "monsterId": "Metadata/Monsters/MarakethGuards/MarakethHeroGuard02",
-      "sourceUrl": "https://poe2db.tw/us/Tanim",
-      "generated": true
-    },
-    {
       "id": "metadata/monsters/etchedbeetles/smalletchedbeetlearmoureddull",
       "name": "Tarnished Beetle",
       "variant": "Small Etched Beetle Armoured Dull",
@@ -25171,6 +24744,7 @@
         "medium_movement"
       ],
       "monsterId": "Metadata/Monsters/EtchedBeetles/SmallEtchedBeetleArmouredDullSanctumScorpionBoss",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Tarnished_Beetle#TarnishedBeetleSmallEtchedBeetleArmouredDullSanctumScorpionBoss",
       "generated": true
     },
@@ -25343,6 +24917,7 @@
         "medium_movement"
       ],
       "monsterId": "Metadata/Monsters/Baron/BaronWerewolfProwlerSummon",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Tendril_Prowler#TendrilProwlerBaronWerewolfProwlerSummon",
       "generated": true
     },
@@ -26164,25 +25739,6 @@
       ],
       "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinionEssence6",
       "sourceUrl": "https://poe2db.tw/us/Turmoil#TurmoilDeliriumMinionEssence6",
-      "generated": true
-    },
-    {
-      "id": "metadata/monsters/leaguedelirium/deliriumminion6_",
-      "name": "Turmoil",
-      "variant": "Delirium Minion6",
-      "role": "Unclassified",
-      "skills": "Basic Attack",
-      "encounters": [],
-      "spirit": 26,
-      "life": 75,
-      "damage": 75,
-      "attackTimeMs": 1170,
-      "movementSpeed": 32,
-      "movementTags": [
-        "medium_movement"
-      ],
-      "monsterId": "Metadata/Monsters/LeagueDelirium/DeliriumMinion6_",
-      "sourceUrl": "https://poe2db.tw/us/Turmoil#TurmoilDeliriumMinion6_",
       "generated": true
     },
     {
@@ -29005,6 +28561,7 @@
         "fast_movement"
       ],
       "monsterId": "Metadata/Monsters/VaalMonsters/ViperNapuatzi/ViperNapuatziSnakeMinion",
+      "captureUnverified": true,
       "sourceUrl": "https://poe2db.tw/us/Viper_Servant",
       "generated": true
     },

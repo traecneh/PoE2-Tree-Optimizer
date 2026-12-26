@@ -36,18 +36,23 @@ function starterLineup(budget: number | undefined, reservationEfficiency: number
 }
 
 function spectreLabel(spectre: Spectre) {
-  return spectre.variant ? `${spectre.name} · ${spectre.variant}` : spectre.name;
+  return [spectre.name, spectre.variant, spectre.captureUnverified && "Capture unverified"].filter(Boolean).join(" · ");
 }
 
 function versusSpark(value: number, baseline: number) {
   return baseline > 0 ? `${percentage.format(100 * (value / baseline - 1))}% vs. Spark` : undefined;
 }
 
-export function SpectreLineup({ budget, reservationEfficiency, allEntries, filteredEntries, searchKey, hideUnverified, hideSlower, movementMode }: {
+export function SpectreLineup({ budget, reservationEfficiency, allEntries, filteredEntries, searchKey, visibility, movementMode }: {
   budget: number | undefined; reservationEfficiency: number;
   allEntries: Spectre[]; filteredEntries: Spectre[]; searchKey: string; movementMode: MovementMode;
-} & SpectreVisibility) {
-  const [draft, setDraft] = useState(() => starterLineup(budget, reservationEfficiency, { hideUnverified, hideSlower }));
+  visibility: SpectreVisibility;
+}) {
+  const { hideUnverified, hideUnverifiedCaptures, hideSlower } = visibility;
+  const [selected, setSelected] = useState(() => starterLineup(budget, reservationEfficiency, visibility));
+  // Pause hidden captures without losing their counts when switching the filter back off.
+  const draft = useMemo(() => hideUnverifiedCaptures
+    ? selected.filter(({ spectre }) => !spectre.captureUnverified) : selected, [selected, hideUnverifiedCaptures]);
   const [query, setQuery] = useState("");
   const [comparison, setComparison] = useState<Comparison>();
   const searchBox = useRef<HTMLInputElement>(null);
@@ -57,9 +62,9 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
   const pool = JSON.stringify([movementMode, allEntries[0]?.options]) + "|" + draft.map(({ spectre }) => spectre.id).join("|");
   const matches = useMemo(() => query.trim() ? filterSpectres(allEntries, {
     query, sort: "name", availability: "all", role: "", movement: "", skillType: "", affordable: false, budget,
-    hideUnverified, hideSlower,
+    hideUnverified, hideUnverifiedCaptures, hideSlower,
   }).filter(spectre => !draft.some(member => member.spectre.id === spectre.id)).slice(0, 6) : [],
-  [query, draft, budget, hideUnverified, hideSlower, allEntries]);
+  [query, draft, budget, hideUnverified, hideUnverifiedCaptures, hideSlower, allEntries]);
   const members = useMemo(() => draft.map(({ spectre, count }) => ({
     spectre: currentEntries.get(spectre.id) ?? spectre, copies: parseSpirit(count) ?? 0,
   })), [draft, currentEntries]);
@@ -75,7 +80,7 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
     && comparison?.pool === pool ? comparison.result : undefined;
 
   function add(spectre: Spectre) {
-    setDraft(previous => {
+    setSelected(previous => {
       if (previous.some(member => member.spectre.id === spectre.id)) return previous;
       return [...previous, { spectre, count: budget !== undefined && spent + costOf(spectre) <= budget ? "1" : "0" }];
     });
@@ -85,7 +90,8 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
 
   function applySuggestion(members: LineupMember[]) {
     const counts = new Map(members.map(({ spectre, copies }) => [spectre.id, copies]));
-    setDraft(previous => previous.map(member => ({ ...member, count: String(counts.get(member.spectre.id) ?? 0) })));
+    setSelected(previous => previous.map(member => hideUnverifiedCaptures && member.spectre.captureUnverified
+      ? member : { ...member, count: String(counts.get(member.spectre.id) ?? 0) }));
   }
 
   return <details className="atlas-overview-panel monsters-controls monsters-lineup">
@@ -121,10 +127,14 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
           </li>)}
         </ul> : <p className="monsters-lineup-note" role="status">No unselected Spectres match.</p>)}
 
+        {draft.length < selected.length && <p className="monsters-lineup-note" role="status">
+          Unverified captures are paused. Uncheck “Hide unverified captures” to restore them.
+        </p>}
         {draft.length > 0 && <ul className="monsters-lineup-roster" aria-label="Selected Spectres">
           {draft.map(({ spectre, count }) => <li key={spectre.id}>
             <span className="monsters-lineup-name">
               <strong>{spectre.name}</strong>
+              {spectre.captureUnverified && <small>Capture unverified</small>}
               <small>{spectre.variant && `${spectre.variant} · `}{costOf(spectre)} Spirit each</small>
             </span>
             <label>
@@ -133,11 +143,11 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
                 aria-label={`Copies of ${spectreLabel(spectre)}`} aria-invalid={parseSpirit(count) === undefined}
                 onChange={event => {
                   const value = event.currentTarget.value;
-                  setDraft(previous => previous.map(member => member.spectre.id === spectre.id ? { ...member, count: value } : member));
+                  setSelected(previous => previous.map(member => member.spectre.id === spectre.id ? { ...member, count: value } : member));
                 }} />
             </label>
             <button type="button" className="monsters-lineup-remove" aria-label={`Remove ${spectreLabel(spectre)}`}
-              onClick={() => setDraft(previous => previous.filter(member => member.spectre.id !== spectre.id))}>
+              onClick={() => setSelected(previous => previous.filter(member => member.spectre.id !== spectre.id))}>
               <X size={16} aria-hidden="true" />
             </button>
           </li>)}
@@ -162,7 +172,7 @@ export function SpectreLineup({ budget, reservationEfficiency, allEntries, filte
           {baseline ? ` Compared with ${sparkCopies} × Chaos Zealot Spark at this budget.` : ""}</p>
         <AutomaticMixSearch key={searchKey} candidates={filteredEntries} budget={budget}
           reservationEfficiency={reservationEfficiency} baseline={baseline} onApply={members => {
-            setDraft(members.map(({ spectre, copies }) => ({ spectre, count: String(copies) })));
+            setSelected(members.map(({ spectre, copies }) => ({ spectre, count: String(copies) })));
           }} />
         <button type="button" className="monsters-lineup-compare"
           disabled={budget === undefined || !draft.some(({ spectre }) => costOf(spectre) <= budget)}

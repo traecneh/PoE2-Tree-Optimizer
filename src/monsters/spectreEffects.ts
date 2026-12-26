@@ -1,11 +1,32 @@
 import { ailmentRules as rules, type CombatSkill } from "./spectreSkills";
 
+import type { SupportSet } from "./spectreSupports";
+
+// Per-Spectre sensitivity checks, never implicit in the ranking or lineups.
+export type SupportConditions = {
+  extractionRate?: number;
+  grenadeHits?: number;
+  undying?: boolean;
+  souls?: number;
+  selfLow?: boolean;
+  targetLow?: boolean;
+  legionActive?: boolean;
+};
+
 export type CombatOptions = {
+  conditions?: SupportConditions;
+  gems?: SupportSet;
+  types?: number;
+  idealClear?: boolean;
+  relativeSpeed?: boolean;
   fullClip?: boolean;
   engage?: boolean;
   followUp?: boolean;
   pierce?: boolean;
   multishot?: boolean;
+  wildshards?: boolean;
+  acceleration?: boolean;
+  phasing?: boolean;
   rapid?: boolean;
   splash?: boolean;
   hitsOnly?: boolean;
@@ -36,6 +57,9 @@ export function hitEffects(skill: CombatSkill, hit: { fire: number; physical: nu
 export type DamageDelivery = {
   damageRate: number; shockRate: number; weightedShockMagnitude: number;
   effects?: ReturnType<typeof emptyEffects>;
+  persistent?: { applications: number; power: number; seconds: number };
+  extraction?: { applications: number; stored: number; rate: number };
+  legion?: number;
 };
 
 function emptyEffects() {
@@ -65,10 +89,26 @@ export function applyEffects(target: DamageDelivery, effect: ReturnType<typeof h
   }
 }
 
-export function addDelivery(target: DamageDelivery, src: DamageDelivery, share = 1) {
+export function addDelivery(target: DamageDelivery, src: DamageDelivery, share = 1, actionTimeShare?: number) {
   target.damageRate += src.damageRate * share;
   target.shockRate += src.shockRate * share;
   target.weightedShockMagnitude += src.weightedShockMagnitude * share;
+  if (src.persistent && share > 0) {
+    const a = target.persistent ??= { applications: 0, power: 0, seconds: 0 };
+    a.applications += src.persistent.applications * share;
+    a.power += src.persistent.power * share;
+    a.seconds += src.persistent.seconds * share;
+  }
+  if (src.extraction && share > 0) {
+    const a = target.extraction ??= { applications: 0, stored: 0, rate: src.extraction.rate };
+    a.applications += src.extraction.applications * share;
+    a.stored += src.extraction.stored * share;
+  }
+  // Simultaneous summons share one Ignite. Within a rotation, an aura
+  // occupies each stance for its animation share, even on cooldown skills.
+  if (src.legion && share > 0) target.legion = actionTimeShare === undefined
+    ? Math.max(target.legion ?? 0, src.legion)
+    : (target.legion ?? 0) + src.legion * actionTimeShare;
   if (!src.effects || !share) return;
   const a = target.effects ??= emptyEffects(), b = src.effects;
   a.fireHits += b.fireHits * share;
@@ -109,5 +149,15 @@ export function effectOutput(delivery: DamageDelivery, targets: number, window: 
   // 1.0 Corrupted Blood is life loss on subsequent damage. An applying hit
   // cannot consume its own pool. This is a sustained estimate before recovery.
   if (pool?.blood) blood = Math.min(pool.blood, Math.max(0, delivery.damageRate - pool.inflicting));
-  return { ignite, poison, blood };
+  // A single refreshable effect per target. Pool application rates across
+  // copies before uptime, with no stacked pods or tail after the encounter.
+  const p = delivery.persistent;
+  const persistent = p?.applications ? p.power / p.applications * targets
+    * uptime(p.applications / targets, p.seconds / p.applications, window) : 0;
+  // One later eligible external attack consumes one stack. Use the average
+  // stored hit, at most one per available attack, never our own applying hit.
+  const x = delivery.extraction;
+  const impale = targets === 1 && x?.applications && x.rate > 0
+    ? x.stored * Math.min(1, x.rate / x.applications) * Math.max(0, 1 - 1 / (window * x.rate)) : 0;
+  return { ignite: Math.max(ignite, delivery.legion ?? 0), poison, blood, persistent, impale };
 }

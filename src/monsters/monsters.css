@@ -327,6 +327,47 @@
   line-height: 1.3;
 }
 .monsters-name small { color: #d6b791; }
+.monsters-potential { padding-block: 10px; }
+.potential-line, .potential-modes, .potential-line label, .potential-gems, .potential-progress {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+}
+.potential-line, .potential-winner, .potential-progress { font-size: .84rem; }
+.potential-line p, .potential-method p { margin: 0; color: var(--atlas-muted); }
+.potential-modes { gap: 5px; }
+.potential-line label { gap: 6px; color: #d8c9bc; }
+.potential-method { margin-top: 8px; font-size: .8rem; line-height: 1.55; }
+.potential-method summary { color: var(--atlas-brass); cursor: pointer; }
+.potential-method p { margin-top: 6px; max-width: 110ch; }
+.potential-conditions { border-top: 1px solid var(--atlas-control-border); padding-top: 9px; }
+.condition-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 10px; margin: 10px 0; }
+.condition-grid label { padding: 10px; border-radius: 6px; background: var(--atlas-control); color: var(--atlas-muted); }
+.condition-grid label span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; color: var(--atlas-ink); font-weight: 600; }
+.condition-grid select { background: var(--atlas-field); color: inherit; border: 1px solid var(--atlas-control-border); padding: 5px; border-radius: 5px; }
+.condition-grid input { accent-color: var(--atlas-brass); width: 16px; height: 16px; }
+.revival-bar { display: flex; gap: 2px; height: 7px; margin: 12px 0 5px; overflow: hidden; border-radius: 4px; }
+.revival-labels { display: flex; flex-wrap: wrap; gap: 3px 14px; color: var(--atlas-ink); }
+.revival-bar i, .revival-labels span::before { background: var(--phase-color, #79bfab); }
+.revival-labels span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+:is(.revival-bar, .revival-labels) > :nth-child(2) { --phase-color: #ed8a65; }
+:is(.revival-bar, .revival-labels) > :nth-child(3) { --phase-color: #daba75; }
+:is(.revival-bar, .revival-labels) > :nth-child(4) { --phase-color: #8591ab; }
+.potential-progress { padding: 24px 8px; color: var(--atlas-brass); }
+.potential-progress progress { accent-color: #c29965; }
+.potential-winner { background: var(--atlas-field); border: 1px solid var(--atlas-control-border); border-radius: 7px; padding: 13px; }
+.potential-winner p strong { display: inline-block; margin-inline-start: 12px; color: var(--atlas-ink); }
+.potential-gems { margin: 10px 0; gap: 5px; }
+.potential-gems span, .potential-gems button {
+  color: #f0d4ac; background: #332822; padding: 5px 8px; border-radius: 5px; border: 1px solid #604937;
+  display: inline-flex; align-items: center; gap: 5px; font-size: .8rem;
+}
+.potential-gems button { cursor: pointer; background: var(--atlas-control); color: var(--atlas-ink); border-color: var(--atlas-control-border); }
+@media (max-width: 600px) {
+  .potential-modes, .potential-line label { width: 100%; justify-content: space-between; }
+  .potential-modes button { flex: 1; line-height: 1.25; }
+  .potential-line label select { min-width: 110px; }
+  .potential-winner p strong { display: block; margin-inline-start: 0; }
+}
+
 .monsters-model { padding-block: 0; }
 .monsters-model > summary {
   display: flex;
@@ -593,6 +634,11 @@
 .monsters-scenarios p { font-size: .72rem; }
 
 .monsters-combat-notes { font-size: .77rem; }
+.monsters-clear-packs { max-width: 44rem; margin: 12px 0; }
+.monsters-clear-packs :is(th,td):nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+.monsters-clear-packs tbody td:last-child { color: var(--atlas-brass); font-weight: 600; }
+.monsters-clear-packs :is(th,td):not(:nth-child(2)) { white-space: nowrap; }
+.monsters-clear-packs table { font-variant-numeric: tabular-nums; margin-bottom: 6px; }
 .monsters-combat-notes > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 155px),1fr)); gap: 10px 16px; margin: 10px 0; }
 .monsters-combat-notes strong { color: var(--atlas-ink); }
 .monsters-combat-notes p { margin-top: 2px; }

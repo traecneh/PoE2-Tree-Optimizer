@@ -1,7 +1,8 @@
 import type { Spectre } from "./spectreCatalog";
 import { addDelivery } from "./spectreEffects";
 import { spectreSpiritCost } from "./spectreSpirit";
-import { lineupGroupDelivery, sharedShockOutput, type DamageDelivery } from "./spectreViability";
+import { clearScenarios, effectWindow } from "./spectreClear";
+import { blendClear, lineupGroupDelivery, sharedShockOutput, type DamageDelivery } from "./spectreViability";
 
 export type LineupMember = { spectre: Spectre; copies: number };
 
@@ -11,8 +12,17 @@ export function lineupSpirit(members: readonly LineupMember[], reservationEffici
 
 function buildGroup(member: LineupMember) {
   const { spectre, copies } = member;
-  const { clear, boss } = lineupGroupDelivery(spectre, copies);
-  return { member, clear, boss, footprint: clear.reduce((sum, phase) => sum + phase.share * phase.footprint, 0) };
+  const { packs, boss } = lineupGroupDelivery(spectre, copies);
+  return { member, boss, packs: packs.map(phases => ({
+    footprint: phases.reduce((sum, phase) => sum + phase.share * phase.footprint, 0),
+    phases: phases.map(phase => {
+      // Precompute once per copy count, not for every candidate lineup.
+      const coverage = -Math.expm1(copies * Math.log1p(-phase.footprint));
+      const distances = coverageSamples.map(([q]) => phase.footprint
+        ? -Math.expm1(Math.log1p(-q * coverage) / copies) / phase.footprint : 0);
+      return { ...phase, distances };
+    }),
+  })) };
 }
 
 type LineupGroup = ReturnType<typeof buildGroup>;
@@ -25,33 +35,43 @@ const coverageSamples = [
   [0.8983332387, 0.1111905172], [0.9801449282, 0.0506142681],
 ];
 
-function packOverlap(groups: readonly LineupGroup[], focus: LineupGroup, footprint: number) {
+function packOverlap(groups: readonly LineupGroup[], focus: LineupGroup, index: number, distances: number[]) {
   if (groups.length === 1) return 1;
-  // Share a target's coverage among its attackers. Integrate over the focus
-  // group's own coverage distribution so large copy counts remain tractable.
-  const copies = focus.member.copies;
-  const coverage = -Math.expm1(copies * Math.log1p(-footprint));
+  // Most searches evaluate millions of pairs with the same few copy counts.
+  // Evaluate integer powers directly in this hot loop.
   let overlap = 0;
-  for (const [quantile, weight] of coverageSamples) {
-    const distance = -Math.expm1(Math.log1p(-quantile * coverage) / copies) / footprint;
-    const logMiss = groups.reduce((sum, group) => group === focus ? sum
-      : sum + group.member.copies * Math.log1p(-group.footprint * distance), 0);
-    overlap += weight * Math.exp(logMiss);
+  for (let i = 0; i < distances.length; i++) {
+    let miss = 1;
+    for (const group of groups) {
+      if (group === focus) continue;
+      const copies = group.member.copies;
+      const p = 1 - group.packs[index].footprint * distances[i];
+      if (copies > 32 || !Number.isInteger(copies)) miss *= p ** copies;
+      else for (let n = 0; n < copies; n++) miss *= p;
+    }
+    overlap += coverageSamples[i][1] * miss;
   }
   return overlap;
 }
 
 function sumOutput(groups: readonly LineupGroup[]) {
-  const clear: DamageDelivery = { damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
-  const boss: DamageDelivery = { ...clear };
+  const boss: DamageDelivery = { damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
+  let ideal = true;
   for (const group of groups) {
-    for (const phase of group.clear) {
-      const overlap = packOverlap(groups, group, phase.footprint);
-      addDelivery(clear, phase, overlap);
-    }
     addDelivery(boss, group.boss);
+    if (!group.member.spectre.options?.idealClear) ideal = false;
   }
-  return { clear: sharedShockOutput(clear, true), boss: sharedShockOutput(boss, false) };
+  const seconds = effectWindow(ideal);
+  const packs = clearScenarios.map(({ targets }, i) => {
+    const total: DamageDelivery = { damageRate: 0, shockRate: 0, weightedShockMagnitude: 0 };
+    for (const group of groups) {
+      for (const phase of group.packs[i].phases) {
+        addDelivery(total, phase, packOverlap(groups, group, i, phase.distances));
+      }
+    }
+    return sharedShockOutput(total, targets, seconds);
+  });
+  return { clear: blendClear(packs), boss: sharedShockOutput(boss, 1) };
 }
 
 export function scoreLineup(members: readonly LineupMember[]) {
@@ -201,7 +221,7 @@ export function findBestLineups(candidates: readonly Spectre[], budget: number, 
     checked++;
     sampled ||= profile.sampled;
     // Keep both cheapest forms as a fallback when every affordable mix uses equivalent forms.
-    const signature = JSON.stringify([profile.cost, profile.groups.map(({ group }) => [group.clear, group.boss])]);
+    const signature = JSON.stringify([profile.cost, profile.groups.map(({ group }) => [group.packs, group.boss])]);
     if (profiles.length >= 2 && signatures.has(signature)) continue;
     signatures.add(signature);
     profiles.push(profile);

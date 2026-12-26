@@ -1420,10 +1420,6 @@
         }
       }
     },
-    "metadata/monsters/mtx/bramblebash/brambleburrower": {
-      "unchecked": 1,
-      "stanceGap": true
-    },
     "metadata/monsters/mudburrower/brambleburrower": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -2788,20 +2784,6 @@
         }
       }
     },
-    "metadata/monsters/leaguedelirium/deliriumminionessence3": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion3": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
     "metadata/monsters/tumourmonsters/tumourstatue3_": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -3086,13 +3068,6 @@
       }
     },
     "metadata/monsters/elephantrhino/elephantrhino": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/marakethguards/marakethheroguard01___": {
       "actions": {
         "MeleeAtAnimationSpeed": {
           "uncertainTime": true
@@ -4181,16 +4156,6 @@
         }
       }
     },
-    "metadata/monsters/fallengods/fallengodminibossclubhandminion": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "GAFallenGodGrowthSlam": {
-          "ms": 2666
-        }
-      }
-    },
     "metadata/monsters/fallengods/fallengodsclubhand_": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -4198,16 +4163,6 @@
         },
         "GAFallenGodGrowthSlam": {
           "ms": 2666
-        }
-      }
-    },
-    "metadata/monsters/fallengods/fallengodminibosssplitminion": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "MeleeAtAnimationSpeedComboTEMP2": {
-          "uncertainTime": true
         }
       }
     },
@@ -4232,20 +4187,6 @@
         "TBFallenGodCrawlerBeam": {
           "uncertainTime": true,
           "rangePercent": -40
-        }
-      }
-    },
-    "metadata/monsters/fallengods/fallengodminibosscrawlerminion": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "MPSFallenCrawlerFireProjectile": {
-          "ms": 2000,
-          "rangePercent": -40
-        },
-        "MASExtraAttackDistance12": {
-          "ms": 1000
         }
       }
     },
@@ -4274,19 +4215,6 @@
         }
       }
     },
-    "metadata/monsters/fallengods/fallengodminibossbloaterminion": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "GAFallenGodHexblastSlam": {
-          "ms": 3000
-        },
-        "GAFallenGodHexblastSlamChaos": {
-          "ms": 3000
-        }
-      }
-    },
     "metadata/monsters/fallengods/fallengodsbloater_": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -4303,16 +4231,6 @@
     "metadata/monsters/fallengods/fallensolarismonster": {
       "actions": {
         "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/fallengods/fallengodminibosshooksminion__": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "MeleeAtAnimationSpeedComboTEMP2": {
           "uncertainTime": true
         }
       }
@@ -4353,25 +4271,9 @@
       },
       "unchecked": 1
     },
-    "metadata/monsters/fallengods/fallengodminibossstagminion": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      },
-      "unchecked": 1
-    },
     "metadata/monsters/fallengods/fallenstag": {
       "actions": {
         "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      },
-      "unchecked": 1
-    },
-    "metadata/monsters/fallengods/fallengodminibossstalkerminion": {
-      "actions": {
-        "MeleeAtAnimationSpeedComboTEMP": {
           "uncertainTime": true
         }
       },
@@ -4580,13 +4482,6 @@
         }
       }
     },
-    "metadata/monsters/leaguedelirium/deliriumminionessence5": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
     "metadata/monsters/deliriumtangmazu/minions/deliriumminionfury": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -4597,13 +4492,6 @@
         },
         "GAFuryCascadeSlamEnd": {
           "ms": 4000
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion5_": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
         }
       }
     },
@@ -6026,13 +5914,6 @@
         }
       }
     },
-    "metadata/monsters/leaguedelirium/deliriumminionessence4": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
     "metadata/monsters/deliriumtangmazu/minions/deliriumminionmalice": {
       "actions": {
         "MeleeAtAnimationSpeed": {
@@ -6041,13 +5922,6 @@
         "GPSMaliceTrackingProjectile": {
           "ms": 3666,
           "rangePercent": 60
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion4": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
         }
       }
     },
@@ -6078,23 +5952,6 @@
       "actions": {
         "MeleeAtAnimationSpeed": {
           "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumdemonphysicalpizzaslam___": {
-      "actions": {
-        "DeliriumPizzaSlam": {
-          "radiusPercent": -30
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumdemonuniquefiresword": {
-      "unchecked": 1
-    },
-    "metadata/monsters/leaguedelirium/deliriumdemonuniquephysicalpizzaslam": {
-      "actions": {
-        "DeliriumPizzaSlamUnique": {
-          "radiusPercent": -15
         }
       }
     },
@@ -7288,32 +7145,12 @@
         }
       }
     },
-    "metadata/monsters/leaguedelirium/deliriumminionessence1": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "DeliriumMinionLeapSlam": {
-          "uncertainTime": true
-        }
-      }
-    },
     "metadata/monsters/deliriumtangmazu/minions/deliriumminionrage": {
       "actions": {
         "MeleeAtAnimationSpeed": {
           "uncertainTime": true
         },
         "GSRageBeamDamage": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion1": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        },
-        "DeliriumMinionLeapSlam": {
           "uncertainTime": true
         }
       }
@@ -8826,28 +8663,8 @@
         }
       }
     },
-    "metadata/monsters/leaguedelirium/deliriumminionessence2": {
-      "actions": {
-        "DeceleratingProjectileDeliriumMinion": {
-          "payload": "DeceleratingProjectileDeliriumMinionExplode",
-          "label": "Projectile explosion",
-          "inferred": true,
-          "ms": 2500
-        }
-      }
-    },
     "metadata/monsters/deliriumtangmazu/minions/deliriumminionspite": {
       "noHit": true
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion2": {
-      "actions": {
-        "DeceleratingProjectileDeliriumMinion": {
-          "payload": "DeceleratingProjectileDeliriumMinionExplode",
-          "label": "Projectile explosion",
-          "inferred": true,
-          "ms": 2500
-        }
-      }
     },
     "metadata/monsters/mundanemagi/baglady": {
       "actions": {
@@ -9115,13 +8932,6 @@
           "uncertainTime": true
         },
         "MeleeAtAnimationSpeedComboTEMP": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/marakethguards/marakethheroguard02": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
           "uncertainTime": true
         }
       }
@@ -9486,13 +9296,6 @@
       }
     },
     "metadata/monsters/leaguedelirium/deliriumminionessence6": {
-      "actions": {
-        "MeleeAtAnimationSpeed": {
-          "uncertainTime": true
-        }
-      }
-    },
-    "metadata/monsters/leaguedelirium/deliriumminion6_": {
       "actions": {
         "MeleeAtAnimationSpeed": {
           "uncertainTime": true

@@ -31,7 +31,7 @@ describe("Spectre evidence for 1.0.1", () => {
         }
       }
     }
-    expect(basis).toEqual({ "Extracted skill model": 1105, "Base damage estimate": 28, "No supported hit": 11 });
+    expect(basis).toEqual({ "Extracted skill model": 1084, "Base damage estimate": 20, "No supported hit": 10 });
     const wait = example("Constructed Monkey");
     expect(wait.viability.combat.clear.output).toBe(0);
     expect(wait.viability.combat.boss.output).toBe(0);
@@ -42,9 +42,18 @@ describe("Spectre evidence for 1.0.1", () => {
     expect(axeman.kit?.combatSkills.find(s => s.id === "MPSBloodfeverBloodPustule")?.animationCastMs).toBe(2666);
     const overseer = example("Twilight Overseer");
     expect(overseer.viability.combat.boss.interval).toBe(1);
+    expect(overseer.viability.combat.clear.interval).toBe(2.4);
     expect(overseer.kit?.combatSkills.find(s => s.name === "Staff Blast")?.evidence?.otherClip).toBe(2400);
     const dread = example("Dread Abomination");
-    expect(dread.viability.combat.clear.packTargets).toBeCloseTo(8 * (1 - (7 / 8) ** 8));
+    for (const pack of dread.viability.combat.clear.packs) {
+      expect(pack.interval).toBe(1.733);
+      expect(pack.packTargets).toBeCloseTo(pack.targets * (1 - (1 - 1 / pack.targets) * (1 - .5 / pack.targets) ** 7));
+    }
+    const ideal = scoreSpectre({ ...dread, options: { idealClear: true } }, 450, { reservationEfficiency: 40 });
+    for (const pack of ideal.combat.clear.packs) {
+      expect(pack.interval).toBe(1);
+      expect(pack.packTargets).toBeCloseTo(pack.targets * (1 - (1 - 1 / pack.targets) ** 8));
+    }
     expect(dread.viability.combat.boss.contactsPerSecond).toBeCloseTo(dread.viability.copies * dread.viability.combat.boss.attackUptime);
   });
 
