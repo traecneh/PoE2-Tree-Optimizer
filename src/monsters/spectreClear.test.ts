@@ -151,10 +151,16 @@ describe("Clear encounters", () => {
     expect(screenUptime(.7, screen, 1.2, 2)).toBeLessThan(.7);
   });
 
-  it("keeps the full catalog in sync with the builder and adds no boss hits or reservation", () => {
-    for (const source of catalog.entries) {
-      const base = scoreSpectre(source, 450, { reservationEfficiency: 40 });
-      for (const options of [{}, { relativeSpeed: true }, { wildshards: true, phasing: true }, { wildshards: true, acceleration: true, pierce: true }]) {
+  // Run each setting independently so the time limit covers one full catalog pass.
+  for (const [setting, options] of [
+    ["default settings", {}],
+    ["relative projectile speed", { relativeSpeed: true }],
+    ["Wildshards and phasing", { wildshards: true, phasing: true }],
+    ["Wildshards, acceleration and pierce", { wildshards: true, acceleration: true, pierce: true }],
+  ] as const) {
+    it(`keeps the full catalog in sync with the builder without extra boss hits or reservation for ${setting}`, () => {
+      for (const source of catalog.entries) {
+        const base = scoreSpectre(source, 450, { reservationEfficiency: 40 });
         const spectre = { ...source, options };
         const v = scoreSpectre(spectre, 450, { reservationEfficiency: 40 });
         const { clear, boss } = v.combat;
@@ -171,6 +177,6 @@ describe("Clear encounters", () => {
           throw Error(source.id);
         }
       }
-    }
-  }, 15000);
+    }, 15000);
+  }
 });
